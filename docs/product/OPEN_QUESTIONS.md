@@ -1,0 +1,33 @@
+# Product Questions Requiring Owner / Pilot-School Decision
+
+Do not block unrelated development on these questions. Propose options and record the selected answer here when approved.
+
+| Topic | Current default | Decision needed |
+|---|---|---|
+| Board and curriculum | Board-configurable; CBSE-compatible defaults | Pilot board(s), state board requirements |
+| Grade range | K–12 data model | Pilot grades and subjects |
+| Multi-campus | One school tenant may have multiple campuses | Pilot needs |
+| Identity provider | Keycloak for local/self-hosted or managed OIDC | Provider and account invitation process |
+| Student/guardian sign-in | OIDC-linked user accounts; school verifies guardian relationship | OTP/email/phone verification method |
+| Attendance | Teacher-marked present/absent/late/excused; teacher finalizes | School bell schedule, half-day/period attendance and threshold policy |
+| Grading | Assessment marks and configurable grade boundaries | Board-specific grading scheme |
+| Languages | English first, localization-ready | Required Indian languages |
+| AI provider | Provider adapter; no provider hard-coded in domain | Data processing region, retention and school approval |
+| File storage | Private S3-compatible object storage | Hosting/provider and retention rules |
+| Flutter Web | Initial admin client subject to usability proof | Need for a separate web frontend |
+
+## Added during M0 review (2026-12-15)
+
+Evidence for each item is in `docs/architecture/m0-contract-schema-review.md`. The proposed defaults are reversible and are **not** approved yet.
+
+| ID | Topic | Proposed default | Decision needed | Blocks |
+|---|---|---|---|---|
+| Q-ID-1 | Permission model | Fixed system roles; permission sets defined in code and versioned | Can schools create or customise roles? (PRD lists "Manage roles and permissions") | M1-03 |
+| Q-ID-2 | Linking pre-created staff/guardian records to an OIDC login | One-time invite code/link issued by the school; **no** automatic matching on email/phone | Is email/phone auto-matching ever acceptable? Invite expiry and resend policy | M1-02/03, M2-03 |
+| Q-ID-3 | Multiple roles in one school (e.g. teacher who is also a parent) | Union of permissions; parent views still require an active guardian link | Is an explicit "active role" switch required (FR-IDENT-03)? | M1-03/06 |
+| Q-ID-4 | Platform Super Admin access to school data | Support-only: no student-content access and no impersonation without a time-boxed, audited school approval | Is support access permitted, and with whose approval? | M1-03 |
+| Q-ID-5 | Suspended school or suspended membership | Takes effect on the next request (server checks membership every request); no data access while suspended | Immediate cut-off vs read-only grace period | M1-04 |
+| Q-ID-6 | Shared guardian contacts | Email/phone are **not** globally unique; identity is `(issuer, subject)` | Can siblings' guardians or family members share an email/phone? | M1 schema |
+| Q-PRIV-1 | Student accounts for young grades / DPDP verifiable parental consent | No student login below a configurable grade; record guardian consent before creating any student account | Minimum grade/age for student accounts; consent capture method and retention (legal review) | M2-03 |
+| Q-ACAD-1 | Sections per academic year | Sections become year-scoped (`academic_year_id`) so promotion keeps history | Do sections persist across years, or are they recreated each year? | M2-02 |
+| Q-ATT-1 | Who may correct finalized attendance | Teacher requests and Principal/School Admin approves; reason is mandatory and audited | Is a second approver required, or can a School Admin override with audit only? | M3-02 |

@@ -1,0 +1,1679 @@
+openapi: 3.0.3
+info:
+  title: School Management Platform API
+  version: 1.0.0
+  description: >-
+    Versioned REST API for the India-first multi-school academic management platform.
+    School context is selected through X-School-Id and validated against the authenticated
+    user's active membership. The server derives tenant scope; clients must never be trusted
+    to supply school_id in resource payloads.
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Local development; clients override this at runtime for emulator/device/staging/production
+security:
+  - bearerAuth: []
+paths:
+  /me:
+    get:
+      operationId: getCurrentUser
+      summary: Get authenticated user and active school memberships
+      parameters:
+        - $ref: '#/components/parameters/SchoolContext'
+      responses:
+        '200':
+          description: Current user profile and allowed school contexts
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CurrentUser' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /dashboard:
+    get:
+      operationId: getDashboard
+      summary: Get role-aware dashboard summary
+      parameters:
+        - $ref: '#/components/parameters/SchoolContext'
+      responses:
+        '200':
+          description: Dashboard widgets visible to the current user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DashboardSummary' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /academic-years:
+    get:
+      operationId: listAcademicYears
+      summary: List academic years
+      parameters:
+        - $ref: '#/components/parameters/SchoolContext'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Academic years
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AcademicYearPage' }
+    post:
+      operationId: createAcademicYear
+      summary: Create an academic year
+      parameters:
+        - $ref: '#/components/parameters/SchoolContext'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AcademicYearCreate' }
+      responses:
+        '201':
+          description: Created academic year
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AcademicYear' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /students:
+    get:
+      operationId: listStudents
+      summary: Search and list students
+      parameters:
+        - $ref: '#/components/parameters/SchoolContext'
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 100 }
+        - name: sectionId
+          in: query
+          schema: { $ref: '#/components/schemas/Uuid' }
+        - name: status
+          in: query
+          schema: { type: string, enum: [ACTIVE, INACTIVE, TRANSFERRED, ALUMNI] }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Paginated student list
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StudentPage' }
+    post:
+      operationId: createStudent
+      summary: Register a student
+      parameters:
+        - $ref: '#/components/parameters/SchoolContext'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StudentCreate' }
+      responses:
+        '201':
+          description: Student created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Student' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /students/{studentId}:
+    parameters:
+      - $ref: '#/components/parameters/SchoolContext'
+      - name: studentId
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/Uuid' }
+    get:
+      operationId: getStudent
+      summary: Get student profile and current enrollment
+      responses:
+        '200':
+          description: Student profile
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Student' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      operationId: updateStudent
+      summary: Update editable student profile fields
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema: { $ref: '#/components/schemas/StudentPatch' }
+      responses:
+        '200':
+          description: Updated student
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Student' }
+  /sections/{sectionId}/students:
+    get:
+      operationId: listSectionStudents
+      summary: List active students in a section for teacher workflows
+      parameters:
+        - $ref: '#/components/parameters/SchoolContext'
+        - name: sectionId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/Uuid' }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Students in section
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StudentPage' }
+  /me/teaching-assignments:
+    get:
+      operationId: listMyTeachingAssignments
+      summary: Get teaching assignments for the current teacher
+      parameters:
+        - $ref: '#/components/parameters/SchoolContext'
+        - name: academicYearId
+          in: query
+          schema: { $ref: '#/components/schemas/Uuid' }
+      responses:
+        '200':
+          description: Teaching assignments
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/TeachingAssignment' }
+  /attendance/sessions:
+    get:
+      operationId: listAttendanceSessions
+      summary: List attendance sessions by date and section
+      parameters:
+        - $ref: '#/components/parameters/SchoolContext'
+        - name: sectionId
+          in: query
+          schema: { $ref: '#/components/schemas/Uuid' }
+        - name: date
+          in: query
+          schema: { type: string, format: date }
+        - name: from
+          in: query
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Matching attendance sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AttendanceSession' }
+    post:
+      operationId: createAttendanceSession
+      summary: Open a draft attendance session
+      parameters:
+        - $ref: '#/components/parameters/SchoolContext'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AttendanceSessionCreate' }
+      responses:
+        '201':
+          description: Draft attendance session
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AttendanceSession' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /attendance/sessions/{sessionId}/records:
+    put:
+      operationId: upsertAttendanceRecords
+      summary: Bulk save attendance records; safe to retry with the same idempotency key
+      parameters:
+        - $ref: '#/components/parameters/SchoolContext'
+        - name: sessionId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/Uuid' }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AttendanceBulkUpsert' }
+      responses:
+        '200':
+          description: Saved records and session counts
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AttendanceBulkResult' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /attendance/sessions/{sessionId}/finalize:
+    post:
+      operationId: finalizeAttendance
+      summary: Finalize a teacher-reviewed attendance session
+      parameters:
+        - $ref: '#/components/parameters/SchoolContext'
+        - name: sessionId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/Uuid' }
+      responses:
+        '200':
+          description: Finalized attendance session
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AttendanceSession' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /students/{studentId}/attendance-summary:
+    get:
+      operationId: getStudentAttendanceSummary
+      summary: Get attendance percentage and date-wise history
+      parameters:
+        - $ref: '#/components/parameters/SchoolContext'
+        - name: studentId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/Uuid' }
+        - name: academicYearId
+          in: query
+          schema: { $ref: '#/components/schemas/Uuid' }
+      responses:
+        '200':
+          description: Attendance summary
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AttendanceSummary' }
+  /files/upload-intents:
+    post:
+      operationId: createFileUploadIntent
+      summary: Create a short-lived signed upload URL for an allowed file
+      parameters:
+        - $ref: '#/components/parameters/SchoolContext'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FileUploadIntentRequest' }
+      responses:
+        '201':
+          description: Upload intent and signed URL
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FileUploadIntent' }
+  /files/{fileId}/complete:
+    post:
+      operationId: completeFileUpload
+      summary: Confirm upload and initiate malware/content checks
+      parameters:
+        - $ref: '#/components/parameters/SchoolContext'
+        - name: fileId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/Uuid' }
+      responses:
+        '202':
+          description: File accepted for validation
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FileAsset' }
+  /resources:
+    get:
+      operationId: listLearningResources
+      summary: List published learning resources visible to the user
+      parameters:
+        - $ref: '#/components/parameters/SchoolContext'
+        - name: subjectId
+          in: query
+          schema: { $ref: '#/components/schemas/Uuid' }
+        - name: sectionId
+          in: query
+          schema: { $ref: '#/components/schemas/Uuid' }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Learning resources
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LearningResourcePage' }
+    post:
+      operationId: createLearningResource
+      summary: Create a resource referencing an uploaded file or approved URL
+      parameters:
+        - $ref: '#/components/parameters/SchoolContext'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LearningResourceCreate' }
+      responses:
+        '201':
+          description: Created resource
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LearningResource' }
+  /assignments:
+    get:
+      operationId: listAssignments
+      summary: List assignments visible to the current user
+      parameters:
+        - $ref: '#/components/parameters/SchoolContext'
+        - name: sectionId
+          in: query
+          schema: { $ref: '#/components/schemas/Uuid' }
+        - name: status
+          in: query
+          schema: { type: string }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Assignment page
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AssignmentPage' }
+    post:
+      operationId: createAssignment
+      summary: Create an assignment for an assigned class and subject
+      parameters:
+        - $ref: '#/components/parameters/SchoolContext'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AssignmentCreate' }
+      responses:
+        '201':
+          description: Assignment created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Assignment' }
+  /assignments/{assignmentId}/submissions:
+    post:
+      operationId: submitAssignment
+      summary: Submit or resubmit assignment work as the authenticated student
+      parameters:
+        - $ref: '#/components/parameters/SchoolContext'
+        - name: assignmentId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/Uuid' }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AssignmentSubmissionCreate' }
+      responses:
+        '201':
+          description: Submission saved
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AssignmentSubmission' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    get:
+      operationId: listAssignmentSubmissions
+      summary: Teacher views submissions for an assignment; students see only their own
+      parameters:
+        - { $ref: '#/components/parameters/SchoolContext' }
+        - { name: assignmentId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
+        - { name: status, in: query, schema: { type: string } }
+      responses:
+        '200': { description: Submissions, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/AssignmentSubmission' } } } } }
+  /assessments:
+    get:
+      operationId: listAssessments
+      summary: List assessments visible to the current user
+      parameters:
+        - $ref: '#/components/parameters/SchoolContext'
+        - name: sectionId
+          in: query
+          schema: { $ref: '#/components/schemas/Uuid' }
+        - name: status
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Assessments
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Assessment' }
+    post:
+      operationId: createAssessment
+      summary: Create a draft assessment from approved question-bank items
+      parameters:
+        - $ref: '#/components/parameters/SchoolContext'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AssessmentCreate' }
+      responses:
+        '201':
+          description: Draft assessment
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Assessment' }
+  /assessments/{assessmentId}/publish:
+    post:
+      operationId: publishAssessment
+      summary: Publish and schedule an assessment
+      parameters:
+        - $ref: '#/components/parameters/SchoolContext'
+        - name: assessmentId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/Uuid' }
+      responses:
+        '200':
+          description: Published assessment
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Assessment' }
+  /assessments/{assessmentId}/attempts:
+    post:
+      operationId: startAssessmentAttempt
+      summary: Start an assessment attempt for the authenticated student
+      parameters:
+        - $ref: '#/components/parameters/SchoolContext'
+        - name: assessmentId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/Uuid' }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201':
+          description: Attempt started
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AssessmentAttempt' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /assessment-attempts/{attemptId}/submit:
+    post:
+      operationId: submitAssessmentAttempt
+      summary: Submit answers and finalize a student assessment attempt
+      parameters:
+        - $ref: '#/components/parameters/SchoolContext'
+        - name: attemptId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/Uuid' }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AssessmentAttemptSubmit' }
+      responses:
+        '200':
+          description: Submitted attempt receipt
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AssessmentAttempt' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /ai/question-generation-jobs:
+    post:
+      operationId: createQuestionGenerationJob
+      summary: Queue AI question generation from a teacher-approved resource
+      parameters:
+        - $ref: '#/components/parameters/SchoolContext'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QuestionGenerationRequest' }
+      responses:
+        '202':
+          description: Job accepted; poll the returned job URL or use a notification
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AiJob' }
+    get:
+      operationId: listQuestionGenerationJobs
+      summary: List AI generation jobs requested by the current teacher
+      parameters:
+        - $ref: '#/components/parameters/SchoolContext'
+        - name: status
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: AI jobs
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AiJob' }
+  /ai/jobs/{jobId}:
+    get:
+      operationId: getAiJob
+      summary: Get AI job progress and generated draft candidates
+      parameters:
+        - $ref: '#/components/parameters/SchoolContext'
+        - name: jobId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/Uuid' }
+      responses:
+        '200':
+          description: AI job state and result
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AiJob' }
+  /ai/jobs/{jobId}/review:
+    post:
+      operationId: reviewAiGeneratedQuestions
+      summary: Approve, edit or reject generated question candidates
+      parameters:
+        - $ref: '#/components/parameters/SchoolContext'
+        - name: jobId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/Uuid' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AiQuestionReview' }
+      responses:
+        '200':
+          description: Review result and IDs of approved question-bank items
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AiQuestionReviewResult' }
+  /analytics/sections/{sectionId}/performance:
+    get:
+      operationId: getSectionPerformance
+      summary: Get section-level assessment and topic performance aggregates
+      parameters:
+        - $ref: '#/components/parameters/SchoolContext'
+        - name: sectionId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/Uuid' }
+        - name: from
+          in: query
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Section performance aggregates
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SectionPerformance' }
+  /announcements:
+    get:
+      operationId: listAnnouncements
+      summary: List announcements visible to the authenticated user
+      parameters:
+        - $ref: '#/components/parameters/SchoolContext'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Announcement page
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AnnouncementPage' }
+    post:
+      operationId: createAnnouncement
+      summary: Create a school or section announcement
+      parameters:
+        - $ref: '#/components/parameters/SchoolContext'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AnnouncementCreate' }
+      responses:
+        '201':
+          description: Created announcement
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Announcement' }
+  /notifications:
+    get:
+      operationId: listNotifications
+      summary: Get current user's notification inbox
+      parameters:
+        - $ref: '#/components/parameters/SchoolContext'
+        - name: unreadOnly
+          in: query
+          schema: { type: boolean, default: false }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Notification page
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationPage' }
+  /notifications/{notificationId}/read:
+    post:
+      operationId: markNotificationRead
+      summary: Mark one notification as read
+      parameters:
+        - $ref: '#/components/parameters/SchoolContext'
+        - name: notificationId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/Uuid' }
+      responses:
+        '204': { description: Marked as read }
+  /school/profile:
+    get:
+      operationId: getSchoolProfile
+      summary: Get school profile and settings visible to the current user
+      parameters: [{ $ref: '#/components/parameters/SchoolContext' }]
+      responses:
+        '200': { description: School profile, content: { application/json: { schema: { $ref: '#/components/schemas/SchoolProfile' } } } }
+    patch:
+      operationId: updateSchoolProfile
+      summary: Update school profile and configurable policy settings
+      parameters: [{ $ref: '#/components/parameters/SchoolContext' }]
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema: { $ref: '#/components/schemas/SchoolProfilePatch' }
+      responses:
+        '200': { description: Updated school profile, content: { application/json: { schema: { $ref: '#/components/schemas/SchoolProfile' } } } }
+  /campuses:
+    get:
+      operationId: listCampuses
+      summary: List school campuses
+      parameters: [{ $ref: '#/components/parameters/SchoolContext' }]
+      responses:
+        '200': { description: Campuses, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Campus' } } } } }
+    post:
+      operationId: createCampus
+      summary: Create a campus
+      parameters: [{ $ref: '#/components/parameters/SchoolContext' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CampusCreate' }
+      responses:
+        '201': { description: Created campus, content: { application/json: { schema: { $ref: '#/components/schemas/Campus' } } } }
+  /grade-levels:
+    get:
+      operationId: listGradeLevels
+      summary: List configured grades
+      parameters: [{ $ref: '#/components/parameters/SchoolContext' }]
+      responses:
+        '200': { description: Grade levels, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/GradeLevel' } } } } }
+    post:
+      operationId: createGradeLevel
+      summary: Create a grade level
+      parameters: [{ $ref: '#/components/parameters/SchoolContext' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GradeLevelCreate' }
+      responses:
+        '201': { description: Created grade, content: { application/json: { schema: { $ref: '#/components/schemas/GradeLevel' } } } }
+  /sections:
+    get:
+      operationId: listSections
+      summary: List sections, optionally by grade or campus
+      parameters:
+        - { $ref: '#/components/parameters/SchoolContext' }
+        - { name: gradeLevelId, in: query, schema: { $ref: '#/components/schemas/Uuid' } }
+        - { name: campusId, in: query, schema: { $ref: '#/components/schemas/Uuid' } }
+      responses:
+        '200': { description: Sections, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Section' } } } } }
+    post:
+      operationId: createSection
+      summary: Create a class section
+      parameters: [{ $ref: '#/components/parameters/SchoolContext' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SectionCreate' }
+      responses:
+        '201': { description: Created section, content: { application/json: { schema: { $ref: '#/components/schemas/Section' } } } }
+  /subjects:
+    get:
+      operationId: listSubjects
+      summary: List subjects
+      parameters: [{ $ref: '#/components/parameters/SchoolContext' }]
+      responses:
+        '200': { description: Subjects, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Subject' } } } } }
+    post:
+      operationId: createSubject
+      summary: Create a subject
+      parameters: [{ $ref: '#/components/parameters/SchoolContext' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SubjectCreate' }
+      responses:
+        '201': { description: Created subject, content: { application/json: { schema: { $ref: '#/components/schemas/Subject' } } } }
+  /staff:
+    get:
+      operationId: listStaff
+      summary: Search staff members
+      parameters:
+        - { $ref: '#/components/parameters/SchoolContext' }
+        - { name: q, in: query, schema: { type: string } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+      responses:
+        '200': { description: Staff page, content: { application/json: { schema: { $ref: '#/components/schemas/StaffPage' } } } }
+    post:
+      operationId: createStaff
+      summary: Create staff profile and optional user invitation
+      parameters: [{ $ref: '#/components/parameters/SchoolContext' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StaffCreate' }
+      responses:
+        '201': { description: Created staff profile, content: { application/json: { schema: { $ref: '#/components/schemas/Staff' } } } }
+  /guardians:
+    post:
+      operationId: createGuardian
+      summary: Create guardian contact record
+      parameters: [{ $ref: '#/components/parameters/SchoolContext' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GuardianCreate' }
+      responses:
+        '201': { description: Created guardian, content: { application/json: { schema: { $ref: '#/components/schemas/Guardian' } } } }
+  /students/{studentId}/guardians:
+    get:
+      operationId: listStudentGuardians
+      summary: List guardians linked to a student; visible only to authorized staff and linked guardians
+      parameters:
+        - { $ref: '#/components/parameters/SchoolContext' }
+        - { name: studentId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
+      responses:
+        '200': { description: Linked guardians, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Guardian' } } } } }
+    put:
+      operationId: replaceStudentGuardians
+      summary: Replace guardian links and communication permissions
+      parameters:
+        - { $ref: '#/components/parameters/SchoolContext' }
+        - { name: studentId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StudentGuardianLinks' }
+      responses:
+        '200': { description: Updated guardian links }
+  /student-enrollments:
+    post:
+      operationId: enrollStudent
+      summary: Enroll or promote a student into a section for an academic year
+      parameters: [{ $ref: '#/components/parameters/SchoolContext' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EnrollmentCreate' }
+      responses:
+        '201': { description: Enrollment created, content: { application/json: { schema: { $ref: '#/components/schemas/Enrollment' } } } }
+  /teaching-assignments:
+    get:
+      operationId: listTeachingAssignments
+      summary: List school teaching assignments
+      parameters:
+        - { $ref: '#/components/parameters/SchoolContext' }
+        - { name: academicYearId, in: query, schema: { $ref: '#/components/schemas/Uuid' } }
+        - { name: sectionId, in: query, schema: { $ref: '#/components/schemas/Uuid' } }
+      responses:
+        '200': { description: Teaching assignments, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/TeachingAssignment' } } } } }
+    post:
+      operationId: createTeachingAssignment
+      summary: Assign a teacher to a section and subject
+      parameters: [{ $ref: '#/components/parameters/SchoolContext' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TeachingAssignmentCreate' }
+      responses:
+        '201': { description: Teaching assignment created, content: { application/json: { schema: { $ref: '#/components/schemas/TeachingAssignment' } } } }
+  /leave-requests:
+    get:
+      operationId: listLeaveRequests
+      summary: List leave requests visible to the current user or authorized staff
+      parameters:
+        - { $ref: '#/components/parameters/SchoolContext' }
+        - { name: status, in: query, schema: { type: string, enum: [PENDING, APPROVED, REJECTED, CANCELLED] } }
+      responses:
+        '200': { description: Leave requests, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/LeaveRequest' } } } } }
+    post:
+      operationId: createLeaveRequest
+      summary: Parent or authorized student requests leave
+      parameters: [{ $ref: '#/components/parameters/SchoolContext' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LeaveRequestCreate' }
+      responses:
+        '201': { description: Leave request submitted, content: { application/json: { schema: { $ref: '#/components/schemas/LeaveRequest' } } } }
+  /leave-requests/{leaveRequestId}/decision:
+    post:
+      operationId: decideLeaveRequest
+      summary: Approve or reject a leave request
+      parameters:
+        - { $ref: '#/components/parameters/SchoolContext' }
+        - { name: leaveRequestId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LeaveDecision' }
+      responses:
+        '200': { description: Leave decision saved, content: { application/json: { schema: { $ref: '#/components/schemas/LeaveRequest' } } } }
+  /assignments/{assignmentId}/submissions/{submissionId}/review:
+    post:
+      operationId: reviewAssignmentSubmission
+      summary: Teacher grades and provides feedback on a submission
+      parameters:
+        - { $ref: '#/components/parameters/SchoolContext' }
+        - { name: assignmentId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
+        - { name: submissionId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SubmissionReview' }
+      responses:
+        '200': { description: Reviewed submission, content: { application/json: { schema: { $ref: '#/components/schemas/AssignmentSubmission' } } } }
+  /question-bank:
+    get:
+      operationId: listQuestionBankItems
+      summary: Search approved and draft question-bank items
+      parameters:
+        - { $ref: '#/components/parameters/SchoolContext' }
+        - { name: subjectId, in: query, schema: { $ref: '#/components/schemas/Uuid' } }
+        - { name: questionType, in: query, schema: { type: string } }
+        - { name: difficulty, in: query, schema: { type: string } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+      responses:
+        '200': { description: Question page, content: { application/json: { schema: { $ref: '#/components/schemas/QuestionPage' } } } }
+    post:
+      operationId: createQuestionBankItem
+      summary: Create a teacher-authored question-bank item
+      parameters: [{ $ref: '#/components/parameters/SchoolContext' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QuestionCreate' }
+      responses:
+        '201': { description: Question created, content: { application/json: { schema: { $ref: '#/components/schemas/Question' } } } }
+  /question-bank/{questionId}:
+    patch:
+      operationId: updateQuestionBankItem
+      summary: Edit a question-bank item owned by the school
+      parameters:
+        - { $ref: '#/components/parameters/SchoolContext' }
+        - { name: questionId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema: { $ref: '#/components/schemas/QuestionPatch' }
+      responses:
+        '200': { description: Updated question, content: { application/json: { schema: { $ref: '#/components/schemas/Question' } } } }
+  /analytics/students/{studentId}/progress:
+    get:
+      operationId: getStudentProgress
+      summary: Get student subject and topic progress from reviewed assessment data
+      parameters:
+        - { $ref: '#/components/parameters/SchoolContext' }
+        - { name: studentId, in: path, required: true, schema: { $ref: '#/components/schemas/Uuid' } }
+        - { name: academicYearId, in: query, schema: { $ref: '#/components/schemas/Uuid' } }
+      responses:
+        '200': { description: Student progress, content: { application/json: { schema: { $ref: '#/components/schemas/StudentProgress' } } } }
+  /devices:
+    post:
+      operationId: registerDevice
+      summary: Register an FCM device token for the authenticated user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DeviceRegistration' }
+      responses:
+        '201': { description: Device registered }
+    delete:
+      operationId: revokeDevice
+      summary: Revoke the current device token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DeviceRevocation' }
+      responses:
+        '204': { description: Device revoked }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    SchoolContext:
+      name: X-School-Id
+      in: header
+      required: true
+      description: School context selector. Server validates active membership and permissions.
+      schema: { $ref: '#/components/schemas/Uuid' }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 0, default: 0 }
+    Size:
+      name: size
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: Recommended for retries of bulk or create operations.
+      schema: { type: string, minLength: 8, maxLength: 120 }
+  responses:
+    BadRequest:
+      description: Invalid input or business-rule violation
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unauthorized:
+      description: Missing or invalid access token
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Forbidden:
+      description: Authenticated user lacks permission or school membership
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: Resource not found in the active school context
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Conflict:
+      description: Resource state conflict or duplicate operation
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    Uuid:
+      type: string
+      format: uuid
+    PageMeta:
+      type: object
+      required: [page, size, totalElements, totalPages]
+      properties:
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
+    CurrentUser:
+      type: object
+      required: [userId, fullName, memberships]
+      properties:
+        userId: { $ref: '#/components/schemas/Uuid' }
+        fullName: { type: string }
+        email: { type: string, format: email }
+        phone: { type: string }
+        memberships:
+          type: array
+          items:
+            type: object
+            required: [schoolId, schoolName, roles, status]
+            properties:
+              schoolId: { $ref: '#/components/schemas/Uuid' }
+              schoolName: { type: string }
+              roles: { type: array, items: { type: string } }
+              status: { type: string }
+    DashboardSummary:
+      type: object
+      properties:
+        role: { type: string }
+        schoolName: { type: string }
+        widgets:
+          type: array
+          items:
+            type: object
+            properties:
+              key: { type: string }
+              label: { type: string }
+              value: { oneOf: [{ type: string }, { type: number }, { type: integer }] }
+              trend: { type: string }
+        actions:
+          type: array
+          items: { type: string }
+    AcademicYearCreate:
+      type: object
+      required: [name, startsOn, endsOn]
+      properties:
+        name: { type: string, maxLength: 80 }
+        startsOn: { type: string, format: date }
+        endsOn: { type: string, format: date }
+        isCurrent: { type: boolean, default: false }
+    AcademicYear:
+      allOf:
+        - $ref: '#/components/schemas/AcademicYearCreate'
+        - type: object
+          required: [id, status]
+          properties:
+            id: { $ref: '#/components/schemas/Uuid' }
+            status: { type: string }
+    AcademicYearPage:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/AcademicYear' } }
+        page: { $ref: '#/components/schemas/PageMeta' }
+    StudentCreate:
+      type: object
+      required: [campusId, admissionNumber, firstName, admissionDate]
+      properties:
+        campusId: { $ref: '#/components/schemas/Uuid' }
+        admissionNumber: { type: string, maxLength: 50 }
+        firstName: { type: string, maxLength: 100 }
+        middleName: { type: string, maxLength: 100 }
+        lastName: { type: string, maxLength: 100 }
+        dateOfBirth: { type: string, format: date }
+        gender: { type: string }
+        admissionDate: { type: string, format: date }
+        sectionId: { $ref: '#/components/schemas/Uuid' }
+        academicYearId: { $ref: '#/components/schemas/Uuid' }
+        guardianIds: { type: array, items: { $ref: '#/components/schemas/Uuid' } }
+    StudentPatch:
+      type: object
+      properties:
+        firstName: { type: string }
+        middleName: { type: string }
+        lastName: { type: string }
+        dateOfBirth: { type: string, format: date, nullable: true }
+        status: { type: string, enum: [ACTIVE, INACTIVE, TRANSFERRED, ALUMNI] }
+    Student:
+      allOf:
+        - $ref: '#/components/schemas/StudentCreate'
+        - type: object
+          required: [id, status]
+          properties:
+            id: { $ref: '#/components/schemas/Uuid' }
+            status: { type: string }
+            fullName: { type: string }
+            currentRollNumber: { type: string }
+    StudentPage:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Student' } }
+        page: { $ref: '#/components/schemas/PageMeta' }
+    TeachingAssignment:
+      type: object
+      required: [id, academicYearId, sectionId, sectionName, subjectId, subjectName]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        academicYearId: { $ref: '#/components/schemas/Uuid' }
+        sectionId: { $ref: '#/components/schemas/Uuid' }
+        sectionName: { type: string }
+        subjectId: { $ref: '#/components/schemas/Uuid' }
+        subjectName: { type: string }
+        isClassTeacher: { type: boolean }
+    AttendanceSessionCreate:
+      type: object
+      required: [academicYearId, sectionId, attendanceDate, periodLabel]
+      properties:
+        academicYearId: { $ref: '#/components/schemas/Uuid' }
+        sectionId: { $ref: '#/components/schemas/Uuid' }
+        teachingAssignmentId: { oneOf: [{ $ref: '#/components/schemas/Uuid' }, { type: 'null' }] }
+        attendanceDate: { type: string, format: date }
+        periodLabel: { type: string, default: DAILY }
+    AttendanceSession:
+      allOf:
+        - $ref: '#/components/schemas/AttendanceSessionCreate'
+        - type: object
+          required: [id, status, totalStudents]
+          properties:
+            id: { $ref: '#/components/schemas/Uuid' }
+            status: { type: string, enum: [DRAFT, FINALIZED, REOPENED] }
+            totalStudents: { type: integer }
+            presentCount: { type: integer }
+            absentCount: { type: integer }
+            finalizedAt: { type: string, format: date-time }
+    AttendanceBulkUpsert:
+      type: object
+      required: [records]
+      properties:
+        records:
+          type: array
+          minItems: 1
+          maxItems: 2000
+          items:
+            type: object
+            required: [studentId, status]
+            properties:
+              studentId: { $ref: '#/components/schemas/Uuid' }
+              status: { type: string, enum: [PRESENT, ABSENT, LATE, EXCUSED] }
+              note: { type: string, maxLength: 500 }
+    AttendanceBulkResult:
+      type: object
+      properties:
+        sessionId: { $ref: '#/components/schemas/Uuid' }
+        savedCount: { type: integer }
+        totalCount: { type: integer }
+        statusCounts:
+          type: object
+          additionalProperties: { type: integer }
+    AttendanceSummary:
+      type: object
+      properties:
+        studentId: { $ref: '#/components/schemas/Uuid' }
+        workingDays: { type: integer }
+        presentDays: { type: integer }
+        absentDays: { type: integer }
+        excusedDays: { type: integer }
+        percentage: { type: number, minimum: 0, maximum: 100 }
+        threshold: { type: number, default: 75 }
+        riskStatus: { type: string, enum: [OK, WARNING, CRITICAL] }
+    FileUploadIntentRequest:
+      type: object
+      required: [filename, mimeType, sizeBytes, purpose]
+      properties:
+        filename: { type: string, maxLength: 255 }
+        mimeType: { type: string }
+        sizeBytes: { type: integer, minimum: 1 }
+        sha256: { type: string, pattern: '^[a-fA-F0-9]{64}$' }
+        purpose: { type: string, enum: [LEARNING_RESOURCE, ASSIGNMENT_SUBMISSION, PROFILE_DOCUMENT] }
+    FileUploadIntent:
+      type: object
+      properties:
+        fileId: { $ref: '#/components/schemas/Uuid' }
+        uploadUrl: { type: string, format: uri }
+        httpMethod: { type: string, enum: [PUT] }
+        requiredHeaders: { type: object, additionalProperties: { type: string } }
+        expiresAt: { type: string, format: date-time }
+    FileAsset:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        filename: { type: string }
+        mimeType: { type: string }
+        sizeBytes: { type: integer }
+        scanStatus: { type: string, enum: [PENDING, CLEAN, REJECTED] }
+        status: { type: string }
+    LearningResourceCreate:
+      type: object
+      required: [academicYearId, subjectId, title, resourceType, targetSectionIds]
+      properties:
+        academicYearId: { $ref: '#/components/schemas/Uuid' }
+        subjectId: { $ref: '#/components/schemas/Uuid' }
+        title: { type: string, maxLength: 200 }
+        description: { type: string }
+        resourceType: { type: string, enum: [PDF, IMAGE, TEXT, LINK, VIDEO_LINK] }
+        fileId: { $ref: '#/components/schemas/Uuid' }
+        externalUrl: { type: string, format: uri }
+        chapterLabel: { type: string }
+        targetSectionIds: { type: array, items: { $ref: '#/components/schemas/Uuid' } }
+        publishNow: { type: boolean, default: false }
+    LearningResource:
+      allOf:
+        - $ref: '#/components/schemas/LearningResourceCreate'
+        - type: object
+          properties:
+            id: { $ref: '#/components/schemas/Uuid' }
+            status: { type: string }
+            uploadedBy: { type: string }
+            createdAt: { type: string, format: date-time }
+    LearningResourcePage:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/LearningResource' } }
+        page: { $ref: '#/components/schemas/PageMeta' }
+    AssignmentCreate:
+      type: object
+      required: [teachingAssignmentId, title, assignedAt]
+      properties:
+        teachingAssignmentId: { $ref: '#/components/schemas/Uuid' }
+        title: { type: string, maxLength: 200 }
+        instructions: { type: string }
+        assignedAt: { type: string, format: date-time }
+        dueAt: { type: string, format: date-time }
+        maxMarks: { type: number, minimum: 0 }
+        attachmentFileIds: { type: array, items: { $ref: '#/components/schemas/Uuid' } }
+    Assignment:
+      allOf:
+        - $ref: '#/components/schemas/AssignmentCreate'
+        - type: object
+          properties:
+            id: { $ref: '#/components/schemas/Uuid' }
+            status: { type: string }
+            submissionSummary:
+              type: object
+              properties:
+                submitted: { type: integer }
+                pending: { type: integer }
+    AssignmentPage:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Assignment' } }
+        page: { $ref: '#/components/schemas/PageMeta' }
+    AssignmentSubmissionCreate:
+      type: object
+      properties:
+        textResponse: { type: string }
+        fileIds: { type: array, items: { $ref: '#/components/schemas/Uuid' } }
+    AssignmentSubmission:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        assignmentId: { $ref: '#/components/schemas/Uuid' }
+        studentId: { $ref: '#/components/schemas/Uuid' }
+        status: { type: string }
+        submittedAt: { type: string, format: date-time }
+        marksAwarded: { type: number }
+        teacherFeedback: { type: string }
+    AssessmentCreate:
+      type: object
+      required: [teachingAssignmentId, title, totalMarks, questionIds]
+      properties:
+        teachingAssignmentId: { $ref: '#/components/schemas/Uuid' }
+        title: { type: string, maxLength: 200 }
+        instructions: { type: string }
+        assessmentType: { type: string, enum: [QUIZ, UNIT_TEST, EXAM, PRACTICE] }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        durationMinutes: { type: integer, minimum: 1 }
+        totalMarks: { type: number, exclusiveMinimum: 0 }
+        questionIds: { type: array, minItems: 1, items: { $ref: '#/components/schemas/Uuid' } }
+    Assessment:
+      allOf:
+        - $ref: '#/components/schemas/AssessmentCreate'
+        - type: object
+          properties:
+            id: { $ref: '#/components/schemas/Uuid' }
+            status: { type: string }
+            publishedAt: { type: string, format: date-time }
+    AssessmentAttempt:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        assessmentId: { $ref: '#/components/schemas/Uuid' }
+        status: { type: string, enum: [IN_PROGRESS, SUBMITTED, AUTO_SUBMITTED, REVIEWED] }
+        startedAt: { type: string, format: date-time }
+        submittedAt: { type: string, format: date-time }
+        score: { type: number }
+    AssessmentAttemptSubmit:
+      type: object
+      required: [answers]
+      properties:
+        answers:
+          type: array
+          items:
+            type: object
+            required: [questionId]
+            properties:
+              questionId: { $ref: '#/components/schemas/Uuid' }
+              selectedOptionId: { $ref: '#/components/schemas/Uuid' }
+              answerText: { type: string }
+    QuestionGenerationRequest:
+      type: object
+      required: [resourceId, subjectId, targetSectionId, questionCounts]
+      properties:
+        resourceId: { $ref: '#/components/schemas/Uuid' }
+        subjectId: { $ref: '#/components/schemas/Uuid' }
+        targetSectionId: { $ref: '#/components/schemas/Uuid' }
+        chapterLabel: { type: string }
+        questionCounts:
+          type: object
+          properties:
+            mcq: { type: integer, minimum: 0, maximum: 100 }
+            shortAnswer: { type: integer, minimum: 0, maximum: 50 }
+            longAnswer: { type: integer, minimum: 0, maximum: 30 }
+        difficultyMix:
+          type: object
+          properties:
+            easy: { type: integer, minimum: 0, maximum: 100 }
+            medium: { type: integer, minimum: 0, maximum: 100 }
+            hard: { type: integer, minimum: 0, maximum: 100 }
+        bloomLevels: { type: array, items: { type: string } }
+        language: { type: string, default: en }
+        maxSourcePages: { type: integer, minimum: 1, maximum: 100 }
+    AiJob:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        jobType: { type: string }
+        status: { type: string, enum: [QUEUED, RUNNING, SUCCEEDED, FAILED, CANCELLED] }
+        progressPercent: { type: integer, minimum: 0, maximum: 100 }
+        candidateQuestions:
+          type: array
+          items:
+            type: object
+            properties:
+              candidateId: { type: string }
+              questionType: { type: string }
+              prompt: { type: string }
+              options: { type: array, items: { type: string } }
+              expectedAnswer: { type: string }
+              explanation: { type: string }
+              difficulty: { type: string }
+              bloomLevel: { type: string }
+              sourcePage: { type: integer }
+              confidence: { type: number, minimum: 0, maximum: 1 }
+    AiQuestionReview:
+      type: object
+      required: [decisions]
+      properties:
+        decisions:
+          type: array
+          items:
+            type: object
+            required: [candidateId, decision]
+            properties:
+              candidateId: { type: string }
+              decision: { type: string, enum: [APPROVE, EDIT_AND_APPROVE, REJECT] }
+              editedQuestion:
+                type: object
+                properties:
+                  prompt: { type: string }
+                  options: { type: array, items: { type: string } }
+                  expectedAnswer: { type: string }
+                  explanation: { type: string }
+                  marks: { type: number }
+    AiQuestionReviewResult:
+      type: object
+      properties:
+        approvedQuestionIds: { type: array, items: { $ref: '#/components/schemas/Uuid' } }
+        rejectedCount: { type: integer }
+    SectionPerformance:
+      type: object
+      properties:
+        sectionId: { $ref: '#/components/schemas/Uuid' }
+        studentCount: { type: integer }
+        averageScorePercent: { type: number }
+        topicBreakdown:
+          type: array
+          items:
+            type: object
+            properties:
+              topic: { type: string }
+              averageScorePercent: { type: number }
+              studentsBelowThreshold: { type: integer }
+        generatedAt: { type: string, format: date-time }
+    AnnouncementCreate:
+      type: object
+      required: [title, body, audienceType]
+      properties:
+        title: { type: string, maxLength: 200 }
+        body: { type: string, maxLength: 10000 }
+        audienceType: { type: string, enum: [SCHOOL, SECTION, TEACHERS, PARENTS, STUDENTS] }
+        targetSectionIds: { type: array, items: { $ref: '#/components/schemas/Uuid' } }
+        publishAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+    Announcement:
+      allOf:
+        - $ref: '#/components/schemas/AnnouncementCreate'
+        - type: object
+          properties:
+            id: { $ref: '#/components/schemas/Uuid' }
+            status: { type: string }
+    AnnouncementPage:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Announcement' } }
+        page: { $ref: '#/components/schemas/PageMeta' }
+    NotificationPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { $ref: '#/components/schemas/Uuid' }
+              title: { type: string }
+              body: { type: string }
+              deepLink: { type: string }
+              createdAt: { type: string, format: date-time }
+              readAt: { type: string, format: date-time }
+        page: { $ref: '#/components/schemas/PageMeta' }
+    SchoolProfile:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        code: { type: string }
+        name: { type: string }
+        board: { type: string }
+        timezone: { type: string }
+        defaultLanguage: { type: string }
+        status: { type: string }
+    SchoolProfilePatch:
+      type: object
+      properties:
+        name: { type: string }
+        board: { type: string }
+        timezone: { type: string }
+        defaultLanguage: { type: string }
+    CampusCreate:
+      type: object
+      required: [code, name]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        address: { type: object, additionalProperties: true }
+        isDefault: { type: boolean }
+    Campus:
+      allOf: [{ $ref: '#/components/schemas/CampusCreate' }, { type: object, properties: { id: { $ref: '#/components/schemas/Uuid' }, status: { type: string } } }]
+    GradeLevelCreate:
+      type: object
+      required: [code, name, displayOrder]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        displayOrder: { type: integer }
+    GradeLevel:
+      allOf: [{ $ref: '#/components/schemas/GradeLevelCreate' }, { type: object, properties: { id: { $ref: '#/components/schemas/Uuid' } } }]
+    SectionCreate:
+      type: object
+      required: [campusId, gradeLevelId, name]
+      properties:
+        campusId: { $ref: '#/components/schemas/Uuid' }
+        gradeLevelId: { $ref: '#/components/schemas/Uuid' }
+        name: { type: string }
+        capacity: { type: integer, minimum: 1 }
+    Section:
+      allOf: [{ $ref: '#/components/schemas/SectionCreate' }, { type: object, properties: { id: { $ref: '#/components/schemas/Uuid' }, status: { type: string } } }]
+    SubjectCreate:
+      type: object
+      required: [code, name]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        description: { type: string }
+    Subject:
+      allOf: [{ $ref: '#/components/schemas/SubjectCreate' }, { type: object, properties: { id: { $ref: '#/components/schemas/Uuid' }, isActive: { type: boolean } } }]
+    StaffCreate:
+      type: object
+      required: [campusId, employeeNumber, firstName]
+      properties:
+        campusId: { $ref: '#/components/schemas/Uuid' }
+        employeeNumber: { type: string }
+        firstName: { type: string }
+        lastName: { type: string }
+        designation: { type: string }
+        email: { type: string, format: email }
+        phone: { type: string }
+        inviteUser: { type: boolean, default: true }
+        roleCodes: { type: array, items: { type: string } }
+    Staff:
+      allOf: [{ $ref: '#/components/schemas/StaffCreate' }, { type: object, properties: { id: { $ref: '#/components/schemas/Uuid' }, employmentStatus: { type: string } } }]
+    StaffPage:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Staff' } }
+        page: { $ref: '#/components/schemas/PageMeta' }
+    GuardianCreate:
+      type: object
+      required: [fullName]
+      properties:
+        fullName: { type: string }
+        email: { type: string, format: email }
+        phone: { type: string }
+        preferredLanguage: { type: string }
+    Guardian:
+      allOf: [{ $ref: '#/components/schemas/GuardianCreate' }, { type: object, properties: { id: { $ref: '#/components/schemas/Uuid' }, userId: { $ref: '#/components/schemas/Uuid' } } }]
+    StudentGuardianLinks:
+      type: object
+      required: [guardians]
+      properties:
+        guardians:
+          type: array
+          items:
+            type: object
+            required: [guardianId, relationship]
+            properties:
+              guardianId: { $ref: '#/components/schemas/Uuid' }
+              relationship: { type: string }
+              isPrimary: { type: boolean }
+              canReceiveAcademicUpdates: { type: boolean }
+              canReceiveFinancialUpdates: { type: boolean }
+              canPickUp: { type: boolean }
+    EnrollmentCreate:
+      type: object
+      required: [studentId, academicYearId, sectionId, startsOn]
+      properties:
+        studentId: { $ref: '#/components/schemas/Uuid' }
+        academicYearId: { $ref: '#/components/schemas/Uuid' }
+        sectionId: { $ref: '#/components/schemas/Uuid' }
+        rollNumber: { type: string }
+        startsOn: { type: string, format: date }
+    Enrollment:
+      allOf: [{ $ref: '#/components/schemas/EnrollmentCreate' }, { type: object, properties: { id: { $ref: '#/components/schemas/Uuid' }, status: { type: string } } }]
+    TeachingAssignmentCreate:
+      type: object
+      required: [academicYearId, sectionId, subjectId, staffId]
+      properties:
+        academicYearId: { $ref: '#/components/schemas/Uuid' }
+        sectionId: { $ref: '#/components/schemas/Uuid' }
+        subjectId: { $ref: '#/components/schemas/Uuid' }
+        staffId: { $ref: '#/components/schemas/Uuid' }
+        isClassTeacher: { type: boolean }
+    LeaveRequestCreate:
+      type: object
+      required: [studentId, startsOn, endsOn, reason]
+      properties:
+        studentId: { $ref: '#/components/schemas/Uuid' }
+        startsOn: { type: string, format: date }
+        endsOn: { type: string, format: date }
+        reason: { type: string, maxLength: 1000 }
+    LeaveRequest:
+      allOf: [{ $ref: '#/components/schemas/LeaveRequestCreate' }, { type: object, properties: { id: { $ref: '#/components/schemas/Uuid' }, status: { type: string }, reviewedAt: { type: string, format: date-time }, reviewerNote: { type: string } } }]
+    LeaveDecision:
+      type: object
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [APPROVE, REJECT] }
+        reviewerNote: { type: string, maxLength: 500 }
+    SubmissionReview:
+      type: object
+      required: [marksAwarded]
+      properties:
+        marksAwarded: { type: number, minimum: 0 }
+        teacherFeedback: { type: string, maxLength: 5000 }
+    QuestionCreate:
+      type: object
+      required: [subjectId, questionType, prompt, difficulty, marks]
+      properties:
+        subjectId: { $ref: '#/components/schemas/Uuid' }
+        sourceResourceId: { $ref: '#/components/schemas/Uuid' }
+        questionType: { type: string, enum: [MCQ, SHORT_ANSWER, LONG_ANSWER, TRUE_FALSE] }
+        prompt: { type: string }
+        options: { type: array, items: { type: object, properties: { key: { type: string }, text: { type: string }, isCorrect: { type: boolean } } } }
+        expectedAnswer: { type: string }
+        explanation: { type: string }
+        difficulty: { type: string, enum: [EASY, MEDIUM, HARD] }
+        bloomLevel: { type: string }
+        marks: { type: number, minimum: 0 }
+    QuestionPatch:
+      type: object
+      properties:
+        prompt: { type: string }
+        expectedAnswer: { type: string }
+        explanation: { type: string }
+        difficulty: { type: string }
+        marks: { type: number }
+        status: { type: string, enum: [DRAFT, APPROVED, ARCHIVED] }
+    Question:
+      allOf: [{ $ref: '#/components/schemas/QuestionCreate' }, { type: object, properties: { id: { $ref: '#/components/schemas/Uuid' }, status: { type: string }, aiGenerated: { type: boolean } } }]
+    QuestionPage:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Question' } }
+        page: { $ref: '#/components/schemas/PageMeta' }
+    StudentProgress:
+      type: object
+      properties:
+        studentId: { $ref: '#/components/schemas/Uuid' }
+        academicYearId: { $ref: '#/components/schemas/Uuid' }
+        subjects:
+          type: array
+          items:
+            type: object
+            properties:
+              subjectId: { $ref: '#/components/schemas/Uuid' }
+              subjectName: { type: string }
+              averageScorePercent: { type: number }
+              topics:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    topic: { type: string }
+                    scorePercent: { type: number }
+                    sampleCount: { type: integer }
+                    confidenceLabel: { type: string, enum: [LOW_SAMPLE, INDICATIVE, STABLE] }
+    DeviceRegistration:
+      type: object
+      required: [platform, fcmToken]
+      properties:
+        platform: { type: string, enum: [ANDROID, IOS, WEB] }
+        fcmToken: { type: string, maxLength: 500 }
+        deviceLabel: { type: string }
+    DeviceRevocation:
+      type: object
+      required: [fcmToken]
+      properties:
+        fcmToken: { type: string, maxLength: 500 }
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri-reference }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string, format: uri-reference }
+        code: { type: string }
+        traceId: { type: string }
+        fieldErrors:
+          type: array
+          items:
+            type: object
+            properties:
+              field: { type: string }
+              message: { type: string }

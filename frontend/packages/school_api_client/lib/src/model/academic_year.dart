@@ -1,0 +1,181 @@
+//
+// AUTO-GENERATED FILE, DO NOT MODIFY!
+//
+
+// ignore_for_file: unused_element
+import 'package:school_api_client/src/model/date.dart';
+import 'package:school_api_client/src/model/academic_year_create.dart';
+import 'package:built_value/built_value.dart';
+import 'package:built_value/serializer.dart';
+
+part 'academic_year.g.dart';
+
+/// AcademicYear
+///
+/// Properties:
+/// * [name] 
+/// * [startsOn] 
+/// * [endsOn] 
+/// * [isCurrent] 
+/// * [id] 
+/// * [status] 
+@BuiltValue()
+abstract class AcademicYear implements AcademicYearCreate, Built<AcademicYear, AcademicYearBuilder> {
+  @BuiltValueField(wireName: r'id')
+  String get id;
+
+  @BuiltValueField(wireName: r'status')
+  String get status;
+
+  AcademicYear._();
+
+  factory AcademicYear([void updates(AcademicYearBuilder b)]) = _$AcademicYear;
+
+  @BuiltValueHook(initializeBuilder: true)
+  static void _defaults(AcademicYearBuilder b) => b
+      ..isCurrent = false;
+
+  @BuiltValueSerializer(custom: true)
+  static Serializer<AcademicYear> get serializer => _$AcademicYearSerializer();
+}
+
+class _$AcademicYearSerializer implements PrimitiveSerializer<AcademicYear> {
+  @override
+  final Iterable<Type> types = const [AcademicYear, _$AcademicYear];
+
+  @override
+  final String wireName = r'AcademicYear';
+
+  Iterable<Object?> _serializeProperties(
+    Serializers serializers,
+    AcademicYear object, {
+    FullType specifiedType = FullType.unspecified,
+  }) sync* {
+    yield r'name';
+    yield serializers.serialize(
+      object.name,
+      specifiedType: const FullType(String),
+    );
+    yield r'endsOn';
+    yield serializers.serialize(
+      object.endsOn,
+      specifiedType: const FullType(Date),
+    );
+    if (object.isCurrent != null) {
+      yield r'isCurrent';
+      yield serializers.serialize(
+        object.isCurrent,
+        specifiedType: const FullType(bool),
+      );
+    }
+    yield r'id';
+    yield serializers.serialize(
+      object.id,
+      specifiedType: const FullType(String),
+    );
+    yield r'startsOn';
+    yield serializers.serialize(
+      object.startsOn,
+      specifiedType: const FullType(Date),
+    );
+    yield r'status';
+    yield serializers.serialize(
+      object.status,
+      specifiedType: const FullType(String),
+    );
+  }
+
+  @override
+  Object serialize(
+    Serializers serializers,
+    AcademicYear object, {
+    FullType specifiedType = FullType.unspecified,
+  }) {
+    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+  }
+
+  void _deserializeProperties(
+    Serializers serializers,
+    Object serialized, {
+    FullType specifiedType = FullType.unspecified,
+    required List<Object?> serializedList,
+    required AcademicYearBuilder result,
+    required List<Object?> unhandled,
+  }) {
+    for (var i = 0; i < serializedList.length; i += 2) {
+      final key = serializedList[i] as String;
+      final value = serializedList[i + 1];
+      switch (key) {
+        case r'name':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.name = valueDes;
+          break;
+        case r'endsOn':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(Date),
+          ) as Date;
+          result.endsOn = valueDes;
+          break;
+        case r'isCurrent':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(bool),
+          ) as bool?;
+          if (valueDes == null) continue;
+          result.isCurrent = valueDes;
+          break;
+        case r'id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.id = valueDes;
+          break;
+        case r'startsOn':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(Date),
+          ) as Date;
+          result.startsOn = valueDes;
+          break;
+        case r'status':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.status = valueDes;
+          break;
+        default:
+          unhandled.add(key);
+          unhandled.add(value);
+          break;
+      }
+    }
+  }
+
+  @override
+  AcademicYear deserialize(
+    Serializers serializers,
+    Object serialized, {
+    FullType specifiedType = FullType.unspecified,
+  }) {
+    final result = AcademicYearBuilder();
+    final serializedList = (serialized as Iterable<Object?>).toList();
+    final unhandled = <Object?>[];
+    _deserializeProperties(
+      serializers,
+      serialized,
+      specifiedType: specifiedType,
+      serializedList: serializedList,
+      unhandled: unhandled,
+      result: result,
+    );
+    return result.build();
+  }
+}
+
+

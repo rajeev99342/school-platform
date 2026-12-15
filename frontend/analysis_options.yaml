@@ -1,0 +1,16 @@
+analyzer:
+  exclude:
+    - build/**
+    # Generated OpenAPI SDK: never hand-edited, so its lint findings are not actionable here.
+    - packages/**
+    - android/**
+    - ios/**
+    - web/**
+include: package:flutter_lints/flutter.yaml
+
+linter:
+  rules:
+    avoid_print: true
+    always_declare_return_types: true
+    prefer_const_constructors: true
+    prefer_final_locals: true
