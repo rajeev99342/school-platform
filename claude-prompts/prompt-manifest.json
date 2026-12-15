@@ -1,0 +1,387 @@
+[
+  {
+    "order": 1,
+    "path": "00-start-here/00-00-repository-audit-and-execution-plan.md",
+    "title": "Repository audit and execution baseline",
+    "milestone": "Preflight",
+    "goal": "Establish a fact-based starting point before implementation. Do not implement product features in this prompt."
+  },
+  {
+    "order": 2,
+    "path": "01-foundation/01-01-toolchain-and-maven-wrapper.md",
+    "title": "Verify toolchain and create Maven Wrapper",
+    "milestone": "M0-01",
+    "goal": "Make local development reproducible and pin the backend build tool."
+  },
+  {
+    "order": 3,
+    "path": "01-foundation/01-02-quarkus-backend-foundation.md",
+    "title": "Complete Quarkus backend foundation",
+    "milestone": "M0-02",
+    "goal": "Turn the backend skeleton into a runnable, testable Quarkus service."
+  },
+  {
+    "order": 4,
+    "path": "01-foundation/01-03-flutter-foundation.md",
+    "title": "Complete Flutter application foundation",
+    "milestone": "M0-03",
+    "goal": "Make the Flutter app runnable on Android, iOS and web with clean base architecture."
+  },
+  {
+    "order": 5,
+    "path": "01-foundation/01-04-local-infrastructure-compose.md",
+    "title": "Configure local MySQL and Redis infrastructure",
+    "milestone": "M0-04",
+    "goal": "Make local dependencies repeatable and safe."
+  },
+  {
+    "order": 6,
+    "path": "01-foundation/01-05-review-schema-and-create-flyway-migrations.md",
+    "title": "Review reference schema and create Flyway migrations",
+    "milestone": "M0-05",
+    "goal": "Convert reference DDL into reviewed, ordered, testable migrations."
+  },
+  {
+    "order": 7,
+    "path": "01-foundation/01-06-openapi-contract-and-dart-client-generation.md",
+    "title": "Finalize contract-first API synchronization",
+    "milestone": "M0-06",
+    "goal": "Make OpenAPI the only source of HTTP API truth and generate the Flutter client."
+  },
+  {
+    "order": 8,
+    "path": "01-foundation/01-07-continuous-integration.md",
+    "title": "Establish CI quality gates",
+    "milestone": "M0-07",
+    "goal": "Make every future Claude change prove it builds across stacks."
+  },
+  {
+    "order": 9,
+    "path": "02-identity-tenancy/02-01-oidc-provider-decision-and-local-setup.md",
+    "title": "Select and configure OIDC provider",
+    "milestone": "M1",
+    "goal": "Establish standards-based authentication without storing passwords in the app."
+  },
+  {
+    "order": 10,
+    "path": "02-identity-tenancy/02-02-global-user-identity-mapping.md",
+    "title": "Implement global OIDC user identity mapping",
+    "milestone": "M1",
+    "goal": "Map external identity to internal user safely."
+  },
+  {
+    "order": 11,
+    "path": "02-identity-tenancy/02-03-memberships-roles-and-permissions.md",
+    "title": "Implement school memberships, roles and permissions",
+    "milestone": "M1",
+    "goal": "Implement server-side RBAC with scoped school membership."
+  },
+  {
+    "order": 12,
+    "path": "02-identity-tenancy/02-04-tenant-context-and-isolation.md",
+    "title": "Enforce tenant context and school isolation",
+    "milestone": "M1",
+    "goal": "Prevent cross-school data access and IDOR attacks."
+  },
+  {
+    "order": 13,
+    "path": "02-identity-tenancy/02-05-me-memberships-and-school-switching-api.md",
+    "title": "Implement current-user and school membership APIs",
+    "milestone": "M1",
+    "goal": "Expose safe account context for frontend bootstrapping."
+  },
+  {
+    "order": 14,
+    "path": "02-identity-tenancy/02-06-flutter-auth-school-switcher-and-role-shell.md",
+    "title": "Build Flutter sign-in, session and role-aware application shell",
+    "milestone": "M1",
+    "goal": "Connect Flutter to OIDC and backend identity APIs."
+  },
+  {
+    "order": 15,
+    "path": "03-school-configuration/03-01-school-and-campus-management.md",
+    "title": "Implement school and campus management",
+    "milestone": "M2",
+    "goal": "Let authorized administrators configure school profile and campuses."
+  },
+  {
+    "order": 16,
+    "path": "03-school-configuration/03-02-academic-years-grades-sections-subjects.md",
+    "title": "Implement academic years and academic structure",
+    "milestone": "M2",
+    "goal": "Configure academic calendar and class/subject structure."
+  },
+  {
+    "order": 17,
+    "path": "03-school-configuration/03-03-staff-and-teacher-management.md",
+    "title": "Implement staff and teacher management",
+    "milestone": "M2",
+    "goal": "Create school-scoped staff profiles and link staff to user identities."
+  },
+  {
+    "order": 18,
+    "path": "03-school-configuration/03-04-student-and-guardian-records.md",
+    "title": "Implement student and guardian management",
+    "milestone": "M2",
+    "goal": "Build core student and guardian records with strict child-data safeguards."
+  },
+  {
+    "order": 19,
+    "path": "03-school-configuration/03-05-guardian-student-link-and-parent-authorization.md",
+    "title": "Implement guardian-child linking and parent access controls",
+    "milestone": "M2",
+    "goal": "Enforce parent access only for verified linked children."
+  },
+  {
+    "order": 20,
+    "path": "03-school-configuration/03-06-student-enrollment-promotion-and-transfer.md",
+    "title": "Implement student enrollment and lifecycle",
+    "milestone": "M2",
+    "goal": "Model enrollment by academic year and section."
+  },
+  {
+    "order": 21,
+    "path": "03-school-configuration/03-07-csv-import-preview-validation-and-commit.md",
+    "title": "Build safe CSV import workflows",
+    "milestone": "M2",
+    "goal": "Enable schools to bulk-import records without accidental partial corruption."
+  },
+  {
+    "order": 22,
+    "path": "03-school-configuration/03-08-teaching-assignments-and-timetable.md",
+    "title": "Implement teaching assignments and timetable",
+    "milestone": "M2",
+    "goal": "Assign teachers to subjects/classes and publish timetables."
+  },
+  {
+    "order": 23,
+    "path": "04-daily-teaching/04-01-teacher-dashboard-and-assigned-classes.md",
+    "title": "Build teacher dashboard and class overview",
+    "milestone": "M3",
+    "goal": "Give teachers a focused view of assigned teaching responsibilities."
+  },
+  {
+    "order": 24,
+    "path": "04-daily-teaching/04-02-attendance-draft-roster-and-bulk-marking.md",
+    "title": "Implement attendance draft and bulk marking",
+    "milestone": "M3",
+    "goal": "Allow teachers to record attendance with a safe draft workflow."
+  },
+  {
+    "order": 25,
+    "path": "04-daily-teaching/04-03-attendance-finalization-corrections-and-audit.md",
+    "title": "Implement attendance finalization, corrections and audit",
+    "milestone": "M3",
+    "goal": "Make attendance auditable and compliant with school policy."
+  },
+  {
+    "order": 26,
+    "path": "04-daily-teaching/04-04-outbox-notifications-and-absence-alerts.md",
+    "title": "Implement reliable notifications and attendance alerts",
+    "milestone": "M3",
+    "goal": "Deliver durable in-app notifications and reliable async delivery."
+  },
+  {
+    "order": 27,
+    "path": "04-daily-teaching/04-05-private-file-upload-and-object-storage.md",
+    "title": "Implement private file storage lifecycle",
+    "milestone": "M3",
+    "goal": "Support secure upload/download for learning files and submissions."
+  },
+  {
+    "order": 28,
+    "path": "04-daily-teaching/04-06-learning-resources-and-class-distribution.md",
+    "title": "Implement learning resources and distribution",
+    "milestone": "M3",
+    "goal": "Let teachers publish notes and students access assigned resources."
+  },
+  {
+    "order": 29,
+    "path": "04-daily-teaching/04-07-assignments-submissions-and-teacher-review.md",
+    "title": "Implement homework assignments and submissions",
+    "milestone": "M3",
+    "goal": "Complete teacher-to-student assignment workflow."
+  },
+  {
+    "order": 30,
+    "path": "04-daily-teaching/04-08-parent-child-dashboard-and-leave-requests.md",
+    "title": "Implement parent dashboard and leave requests",
+    "milestone": "M3",
+    "goal": "Give parents controlled visibility and a documented leave-request workflow."
+  },
+  {
+    "order": 31,
+    "path": "05-assessment-and-ai/05-01-question-bank-and-question-authoring.md",
+    "title": "Implement question bank and question authoring",
+    "milestone": "M4",
+    "goal": "Create reusable, school-scoped questions with review and lifecycle."
+  },
+  {
+    "order": 32,
+    "path": "05-assessment-and-ai/05-02-assessment-authoring-and-publishing.md",
+    "title": "Implement assessment authoring and publishing",
+    "milestone": "M4",
+    "goal": "Let teachers assemble and schedule tests from reviewed questions."
+  },
+  {
+    "order": 33,
+    "path": "05-assessment-and-ai/05-03-student-assessment-attempts-and-timing.md",
+    "title": "Implement student assessment attempts",
+    "milestone": "M4",
+    "goal": "Provide secure, reliable student test-taking workflow."
+  },
+  {
+    "order": 34,
+    "path": "05-assessment-and-ai/05-04-mcq-scoring-results-and-written-answer-review.md",
+    "title": "Implement scoring and result release",
+    "milestone": "M4",
+    "goal": "Score objective questions safely and keep subjective assessment under teacher control."
+  },
+  {
+    "order": 35,
+    "path": "05-assessment-and-ai/05-05-ai-job-lifecycle-and-provider-abstraction.md",
+    "title": "Build asynchronous AI job infrastructure",
+    "milestone": "M4",
+    "goal": "Create durable, observable AI processing without blocking HTTP requests."
+  },
+  {
+    "order": 36,
+    "path": "05-assessment-and-ai/05-06-grounded-document-processing-and-question-generation.md",
+    "title": "Implement grounded AI question generation",
+    "milestone": "M4",
+    "goal": "Generate editable question drafts from approved school resources."
+  },
+  {
+    "order": 37,
+    "path": "05-assessment-and-ai/05-07-teacher-review-and-ai-prompt-audit.md",
+    "title": "Implement AI question review and audit workflow",
+    "milestone": "M4",
+    "goal": "Require teacher control over AI-generated educational content."
+  },
+  {
+    "order": 38,
+    "path": "05-assessment-and-ai/05-08-student-progress-analytics-and-remedial-practice.md",
+    "title": "Implement subject/topic performance analytics",
+    "milestone": "M4",
+    "goal": "Turn assessment data into useful student and class progress insight."
+  },
+  {
+    "order": 39,
+    "path": "06-hardening-and-release/06-01-flutter-web-admin-usability-proof.md",
+    "title": "Validate Flutter Web admin workflows",
+    "milestone": "M5",
+    "goal": "Prove the chosen frontend can handle desktop-heavy school operations."
+  },
+  {
+    "order": 40,
+    "path": "06-hardening-and-release/06-02-offline-cache-and-attendance-sync.md",
+    "title": "Implement carefully scoped offline functionality",
+    "milestone": "M5",
+    "goal": "Support teacher workflows under intermittent connectivity without false finalization."
+  },
+  {
+    "order": 41,
+    "path": "06-hardening-and-release/06-03-security-privacy-and-child-data-review.md",
+    "title": "Perform security and privacy implementation review",
+    "milestone": "M5",
+    "goal": "Harden student data handling and document compliance controls."
+  },
+  {
+    "order": 42,
+    "path": "06-hardening-and-release/06-04-accessibility-localization-and-mobile-polish.md",
+    "title": "Improve accessibility, localization and UX consistency",
+    "milestone": "M5",
+    "goal": "Make the app usable for different school communities and devices."
+  },
+  {
+    "order": 43,
+    "path": "06-hardening-and-release/06-05-observability-rate-limits-and-performance.md",
+    "title": "Implement production observability and performance controls",
+    "milestone": "M5",
+    "goal": "Make production issues diagnosable without exposing child data."
+  },
+  {
+    "order": 44,
+    "path": "06-hardening-and-release/06-06-backup-restore-and-disaster-recovery.md",
+    "title": "Implement backup and restore runbook",
+    "milestone": "M5",
+    "goal": "Prove school data can be recovered."
+  },
+  {
+    "order": 45,
+    "path": "06-hardening-and-release/06-07-staging-and-production-deployment.md",
+    "title": "Prepare staging and production deployment",
+    "milestone": "M5",
+    "goal": "Create repeatable deployment without unsafe production defaults."
+  },
+  {
+    "order": 46,
+    "path": "06-hardening-and-release/06-08-end-to-end-tests-and-pilot-uat.md",
+    "title": "Run end-to-end test journeys and prepare school pilot",
+    "milestone": "M5",
+    "goal": "Validate all four user roles through realistic synthetic journeys."
+  },
+  {
+    "order": 47,
+    "path": "06-hardening-and-release/06-09-release-readiness-and-go-live-checklist.md",
+    "title": "Complete release readiness review",
+    "milestone": "M5",
+    "goal": "Make a go/no-go recommendation using evidence."
+  },
+  {
+    "order": 48,
+    "path": "07-controlled-expansion/07-01-fees-and-payments-discovery-only.md",
+    "title": "Discover fees and payments without implementing",
+    "milestone": "Deferred scope",
+    "goal": "Assess whether fees/payments should enter a later release. Do not write production payment code."
+  },
+  {
+    "order": 49,
+    "path": "07-controlled-expansion/07-02-transport-library-payroll-expansion-discovery.md",
+    "title": "Discover transport, library and payroll modules",
+    "milestone": "Deferred scope",
+    "goal": "Estimate later ERP expansion without polluting the MVP."
+  },
+  {
+    "order": 50,
+    "path": "07-controlled-expansion/07-03-biometric-or-face-attendance-feasibility-only.md",
+    "title": "Assess biometric/face attendance safely — no implementation",
+    "milestone": "Deferred scope",
+    "goal": "Evaluate whether a biometric or facial attendance feature is justified and lawful before any code exists."
+  },
+  {
+    "order": 51,
+    "path": "99-maintenance-and-reviews/99-01-cross-stack-feature-template.md",
+    "title": "Reusable template for any new feature",
+    "milestone": "Reusable",
+    "goal": "Use this when an approved feature is not yet represented by a numbered prompt."
+  },
+  {
+    "order": 52,
+    "path": "99-maintenance-and-reviews/99-02-fix-build-or-test-regressions.md",
+    "title": "Diagnose and fix build/test regressions",
+    "milestone": "Reusable",
+    "goal": "Use this when a command fails after a prior change."
+  },
+  {
+    "order": 53,
+    "path": "99-maintenance-and-reviews/99-03-independent-cross-stack-and-contract-audit.md",
+    "title": "Independent cross-stack and API contract audit",
+    "milestone": "Reusable",
+    "goal": "Use after a module or milestone to find backend/frontend drift."
+  },
+  {
+    "order": 54,
+    "path": "99-maintenance-and-reviews/99-04-independent-security-review.md",
+    "title": "Independent security review of a milestone",
+    "milestone": "Reusable",
+    "goal": "Use as a separate reviewer after sensitive features."
+  },
+  {
+    "order": 55,
+    "path": "99-maintenance-and-reviews/99-05-product-change-impact-analysis.md",
+    "title": "Analyze a product requirement change before coding",
+    "milestone": "Reusable",
+    "goal": "Use when the owner changes scope, school policy or business rules."
+  }
+]
