@@ -19,6 +19,27 @@ The **main Claude session is the Team Lead.** It reads the plan, picks the speci
 
 **Single-writer rule:** one agent owns a given file or migration at a time. The generated SDK and `META-INF/openapi.yaml` change only through `scripts/sync-openapi.sh` and `scripts/generate-api-client.sh`.
 
+## Milestone prerequisite gate
+
+`/implement-feature M<n>` (or any item of `M<n>`) first checks every earlier milestone:
+1. All its items are ticked in `IMPLEMENTATION_PLAN.md`.
+2. Its `milestone-m<k>-complete` tag exists (only `/release-readiness` creates it).
+3. `IMPLEMENTATION_STATUS.md` has no unresolved blocker for it.
+
+If any check fails, the Team Lead stops and recommends the missing step. It continues only on an explicit owner override in the current conversation, recorded under `## Prerequisite overrides` in `IMPLEMENTATION_STATUS.md`.
+
+## ADR rules
+
+ADRs live in `docs/architecture/decisions.md`. Only the Team Lead writes them; the architecture-reviewer proposes text.
+
+| Situation | What to do |
+|---|---|
+| A new decision | Add a new ADR with the next free number (currently ADR-014) and Status `PROPOSED` or `ACCEPTED`. |
+| Refining a `PROPOSED` ADR | Edit it in place. |
+| Owner approves a proposal | Change only its Status line to `ACCEPTED (date, approval reference)`. |
+| Changing an `ACCEPTED` decision | Never rewrite it. Add a new ADR marked `Supersedes ADR-0xx`, and set the old one's Status to `SUPERSEDED by ADR-0yy`. |
+| An ADR kept in its own file | Keep a one-line pointer in `decisions.md` at its number, such as ADR-010. |
+
 ## Skills (`.claude/skills/`)
 
 | Skill | Input | Purpose |

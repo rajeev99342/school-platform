@@ -1,5 +1,7 @@
 # Architecture Decision Records
 
+Rules for adding, accepting and superseding ADRs are in `docs/development/AGENT_WORKFLOW.md` ("ADR rules"). The next free number is **ADR-014**.
+
 ## ADR-001 — Quarkus modular monolith
 
 **Decision:** One Quarkus deployment with domain-aligned modules.
@@ -62,6 +64,10 @@
 
 **Reason:** Connectivity can be unreliable, but offline conflict resolution must be limited to low-risk, clearly reconcilable operations.
 
+
+## ADR-010 — OpenAPI 3.0.3 for Dart code generation
+
+Kept in its own file: [`ADR-010-openapi-3.0.3-for-dart-codegen.md`](ADR-010-openapi-3.0.3-for-dart-codegen.md).
 
 ## ADR-011 — Identity, roles and permissions
 
