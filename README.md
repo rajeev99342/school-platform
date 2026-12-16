@@ -14,8 +14,8 @@ This workspace prepares the school-management product for implementation by Clau
 school-platform/
 ├── CLAUDE.md                         # project-wide instructions loaded by Claude Code
 ├── .claude/rules/                    # backend/frontend/API/database/security rules
-├── .claude/skills/                   # repeatable /implement-feature, /sync-api-contract, /review-cross-stack
-├── .claude/agents/                   # read-only contract and security reviewers
+├── .claude/skills/                   # reusable workflows: /implement-feature, /review-feature, /sync-api-contract, ...
+├── .claude/agents/                   # permanent specialist agents (see docs/development/AGENT_WORKFLOW.md)
 ├── contracts/openapi/                # canonical API contract
 ├── database/reference/               # reference SQL; convert to Flyway migrations after review
 ├── backend/                          # Quarkus modular monolith
@@ -44,6 +44,6 @@ The canonical API is `contracts/openapi/school-platform.yaml` (OpenAPI 3.0.3). Q
 
 - Start Claude Code from this repository root, not from `backend/` or `frontend/`.
 - Root `CLAUDE.md` is the durable project brief loaded at the start of each session. Path-scoped rules under `.claude/rules/` add backend, frontend, database, API and security conventions.
-- Use `/implement-feature` for a vertical slice, `/sync-api-contract` when changing an API, and `/review-cross-stack` to check frontend/backend drift.
+- Use `/implement-feature <M1|M1-05>` for an end-to-end slice, `/sync-api-contract` when changing an API, `/review-feature` to check frontend/backend drift, and `/diagnose-build`, `/review-database`, `/security-audit`, `/release-readiness` as needed. Agents and skills are permanent; never create new ones per milestone. See `docs/development/AGENT_WORKFLOW.md`.
 - Use `docs/development/IMPLEMENTATION_PLAN.md` as the task queue. Claude should complete one milestone task at a time and update `IMPLEMENTATION_STATUS.md`.
 - First session: paste `docs/development/FIRST_CLAUDE_SESSION.md`. It deliberately limits Claude to M0 foundation work before any business feature implementation.

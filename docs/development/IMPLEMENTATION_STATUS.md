@@ -115,13 +115,13 @@ Annotated `milestone-m<n>-complete` tags are created only through `/release-read
 
 | Milestone | Tag | Commit | Approved |
 |---|---|---|---|
-| M0 | not created | — | No. Remediation is done (see `docs/reviews/milestones/M0-REVIEW.md`). Next: push, confirm a green hosted CI run, then `/release-readiness M0`. |
+| M0 | not created | — | No. Remediation is done (see `docs/reviews/milestones/m0/2026-12-16/` (`REVIEW.md`, `REMEDIATION.md`)). Next: push, confirm a green hosted CI run, then `/release-readiness M0`. |
 
 2026-12-16: added the `/review-milestone` and `/remediate-review` skills (configuration only, no application changes). The definition check over all agents and skills exited 0 (8 agents, 10 skills).
 
 ## 2026-12-16 — M0 milestone review and remediation round 1
 
-The review is in `docs/reviews/milestones/M0-REVIEW.md` (round 1: FAIL, with 1 CRITICAL, 3 HIGH, 8 MEDIUM and 6 LOW findings). Remediation was done through `/remediate-review M0`, using subagents with the Team Lead relaying messages.
+The review is in `docs/reviews/milestones/m0/2026-12-16/` (`REVIEW.md`, `REMEDIATION.md`) (round 1: FAIL, with 1 CRITICAL, 3 HIGH, 8 MEDIUM and 6 LOW findings). Remediation was done through `/remediate-review M0`, using subagents with the Team Lead relaying messages.
 
 **Owner approvals:**
 - R-001: commit on `main`, no push.

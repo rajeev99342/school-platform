@@ -36,7 +36,7 @@ Evidence for each item is in `docs/architecture/m0-contract-schema-review.md`. T
 
 ## Added during the M0 milestone review (2026-12-16)
 
-Source: `docs/reviews/milestones/M0-REVIEW.md`. These proposed defaults are reversible.
+Source: `docs/reviews/milestones/m0/2026-12-16/` (`REVIEW.md`, `REMEDIATION.md`). These proposed defaults are reversible.
 
 | ID | Topic | Proposed default | Decision needed | Blocks |
 |---|---|---|---|---|

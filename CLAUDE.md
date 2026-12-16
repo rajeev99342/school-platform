@@ -59,6 +59,72 @@ Before declaring a task complete:
 
 If a toolchain is unavailable, do not claim tests passed. State exactly what was not run and why. If a requirement is ambiguous, record a proposed assumption in `docs/product/OPEN_QUESTIONS.md`; do not invent a consequential policy.
 
+## Permanent agent and skill architecture
+Full details: `docs/development/AGENT_WORKFLOW.md`.
+
+- The main session is the **Team Lead**. It selects specialists dynamically for each task, assigns file ownership, and owns `IMPLEMENTATION_STATUS.md`, the plan checkboxes, ADRs, `OPEN_QUESTIONS.md` and `docs/reviews/*`.
+- The permanent agents (`.claude/agents/`) are `architecture-reviewer`, `database-specialist`, `api-contract-auditor`, `quarkus-implementer`, `flutter-implementer`, `security-reviewer`, `build-diagnostics` and `independent-validator`.
+- The reusable skills (`.claude/skills/`) are `/implement-feature <milestone|item>`, `/review-feature`, `/sync-api-contract`, `/diagnose-build`, `/review-database`, `/security-audit`, `/release-readiness`, `/review-milestone <M>` and `/remediate-review <M>`. `/m0-remediate` is a temporary, user-invoked M0-only workflow.
+- Milestones and features are driven by `IMPLEMENTATION_PLAN.md` and `IMPLEMENTATION_STATUS.md`. **Never create agents or skills just because a new milestone begins.** Start any milestone with `/implement-feature M<n>` or `/implement-feature M<n>-<nn>`.
+- **Single writer:** one agent owns a given file or migration at a time. Migrations belong to database-specialist, the contract to api-contract-auditor (derived files only via scripts), `backend/**` to quarkus-implementer, and `frontend/**` except the generated SDK to flutter-implementer. Reviewers, build-diagnostics and the validator are read-only.
+- Invoke build-diagnostics after meaningful build, test and migration checkpoints. The independent-validator validates the actual diff and reruns checks. It never trusts an implementer's report.
+
+## Milestone reviews and Git checkpoints
+- Reviews reuse the permanent agents. Never create milestone-specific agents. `/review-milestone <M>` is read-only and writes `docs/reviews/milestones/m<n>/<yyyy-MM-dd>/REVIEW.md` (one dated folder per review run), classifying findings by severity (CRITICAL/HIGH/MEDIUM/LOW) and provenance (HISTORICAL/NEWLY INTRODUCED/CURRENT REGRESSION). `/remediate-review <M>` fixes the findings. It asks for approval before critical, security-sensitive, destructive or policy fixes, then revalidates and writes `REMEDIATION.md` in the same dated folder. `REVIEW.md` is never edited afterwards.
+- When a milestone is approved as complete (through `/release-readiness`), create the annotated tag `milestone-m<n>-complete` (`milestone-m0-complete`, `milestone-m1-complete`, ...) and record the exact commit hash in `IMPLEMENTATION_STATUS.md`.
+- Never create a milestone-complete tag while tests or mandatory acceptance criteria are unresolved. Never move, overwrite or delete an existing milestone tag without explicit approval. Do not push tags unless asked.
+
+Examples:
+```text
+/review-milestone M0        # review M0 (no tag yet: reviews HEAD, provenance UNDETERMINED)
+/remediate-review M0        # fix confirmed M0 review findings
+/review-milestone M1        # compares milestone-m1-complete with milestone-m0-complete and with HEAD
+/remediate-review M1 M1-R-003 M1-R-007
+/review-milestone M2
+/remediate-review M2
+/release-readiness M2       # gate; on READY + your approval, creates milestone-m2-complete
+```
+
+## Permanent end-to-end feature development rule
+Every feature must be implemented end-to-end across all required layers. For every feature, the Team Lead coordinates the relevant specialists:
+
+- **Architecture Reviewer** (`architecture-reviewer`): reviews feature design and dependencies.
+- **Database Specialist** (`database-specialist`): designs database changes and Flyway migrations.
+- **API Contract Auditor** (`api-contract-auditor`): updates and validates the canonical OpenAPI contract.
+- **Quarkus Backend Implementer** (`quarkus-implementer`): implements entities, repositories, services, authorization, REST endpoints and backend tests.
+- **Flutter Frontend Implementer** (`flutter-implementer`): implements models/client integration, repositories, state management, screens and UI tests.
+- **Build Diagnostics** (`build-diagnostics`): checks compilation, startup, migrations, runtime errors and integration failures.
+- **Independent Validator** (`independent-validator`): independently verifies the complete feature.
+
+Required feature development sequence:
+1. Understand the feature requirements from the PRD.
+2. Identify dependencies and acceptance criteria.
+3. Review architecture and database changes.
+4. Design and validate API contracts.
+5. Implement database migrations.
+6. Implement the Quarkus backend.
+7. Generate and synchronize the Flutter API client.
+8. Implement the Flutter frontend.
+9. Run backend and frontend tests.
+10. Run integration tests across both applications.
+11. Run Build Diagnostics.
+12. Perform independent validation.
+13. Update documentation and implementation status.
+
+Important rules:
+- Do not mark a feature complete when only the backend is implemented.
+- Do not mark a feature complete when only the frontend is implemented.
+- Backend and frontend must use the same canonical OpenAPI contract.
+- Database changes must use version-controlled Flyway migrations.
+- All school-scoped endpoints must enforce tenant isolation.
+- Authorization must be enforced by the backend.
+- All acceptance criteria must have corresponding validation evidence.
+- Relevant agents must communicate directly through Agent Team messaging. When Agent Teams is unavailable, the Team Lead relays messages and says so.
+- Avoid multiple agents editing the same files simultaneously.
+- If any component fails, notify the responsible implementer and repeat validation after the correction.
+
+A feature can be marked **COMPLETE** only when all required layers are implemented, integrated, tested and independently verified. If a feature legitimately has no frontend or database changes, document the reason in `IMPLEMENTATION_STATUS.md` and obtain Team Lead approval.
+
 ## How to work with the owner
 - The owner is the product decision-maker and a Java backend engineer; explain important architecture choices plainly.
 - Do not repeatedly ask for context already recorded in this repository.
