@@ -1,5 +1,7 @@
 # M0 Review — OpenAPI Contract, Reference Schema and Flyway Feasibility
 
+> **M0.1 remediation:** B1, B2, B5 and N5-N6 were fixed in M0.1; B3, B4 and N1-N4 are recorded as Proposed ADR-011/012/013 and deferred to M1. See `docs/reviews/M0-FINDINGS-TRACKER.md` for per-finding status.
+
 **Date:** 2026-12-15 · **Inputs:** `contracts/openapi/school-platform.yaml` (OAS 3.0.3, 44 paths, 65 operations), `database/reference/schema.sql` (46 tables).
 **Status:** Review only. No contract or migration changes were made in M0. Items marked **[verified]** were reproduced; others are reading-based.
 

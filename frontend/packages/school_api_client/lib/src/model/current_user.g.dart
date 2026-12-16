@@ -16,7 +16,7 @@ class _$CurrentUser extends CurrentUser {
   @override
   final String? phone;
   @override
-  final BuiltList<CurrentUserMembershipsInner> memberships;
+  final BuiltList<Membership> memberships;
 
   factory _$CurrentUser([void Function(CurrentUserBuilder)? updates]) =>
       (CurrentUserBuilder()..update(updates))._build();
@@ -89,10 +89,10 @@ class CurrentUserBuilder implements Builder<CurrentUser, CurrentUserBuilder> {
   String? get phone => _$this._phone;
   set phone(String? phone) => _$this._phone = phone;
 
-  ListBuilder<CurrentUserMembershipsInner>? _memberships;
-  ListBuilder<CurrentUserMembershipsInner> get memberships =>
-      _$this._memberships ??= ListBuilder<CurrentUserMembershipsInner>();
-  set memberships(ListBuilder<CurrentUserMembershipsInner>? memberships) =>
+  ListBuilder<Membership>? _memberships;
+  ListBuilder<Membership> get memberships =>
+      _$this._memberships ??= ListBuilder<Membership>();
+  set memberships(ListBuilder<Membership>? memberships) =>
       _$this._memberships = memberships;
 
   CurrentUserBuilder() {

@@ -57,7 +57,6 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(AttendanceSummaryRiskStatusEnum.serializer)
       ..add(Campus.serializer)
       ..add(CurrentUser.serializer)
-      ..add(CurrentUserMembershipsInner.serializer)
       ..add(DashboardSummary.serializer)
       ..add(DashboardSummaryWidgetsInner.serializer)
       ..add(DashboardSummaryWidgetsInnerValue.serializer)
@@ -79,6 +78,7 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(LeaveDecision.serializer)
       ..add(LeaveDecisionDecisionEnum.serializer)
       ..add(LeaveRequest.serializer)
+      ..add(Membership.serializer)
       ..add(NotificationPage.serializer)
       ..add(NotificationPageItemsInner.serializer)
       ..add(PageMeta.serializer)
@@ -143,10 +143,6 @@ Serializers _$serializers = (Serializers().toBuilder()
           () => ListBuilder<AttendanceBulkUpsertRecordsInner>())
       ..addBuilderFactory(
           const FullType(
-              BuiltList, const [const FullType(CurrentUserMembershipsInner)]),
-          () => ListBuilder<CurrentUserMembershipsInner>())
-      ..addBuilderFactory(
-          const FullType(
               BuiltList, const [const FullType(DashboardSummaryWidgetsInner)]),
           () => ListBuilder<DashboardSummaryWidgetsInner>())
       ..addBuilderFactory(
@@ -155,6 +151,9 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(LearningResource)]),
           () => ListBuilder<LearningResource>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(Membership)]),
+          () => ListBuilder<Membership>())
       ..addBuilderFactory(
           const FullType(
               BuiltList, const [const FullType(NotificationPageItemsInner)]),

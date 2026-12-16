@@ -10,6 +10,7 @@
 | MySQL | 8.4 LTS | Local Compose service; production patch version should be managed and updated. |
 | Redis | 7.x | Local cache/dev dependency only. |
 | OpenAPI Generator | 7.28.0 | Use the pinned Docker image or exact CLI version for deterministic `dart-dio` generation. The project documents OpenAPI 3.1 parsing as beta; the canonical contract therefore stays on OpenAPI 3.0.3. |
+| Python / PyYAML | Python 3.12 / PyYAML 6.x | Required by `scripts/contract.py` (OAS 3.0 lint). CI installs `pyyaml>=6,<7`. |
 | flutter_riverpod | ^3.5.0 | State management / dependency injection. |
 | go_router | ^18.2.1 | Routing. |
 | dio | ^5.11.1 | HTTP client used by generated SDK. |

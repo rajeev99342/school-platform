@@ -72,10 +72,30 @@
 - Android/iOS builds.
 - An interactive Chrome window.
 
-### Known issues carried into M1
+### 2026-12-16 — M0.1 remediation (Linux)
+
+Scope: reference schema loads on MySQL 8.4, contract is valid OAS 3.0.3, `/me` callable before school selection, identity design recorded as PROPOSED ADR-011/012/013. No Flyway migration and no backend/frontend feature code.
+
+| Command | Result |
+|---|---|
+| Throwaway `mysql:8.4` container (port 33999), load `database/reference/schema.sql` with no FK-check toggling | exit 0; information_schema: 46 tables, 119 foreign keys. Container removed. |
+| Flyway upgrade test | N/A: no Flyway migrations exist and Flyway stays disabled. |
+| `python3 scripts/contract.py check` on the pre-fix contract | exit 1; lint flagged `type: 'null'` (teachingAssignmentId) and numeric `exclusiveMinimum` (totalMarks). |
+| `scripts/sync-openapi.sh`, `scripts/generate-api-client.sh` | exit 0 |
+| `scripts/verify-contract-sync.sh` | exit 0; lint OK, copy matches, SDK hash matches, `No validation issues detected.` |
+| `cd backend && ./mvnw -q test` | exit 0; `PlatformEndpointsTest` Tests run: 4, Failures: 0, Errors: 0 |
+| `cd frontend && dart format --output=none --set-exit-if-changed lib test` | exit 0 (7 files, 0 changed) |
+| `flutter analyze` | exit 0; `No issues found!` |
+| `flutter test` | exit 0; `+2: All tests passed!` |
+
+Generated SDK: `Membership` model exists; `getCurrentUser` has no `xSchoolId` parameter; `teachingAssignmentId` is nullable.
+
+M0-05 (TIMESTAMP to DATETIME(6)/UTC conversion) remains: reviewed; conversion per milestone. Deferred: B3, B4 to M1-02/03; N1-N4 to the M1 V1 migration; N7 (bulk), N8 to feature slices; N9 to M3-02.
+
+### Known issues carried into M1 (B1, B2, B5 closed in M0.1)
 See `docs/architecture/m0-contract-schema-review.md` §1:
-- B1: the reference schema key is too long.
-- B2: `/me` requires `X-School-Id`.
+- B1: FIXED in M0.1 (the reference schema key was too long).
+- B2: FIXED in M0.1 (`/me` required `X-School-Id`).
 - B3: no permission model.
 - B4: invites are impossible because the OIDC subject is `NOT NULL`.
-- B5: `type: 'null'` is used in an OAS 3.0.3 contract.
+- B5: FIXED in M0.1 (`type: 'null'` was used in an OAS 3.0.3 contract).

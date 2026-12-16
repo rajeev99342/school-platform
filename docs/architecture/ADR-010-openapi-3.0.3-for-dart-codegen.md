@@ -23,3 +23,7 @@ Use OpenAPI 3.0.3 for the canonical contract until the pinned generator's 3.1 su
 
 - OpenAPI Generator compatibility notes: https://github.com/OpenAPITools/openapi-generator
 - Quarkus static OpenAPI guide: https://quarkus.io/guides/openapi-swaggerui/
+
+## Enforcement (M0.1)
+
+`scripts/contract.py check` now lints the canonical contract and fails on OAS 3.1-only constructs: `type: 'null'` or type arrays, numeric `exclusiveMinimum`/`exclusiveMaximum`, `const`, `examples` on schemas, `$schema` and `prefixItems`. It requires PyYAML.

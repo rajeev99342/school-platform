@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: School Management Platform API
-  version: 1.0.0
+  version: 1.0.1
   description: >-
     Versioned REST API for the India-first multi-school academic management platform.
     School context is selected through X-School-Id and validated against the authenticated
@@ -17,8 +17,11 @@ paths:
     get:
       operationId: getCurrentUser
       summary: Get authenticated user and active school memberships
-      parameters:
-        - $ref: '#/components/parameters/SchoolContext'
+      description: >-
+        Callable before a school is chosen: this endpoint does not accept X-School-Id.
+        Returns only the caller's ACTIVE memberships of ACTIVE schools. Clients use the list
+        to pick a school context for subsequent requests. Role codes in the response are
+        informational for UX only; the backend remains authoritative for authorization.
       responses:
         '200':
           description: Current user profile and allowed school contexts
@@ -27,6 +30,11 @@ paths:
               schema: { $ref: '#/components/schemas/CurrentUser' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        default:
+          description: Unexpected error
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
   /dashboard:
     get:
       operationId: getDashboard
@@ -1036,17 +1044,26 @@ components:
         userId: { $ref: '#/components/schemas/Uuid' }
         fullName: { type: string }
         email: { type: string, format: email }
-        phone: { type: string }
+        phone:
+          type: string
+          description: E.164 phone number.
+          pattern: '^\+[1-9][0-9]{7,14}$'
         memberships:
           type: array
-          items:
-            type: object
-            required: [schoolId, schoolName, roles, status]
-            properties:
-              schoolId: { $ref: '#/components/schemas/Uuid' }
-              schoolName: { type: string }
-              roles: { type: array, items: { type: string } }
-              status: { type: string }
+          items: { $ref: '#/components/schemas/Membership' }
+    Membership:
+      type: object
+      required: [schoolId, schoolName, roles, status]
+      properties:
+        schoolId: { $ref: '#/components/schemas/Uuid' }
+        schoolName: { type: string }
+        roles:
+          type: array
+          description: System role codes, e.g. SCHOOL_ADMIN, TEACHER; informational for UX, never authorization.
+          items: { type: string }
+        status:
+          type: string
+          description: Membership status; /me returns only ACTIVE memberships.
     DashboardSummary:
       type: object
       properties:
@@ -1140,7 +1157,7 @@ components:
       properties:
         academicYearId: { $ref: '#/components/schemas/Uuid' }
         sectionId: { $ref: '#/components/schemas/Uuid' }
-        teachingAssignmentId: { oneOf: [{ $ref: '#/components/schemas/Uuid' }, { type: 'null' }] }
+        teachingAssignmentId: { allOf: [{ $ref: '#/components/schemas/Uuid' }], nullable: true }
         attendanceDate: { type: string, format: date }
         periodLabel: { type: string, default: DAILY }
     AttendanceSession:
@@ -1298,7 +1315,7 @@ components:
         startsAt: { type: string, format: date-time }
         endsAt: { type: string, format: date-time }
         durationMinutes: { type: integer, minimum: 1 }
-        totalMarks: { type: number, exclusiveMinimum: 0 }
+        totalMarks: { type: number, minimum: 0, exclusiveMinimum: true }
         questionIds: { type: array, minItems: 1, items: { $ref: '#/components/schemas/Uuid' } }
     Assessment:
       allOf:

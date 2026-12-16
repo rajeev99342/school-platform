@@ -10,6 +10,7 @@ This repository is a Claude Code-ready monorepo. Open Claude Code from this repo
 - Flutter stable 3.50.x (Dart 3.14.x)
 - Docker Engine/Desktop with Docker Compose v2
 - Claude Code CLI and an authenticated Anthropic account. Install from the official [Claude Code setup guide](https://code.claude.com/docs/en/setup).
+- Python 3 with PyYAML 6.x (`pip install pyyaml`); `scripts/contract.py` uses it to lint the contract for OAS 3.1-only constructs
 - OpenAPI Generator CLI 7.28.0, or Docker to run the pinned generator image
 
 The API contract uses OpenAPI 3.0.3 so the pinned Dart generator uses its stable 3.0 parsing path. The exact versions are pinned in `docs/development/TOOL_VERSIONS.md` and CI. Re-check official patch/security updates before production use.

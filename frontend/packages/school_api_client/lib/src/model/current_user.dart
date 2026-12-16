@@ -3,8 +3,8 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:school_api_client/src/model/current_user_memberships_inner.dart';
 import 'package:built_collection/built_collection.dart';
+import 'package:school_api_client/src/model/membership.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -16,7 +16,7 @@ part 'current_user.g.dart';
 /// * [userId] 
 /// * [fullName] 
 /// * [email] 
-/// * [phone] 
+/// * [phone] - E.164 phone number.
 /// * [memberships] 
 @BuiltValue()
 abstract class CurrentUser implements Built<CurrentUser, CurrentUserBuilder> {
@@ -29,11 +29,12 @@ abstract class CurrentUser implements Built<CurrentUser, CurrentUserBuilder> {
   @BuiltValueField(wireName: r'email')
   String? get email;
 
+  /// E.164 phone number.
   @BuiltValueField(wireName: r'phone')
   String? get phone;
 
   @BuiltValueField(wireName: r'memberships')
-  BuiltList<CurrentUserMembershipsInner> get memberships;
+  BuiltList<Membership> get memberships;
 
   CurrentUser._();
 
@@ -85,7 +86,7 @@ class _$CurrentUserSerializer implements PrimitiveSerializer<CurrentUser> {
     yield r'memberships';
     yield serializers.serialize(
       object.memberships,
-      specifiedType: const FullType(BuiltList, [FullType(CurrentUserMembershipsInner)]),
+      specifiedType: const FullType(BuiltList, [FullType(Membership)]),
     );
   }
 
@@ -143,8 +144,8 @@ class _$CurrentUserSerializer implements PrimitiveSerializer<CurrentUser> {
         case r'memberships':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [FullType(CurrentUserMembershipsInner)]),
-          ) as BuiltList<CurrentUserMembershipsInner>;
+            specifiedType: const FullType(BuiltList, [FullType(Membership)]),
+          ) as BuiltList<Membership>;
           result.memberships.replace(valueDes);
           break;
         default:

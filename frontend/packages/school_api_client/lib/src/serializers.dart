@@ -46,7 +46,6 @@ import 'package:school_api_client/src/model/attendance_summary.dart';
 import 'package:school_api_client/src/model/campus.dart';
 import 'package:school_api_client/src/model/campus_create.dart';
 import 'package:school_api_client/src/model/current_user.dart';
-import 'package:school_api_client/src/model/current_user_memberships_inner.dart';
 import 'package:school_api_client/src/model/dashboard_summary.dart';
 import 'package:school_api_client/src/model/dashboard_summary_widgets_inner.dart';
 import 'package:school_api_client/src/model/dashboard_summary_widgets_inner_value.dart';
@@ -67,6 +66,7 @@ import 'package:school_api_client/src/model/learning_resource_page.dart';
 import 'package:school_api_client/src/model/leave_decision.dart';
 import 'package:school_api_client/src/model/leave_request.dart';
 import 'package:school_api_client/src/model/leave_request_create.dart';
+import 'package:school_api_client/src/model/membership.dart';
 import 'package:school_api_client/src/model/notification_page.dart';
 import 'package:school_api_client/src/model/notification_page_items_inner.dart';
 import 'package:school_api_client/src/model/page_meta.dart';
@@ -139,7 +139,6 @@ part 'serializers.g.dart';
   Campus,
   CampusCreate,$CampusCreate,
   CurrentUser,
-  CurrentUserMembershipsInner,
   DashboardSummary,
   DashboardSummaryWidgetsInner,
   DashboardSummaryWidgetsInnerValue,
@@ -160,6 +159,7 @@ part 'serializers.g.dart';
   LeaveDecision,
   LeaveRequest,
   LeaveRequestCreate,$LeaveRequestCreate,
+  Membership,
   NotificationPage,
   NotificationPageItemsInner,
   PageMeta,
@@ -287,8 +287,8 @@ Serializers serializers = (_$serializers.toBuilder()
         () => ListBuilder<LeaveRequest>(),
       )
       ..addBuilderFactory(
-        const FullType(BuiltList, [FullType(CurrentUserMembershipsInner)]),
-        () => ListBuilder<CurrentUserMembershipsInner>(),
+        const FullType(BuiltList, [FullType(Membership)]),
+        () => ListBuilder<Membership>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(StudentProgressSubjectsInner)]),

@@ -2,10 +2,11 @@
 -- Version: 1.0 | Scope: MVP + academic AI foundations
 -- IDs are application-generated UUID strings. Consider BINARY(16) only after measuring storage/index impact.
 -- All school-owned rows carry school_id. Composite foreign keys prevent cross-school references.
--- Apply changes via Flyway migrations; do not use Hibernate schema generation in production.
+-- REFERENCE ONLY: this file is NOT a Flyway migration and is not applied by the application.
+-- It will be split into ordered per-milestone Flyway migrations (V1 identity in M1) per ADR-013.
+-- Do not use Hibernate schema generation in production.
 
 SET NAMES utf8mb4;
-SET FOREIGN_KEY_CHECKS = 0;
 
 CREATE TABLE schools (
   id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
@@ -290,7 +291,7 @@ CREATE TABLE file_assets (
   uploaded_by_user_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   storage_provider VARCHAR(30) NOT NULL,
   bucket_name VARCHAR(120) NOT NULL,
-  object_key VARCHAR(700) NOT NULL,
+  object_key VARCHAR(700) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   original_filename VARCHAR(255) NOT NULL,
   mime_type VARCHAR(120) NOT NULL,
   size_bytes BIGINT NOT NULL,
@@ -447,12 +448,45 @@ CREATE TABLE assignment_submissions (
   CONSTRAINT fk_submission_reviewer FOREIGN KEY (school_id,reviewed_by_staff_id) REFERENCES staff(school_id,id)
 ) ENGINE=InnoDB;
 
+CREATE TABLE ai_jobs (
+  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  requested_by_user_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  source_resource_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  job_type VARCHAR(40) NOT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'QUEUED',
+  provider VARCHAR(50) NULL,
+  model_name VARCHAR(100) NULL,
+  prompt_version VARCHAR(40) NOT NULL,
+  input_hash CHAR(64) NULL,
+  request_json JSON NOT NULL,
+  result_json JSON NULL,
+  error_code VARCHAR(80) NULL,
+  error_message_safe VARCHAR(500) NULL,
+  input_tokens INT NULL,
+  output_tokens INT NULL,
+  estimated_cost DECIMAL(12,6) NULL,
+  created_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  started_at DATETIME(6) NULL,
+  completed_at DATETIME(6) NULL,
+  reviewed_at DATETIME(6) NULL,
+  reviewed_by_user_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_ai_job_school_id (school_id,id),
+  KEY ix_ai_job_school_status (school_id,status,created_at),
+  CONSTRAINT fk_ai_job_school FOREIGN KEY (school_id) REFERENCES schools(id),
+  CONSTRAINT fk_ai_job_requester FOREIGN KEY (requested_by_user_id) REFERENCES users(id),
+  CONSTRAINT fk_ai_job_resource FOREIGN KEY (school_id,source_resource_id) REFERENCES learning_resources(school_id,id),
+  CONSTRAINT fk_ai_job_reviewer FOREIGN KEY (reviewed_by_user_id) REFERENCES users(id)
+) ENGINE=InnoDB;
+
 CREATE TABLE question_bank_items (
   id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   subject_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   created_by_staff_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   source_resource_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  ai_job_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
   question_type VARCHAR(20) NOT NULL,
   prompt LONGTEXT NOT NULL,
   expected_answer LONGTEXT NULL,
@@ -467,6 +501,7 @@ CREATE TABLE question_bank_items (
   UNIQUE KEY uq_question_school_id (school_id,id),
   KEY ix_question_bank_filter (school_id,subject_id,question_type,difficulty,status),
   CONSTRAINT fk_question_school FOREIGN KEY (school_id) REFERENCES schools(id),
+  CONSTRAINT fk_question_ai_job FOREIGN KEY (school_id,ai_job_id) REFERENCES ai_jobs(school_id,id),
   CONSTRAINT fk_question_subject FOREIGN KEY (school_id,subject_id) REFERENCES subjects(school_id,id),
   CONSTRAINT fk_question_creator FOREIGN KEY (school_id,created_by_staff_id) REFERENCES staff(school_id,id),
   CONSTRAINT fk_question_resource FOREIGN KEY (school_id,source_resource_id) REFERENCES learning_resources(school_id,id),
@@ -563,38 +598,6 @@ CREATE TABLE attempt_answers (
   CONSTRAINT fk_answer_attempt FOREIGN KEY (school_id,attempt_id) REFERENCES assessment_attempts(school_id,id),
   CONSTRAINT fk_answer_question FOREIGN KEY (school_id,question_id) REFERENCES question_bank_items(school_id,id),
   CONSTRAINT fk_answer_option FOREIGN KEY (school_id,selected_option_id) REFERENCES question_options(school_id,id)
-) ENGINE=InnoDB;
-
-CREATE TABLE ai_jobs (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  requested_by_user_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  source_resource_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
-  job_type VARCHAR(40) NOT NULL,
-  status VARCHAR(20) NOT NULL DEFAULT 'QUEUED',
-  provider VARCHAR(50) NULL,
-  model_name VARCHAR(100) NULL,
-  prompt_version VARCHAR(40) NOT NULL,
-  input_hash CHAR(64) NULL,
-  request_json JSON NOT NULL,
-  result_json JSON NULL,
-  error_code VARCHAR(80) NULL,
-  error_message_safe VARCHAR(500) NULL,
-  input_tokens INT NULL,
-  output_tokens INT NULL,
-  estimated_cost DECIMAL(12,6) NULL,
-  created_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  started_at DATETIME(6) NULL,
-  completed_at DATETIME(6) NULL,
-  reviewed_at DATETIME(6) NULL,
-  reviewed_by_user_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
-  PRIMARY KEY (id),
-  UNIQUE KEY uq_ai_job_school_id (school_id,id),
-  KEY ix_ai_job_school_status (school_id,status,created_at),
-  CONSTRAINT fk_ai_job_school FOREIGN KEY (school_id) REFERENCES schools(id),
-  CONSTRAINT fk_ai_job_requester FOREIGN KEY (requested_by_user_id) REFERENCES users(id),
-  CONSTRAINT fk_ai_job_resource FOREIGN KEY (school_id,source_resource_id) REFERENCES learning_resources(school_id,id),
-  CONSTRAINT fk_ai_job_reviewer FOREIGN KEY (reviewed_by_user_id) REFERENCES users(id)
 ) ENGINE=InnoDB;
 
 CREATE TABLE announcements (
@@ -713,7 +716,6 @@ CREATE TABLE audit_events (
   CONSTRAINT fk_audit_actor FOREIGN KEY (actor_user_id) REFERENCES users(id)
 ) ENGINE=InnoDB;
 
-SET FOREIGN_KEY_CHECKS = 1;
 
 -- Seed role codes per school: SCHOOL_ADMIN, PRINCIPAL, TEACHER, STUDENT, PARENT.
 -- PLATFORM_SUPER_ADMIN is global and should live in the identity provider/platform-admin registry,
@@ -818,10 +820,6 @@ CREATE TABLE idempotency_records (
   CONSTRAINT fk_idempotency_user FOREIGN KEY (user_id) REFERENCES users(id)
 ) ENGINE=InnoDB;
 
-ALTER TABLE question_bank_items
-  ADD COLUMN ai_job_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL AFTER source_resource_id,
-  ADD CONSTRAINT fk_question_ai_job FOREIGN KEY (school_id,ai_job_id) REFERENCES ai_jobs(school_id,id);
-
 -- Data retention and privacy request lifecycle should be configured with counsel and each school's policy.
 CREATE TABLE privacy_requests (
   id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
@@ -843,5 +841,3 @@ CREATE TABLE privacy_requests (
   CONSTRAINT fk_privacy_student FOREIGN KEY (school_id,student_id) REFERENCES students(school_id,id)
 ) ENGINE=InnoDB;
 
--- Restore the session setting after the reference DDL.
-SET FOREIGN_KEY_CHECKS = 1;

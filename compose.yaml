@@ -6,8 +6,8 @@ services:
     restart: unless-stopped
     environment:
       MYSQL_DATABASE: ${MYSQL_DATABASE:-school_platform}
-      MYSQL_USER: ${MYSQL_USER:-school_app}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-school_app_dev_only}
+      MYSQL_USER: ${MYSQL_USER:-root}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-12345678}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_dev_only}
     ports:
       - "${MYSQL_PORT:-3306}:3306"

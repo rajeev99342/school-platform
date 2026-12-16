@@ -2434,10 +2434,9 @@ class DefaultApi {
   }
 
   /// Get authenticated user and active school memberships
-  /// 
+  /// Callable before a school is chosen: this endpoint does not accept X-School-Id. Returns only the caller&#39;s ACTIVE memberships of ACTIVE schools. Clients use the list to pick a school context for subsequent requests. Role codes in the response are informational for UX only; the backend remains authoritative for authorization.
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -2448,7 +2447,6 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [CurrentUser] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<CurrentUser>> getCurrentUser({ 
-    required String xSchoolId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2460,7 +2458,6 @@ class DefaultApi {
     final _options = Options(
       method: r'GET',
       headers: <String, dynamic>{
-        r'X-School-Id': xSchoolId,
         ...?headers,
       },
       extra: <String, dynamic>{

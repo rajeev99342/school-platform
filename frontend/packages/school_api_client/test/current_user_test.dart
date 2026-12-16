@@ -22,12 +22,13 @@ void main() {
       // TODO
     });
 
+    // E.164 phone number.
     // String phone
     test('to test the property `phone`', () async {
       // TODO
     });
 
-    // BuiltList<CurrentUserMembershipsInner> memberships
+    // BuiltList<Membership> memberships
     test('to test the property `memberships`', () async {
       // TODO
     });

@@ -170,7 +170,9 @@ void main() {
 
     // Get authenticated user and active school memberships
     //
-    //Future<CurrentUser> getCurrentUser(String xSchoolId) async
+    // Callable before a school is chosen: this endpoint does not accept X-School-Id. Returns only the caller's ACTIVE memberships of ACTIVE schools. Clients use the list to pick a school context for subsequent requests. Role codes in the response are informational for UX only; the backend remains authoritative for authorization.
+    //
+    //Future<CurrentUser> getCurrentUser() async
     test('test getCurrentUser', () async {
       // TODO
     });

@@ -61,3 +61,59 @@
 **Decision:** Cache learning content and allow queued teacher attendance drafts; do not make every workflow fully offline.
 
 **Reason:** Connectivity can be unreliable, but offline conflict resolution must be limited to low-risk, clearly reconcilable operations.
+
+
+## ADR-011 — Identity, roles and permissions
+
+**Status:** PROPOSED (pending owner decisions Q-ID-1 and Q-ID-6 in `docs/product/OPEN_QUESTIONS.md`). Schema and contract changes are deferred to the M1 V1 migration.
+
+**Decision (proposed):**
+- `(issuer, subject)` from the OIDC provider is the only identity key. Email and phone are contact attributes: not unique, and never used to auto-link a login to an existing record.
+- Roles are fixed system roles. Each role's permission set is defined in code and versioned. `role_permissions` tables can be added later without breaking this design.
+- `GET /me` is callable before a school is chosen. It returns the caller's ACTIVE memberships of ACTIVE schools in the `Membership` shape (`schoolId`, `schoolName`, `roles`, `status`).
+- Any permissions or roles returned to the client are for UX only. Backend authorization is authoritative on every request.
+
+**Not modelled yet:** a permission-customisation schema (school-defined roles or `role_permissions` tables) is not modelled, pending Q-ID-1.
+
+**Reason:** Email-based identity breaks for shared guardian contacts and for IdP changes, and school-customisable roles are a policy decision the owner has not made.
+
+## ADR-012 — Invitation and membership lifecycle
+
+**Status:** PROPOSED (pending Q-ID-2).
+
+**Decision (proposed):**
+- A `school_invitations` table records invitations for a school, a target record (staff or guardian) and a role.
+- The token has 256 bits of entropy, is shown once and only its SHA-256 is stored. It expires after 7 days by default and is single use. Resending revokes the previous invitation.
+- A membership is created only inside an authenticated acceptance transaction. There is no auto-match on email or phone.
+- A `users` row is created only after an authenticated login, so `users.oidc_subject` stays `NOT NULL`. The `INVITED` user status is dropped.
+- The invitation landing page reveals no student data. All failures return one `INVITATION_INVALID` error code so that expired, revoked, used and unknown tokens look the same.
+
+**Verified evidence (m0-reviewer, MySQL 8.4, scratch only; nothing applied to the repo):**
+- A `school_invitations` table with a token hash, composite FKs to staff and guardian, and CHECK constraints loads.
+- One active invitation per target works with a stored generated column plus a unique key.
+- Known gap: an expired but unrevoked invitation still blocks re-issue. Proposed mitigation: re-issue revokes the prior invitation in the same transaction, or the application expires it first.
+- `INVITED` appears only at `database/reference/schema.sql:40` and `:56`. There are no contract or code references, so dropping it is safe.
+
+**Reason:** Invites must work without weakening identity uniqueness, and raw tokens must never be stored.
+
+## ADR-013 — Schema baseline for Flyway
+
+**Status:** ACCEPTED for the M0.1 parts. PROPOSED for the M1 parts.
+
+**Accepted (M0.1):**
+- Server-generated identifiers and keys, such as `file_assets.object_key`, use `CHARACTER SET ascii COLLATE ascii_bin`. This keeps unique keys under the InnoDB 3072-byte limit.
+- DDL must not toggle `FOREIGN_KEY_CHECKS`. Tables are ordered so every reference exists when it is created.
+- The reference schema is split into ordered per-milestone Flyway migrations, not one giant V1.
+
+**Proposed (M1):**
+- Pin `utf8mb4` / `utf8mb4_0900_ai_ci` per table.
+- Use `DATETIME(6)` in UTC, with `connectionTimeZone=UTC`.
+- Composite `(school_id, user_id)` foreign keys to `school_memberships` prove that a membership row exists, not that it is active. Active status is still checked in the application on every request.
+- Make `audit_events.school_id` nullable so platform-level events can be recorded.
+
+**Verified evidence (m0-reviewer, MySQL 8.4, scratch only; nothing applied to the repo):**
+- The composite FK `(school_id, user_id)` to `school_memberships(school_id, user_id)` loads on students, staff and guardians.
+- A NULL `user_id` passes (MATCH SIMPLE).
+- A user from another school is rejected with ERROR 1452.
+- The FK does not check membership status, so status remains an application check.
+- A NULL-able `audit_events.school_id` loads, and the FK is still enforced for non-null values.
