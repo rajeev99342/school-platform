@@ -3,12 +3,19 @@ import 'package:school_api_client/school_api_client.dart';
 
 import '../config/app_config.dart';
 
+/// API base URL for the app. Resolved from [AppConfig.apiBaseUrl] (fails fast
+/// when not configured); tests override this provider.
+final Provider<String> apiBaseUrlProvider = Provider<String>(
+  (Ref ref) => AppConfig.apiBaseUrl,
+);
+
 /// Single generated API client for the app.
 ///
-/// Always passes [AppConfig.apiBaseUrl] so the generated `localhost` default
+/// Always passes [apiBaseUrlProvider] so the generated `localhost` default
 /// is never used implicitly. Auth and tenant (`X-School-Id`) interceptors are
 /// added in M1 alongside OIDC sign-in.
 final Provider<SchoolApiClient> schoolApiClientProvider =
     Provider<SchoolApiClient>(
-      (Ref ref) => SchoolApiClient(basePathOverride: AppConfig.apiBaseUrl),
+      (Ref ref) =>
+          SchoolApiClient(basePathOverride: ref.watch(apiBaseUrlProvider)),
     );

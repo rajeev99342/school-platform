@@ -4,13 +4,18 @@ from __future__ import annotations
 import argparse
 import hashlib
 import re
+import shutil
+import subprocess
 from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'contracts/openapi/school-platform.yaml'
 BACKEND_COPY = ROOT / 'backend/src/main/resources/META-INF/openapi.yaml'
-SDK_HASH = ROOT / 'frontend/packages/school_api_client/.openapi-source.sha256'
+SDK_ROOT = ROOT / 'frontend/packages/school_api_client'
+SDK_HASH = SDK_ROOT / '.openapi-source.sha256'
+SDK_FILES_MANIFEST = SDK_ROOT / '.openapi-generator/FILES'
+_PART_RE = re.compile(r"""^\s*part\s+['"]([^'"]+\.g\.dart)['"]\s*;""", re.MULTILINE)
 
 
 def digest(path: Path) -> str:
@@ -89,6 +94,66 @@ def lint_oas30(path: Path = SOURCE) -> list:
     return errors
 
 
+def _expected_sdk_files() -> list:
+    """Paths (relative to SDK_ROOT) the committed SDK must contain.
+
+    Generator outputs come from .openapi-generator/FILES. build_runner outputs
+    (``part '*.g.dart'``) are not listed there, so they are derived from the
+    part directives of listed lib/**/*.dart files that exist on disk.
+    """
+    listed = [ln.strip() for ln in SDK_FILES_MANIFEST.read_text(encoding='utf-8').splitlines() if ln.strip()]
+    expected = list(listed)
+    for rel in listed:
+        if rel.startswith('lib/') and rel.endswith('.dart') and not rel.endswith('.g.dart'):
+            src = SDK_ROOT / rel
+            if src.is_file():
+                for part in _PART_RE.findall(src.read_text(encoding='utf-8')):
+                    part_rel = (Path(rel).parent / part).as_posix()
+                    if part_rel not in expected:
+                        expected.append(part_rel)
+    return expected
+
+
+def _git_tracked(paths: list):
+    """Return the subset of repo-relative paths tracked by git, or None if git is unusable."""
+    if shutil.which('git') is None:
+        return None
+    try:
+        inside = subprocess.run(['git', '-C', str(ROOT), 'rev-parse', '--is-inside-work-tree'],
+                                capture_output=True, text=True, check=False)
+        if inside.returncode != 0 or inside.stdout.strip() != 'true':
+            return None
+        out = subprocess.run(['git', '-C', str(ROOT), 'ls-files', '-z', '--', SDK_ROOT.relative_to(ROOT).as_posix()],
+                             capture_output=True, check=True)
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    tracked = {p.decode('utf-8') for p in out.stdout.split(b'\0') if p}
+    return {p for p in paths if p in tracked}
+
+
+def check_sdk_files() -> tuple:
+    """Fail when generated SDK files are missing on disk or (in a git work tree) untracked."""
+    if not SDK_FILES_MANIFEST.exists():
+        return [f'Missing {SDK_FILES_MANIFEST.relative_to(ROOT)}. Run scripts/generate-api-client.sh.'], False
+    errors = []
+    expected = _expected_sdk_files()
+    missing = [rel for rel in expected if not (SDK_ROOT / rel).is_file()]
+    if missing:
+        errors.append('Generated Dart SDK is incomplete; files missing on disk '
+                      '(run scripts/generate-api-client.sh):\n  ' + '\n  '.join(missing))
+    sdk_prefix = SDK_ROOT.relative_to(ROOT).as_posix()
+    repo_paths = [f'{sdk_prefix}/{rel}' for rel in expected if rel not in missing]
+    tracked = _git_tracked(repo_paths)
+    if tracked is None:
+        print('WARNING: git unavailable or not a work tree; skipped generated-SDK tracking check.', file=sys.stderr)
+    else:
+        untracked = [p for p in repo_paths if p not in tracked]
+        if untracked:
+            errors.append('Generated Dart SDK files exist but are not tracked by git '
+                          '(git add them so the committed SDK is complete):\n  ' + '\n  '.join(untracked))
+    return errors, tracked is not None
+
+
 def check() -> int:
     failed = False
     lint_errors = lint_oas30()
@@ -114,6 +179,14 @@ def check() -> int:
             failed = True
         else:
             print('OK: Generated Dart SDK source hash matches canonical contract.')
+    sdk_errors, tracking_checked = check_sdk_files()
+    if sdk_errors:
+        for e in sdk_errors:
+            print(f'ERROR: {e}', file=sys.stderr)
+        failed = True
+    else:
+        suffix = 'present and tracked by git' if tracking_checked else 'present (git tracking not checked)'
+        print(f'OK: Every generated Dart SDK file (FILES manifest + .g.dart parts) is {suffix}.')
     return 1 if failed else 0
 
 

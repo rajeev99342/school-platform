@@ -7,7 +7,7 @@ Work in milestone order. Deliver each item as a tested vertical slice and keep `
 - [x] M0-02 Create Quarkus app and confirm `/q/health`, `/q/openapi` and Swagger UI in dev mode.
 - [x] M0-03 Create Flutter Android/iOS/Web platforms; confirm `flutter analyze`, `flutter test` and Chrome launch.
 - [x] M0-04 Start MySQL 8.4 and Redis with Docker Compose; add health checks and `.env.example`.
-- [ ] M0-05 Review the reference schema and convert it into ordered, tested Flyway migrations. Do not copy unreviewed DDL blindly. _(Reviewed 2026-12-15; converted per milestone — see docs/architecture/m0-contract-schema-review.md.)_
+- [x] M0-05 Review the reference schema so it can be converted into ordered, tested Flyway migrations. Do not copy unreviewed DDL blindly. _(Re-scoped 2026-12-16, owner-approved in the M0 review remediation (M0-R-004). The review is done: see docs/architecture/m0-contract-schema-review.md. The reference schema loads on MySQL 8.4. Conversion happens per milestone (ADR-013, accepted part), starting with M1-07.)_
 - [x] M0-06 Make the OpenAPI contract static source for Quarkus and generate the Dart SDK from it; enforce hash/sync checks.
 - [x] M0-07 Establish CI for backend, Flutter and contract validation.
 
@@ -18,6 +18,7 @@ Work in milestone order. Deliver each item as a tested vertical slice and keep `
 - [ ] M1-04 Enforce `X-School-Id` membership and tenant context for all protected endpoints.
 - [ ] M1-05 Implement `GET /me`, memberships and school switching.
 - [ ] M1-06 Build Flutter sign-in, school switcher, role-aware route shell and session expiry/logout.
+- [ ] M1-07 Create the first Flyway migration (`V1`, identity and tenancy tables) from the reviewed reference schema. Apply ADR-013 and the decisions on Q-ID-1, Q-ID-2 and Q-ID-6. Enable Flyway, validate Hibernate in tests, and test fresh install and upgrade. _(Moved from M0-05.)_
 
 ## M2 — School configuration and people
 - [ ] M2-01 School and campus profile.

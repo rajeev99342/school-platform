@@ -1,12 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/config/app_config.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class WelcomeScreen extends StatelessWidget {
+import '../../../core/network/api_client_provider.dart';
+
+class WelcomeScreen extends ConsumerWidget {
   const WelcomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
 
     return Scaffold(
@@ -39,7 +41,7 @@ class WelcomeScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 24),
                     const Text('Configured API base URL'),
-                    const SelectableText(AppConfig.apiBaseUrl),
+                    SelectableText(ref.watch(apiBaseUrlProvider)),
                     const SizedBox(height: 16),
                     const Text(
                       'Next: complete the M0 foundation tasks in the implementation plan.',

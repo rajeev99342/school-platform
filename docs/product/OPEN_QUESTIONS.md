@@ -33,3 +33,12 @@ Evidence for each item is in `docs/architecture/m0-contract-schema-review.md`. T
 | Q-PRIV-2 | Retention and deletion of invitation, audit and consent rows | Retain per school policy; invitation token hashes purged after expiry plus a short grace period | Legal retention periods for audit and consent records | M1/M2 |
 | Q-ACAD-1 | Sections per academic year | Sections become year-scoped (`academic_year_id`) so promotion keeps history | Do sections persist across years, or are they recreated each year? | M2-02 |
 | Q-ATT-1 | Who may correct finalized attendance | Teacher requests and Principal/School Admin approves; reason is mandatory and audited | Is a second approver required, or can a School Admin override with audit only? | M3-02 |
+
+## Added during the M0 milestone review (2026-12-16)
+
+Source: `docs/reviews/milestones/M0-REVIEW.md`. These proposed defaults are reversible.
+
+| ID | Topic | Proposed default | Decision needed | Blocks |
+|---|---|---|---|---|
+| Q-PLAN-1 | Milestone naming: PRD vs plan (M0-R-013) | The plan's milestone numbering (`IMPLEMENTATION_PLAN.md`) is authoritative for execution. In the PRD, M0 is "Discovery and design sign-off" (`PRD.md:1237`) and the toolchain, CI and Flyway work is under M1 "Foundation" (`PRD.md:1239`). Plan items M0-01 to M0-07 have no PRD acceptance criteria. Their plan text is their acceptance criterion. | Should the PRD roadmap be renumbered to match the plan, or should a mapping table be added? | Milestone gating (`/release-readiness`) |
+| Q-OPS-1 | Health and metrics exposure in production (M0-R-010, deferred part) | Before the first non-local deployment, move `/q/health` and `/q/metrics` to the Quarkus management interface on a separate, non-public port. Until then they stay on the main port, and only dev or local deployments exist. | Deployment topology: is the management port reachable only from the cluster or load balancer? | First pilot deployment |
