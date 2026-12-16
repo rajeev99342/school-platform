@@ -1,6 +1,6 @@
 # Implementation Status
 
-**Current phase:** M0 remediated after the milestone review (2026-12-16). M0-05 is re-scoped to M1-07 (owner-approved). Awaiting a hosted CI run and `/release-readiness M0`.
+**Current phase:** M0 COMPLETE: tagged `milestone-m0-complete` at `9f11aefe717424902b1c3b21c3d3182c49fe8c0b` on 2026-12-16 (READY WITH ACCEPTED RISKS). Next: M1, starting with `/implement-feature M1`.
 **Application code status:** Foundation only. No school business workflows are implemented.
 
 | ID | Status | Notes |
@@ -11,7 +11,7 @@
 | M0-04 | Done | `mysql:8.4` (8.4.13, utf8mb4/utf8mb4_0900_ai_ci) and `redis:7-alpine` report healthy via `docker compose up -d --wait`. Health checks and `.env.example` already existed. |
 | M0-05 | Done (re-scoped) | The review is done and the reference schema loads on MySQL 8.4. Converting it into Flyway migrations is re-scoped to **M1-07**: owner-approved on 2026-12-16 (M0-R-004), per the accepted part of ADR-013 (per-milestone migrations). Flyway stays disabled until M1-07. |
 | M0-06 | Done | `/q/openapi` serves the canonical contract. Byte-equality is enforced by `contract.py check` and by `PlatformEndpointsTest`. The Dart SDK is generated with OpenAPI Generator 7.28.0 (Docker), including the `built_value` `.g.dart` files, and is committed. Regeneration was verified to be byte-identical. |
-| M0-07 | Done (local), hosted run pending | `.github/workflows/ci.yml` has three jobs: `backend` (`./mvnw test`), `frontend` (format, analyze, test against the committed SDK), and `contract` (verify sync, regenerate SDK, fail on any diff). A GitHub remote (`origin`) exists and `main` is pushed, but no hosted run has been verified (`gh` is not installed in the review environment). _(Corrected 2026-12-16, M0-R-005: an earlier version said there was no remote.)_ |
+| M0-07 | Done | `.github/workflows/ci.yml` has three jobs: `backend` (`./mvnw test`), `frontend` (format, analyze, test against the committed SDK), and `contract` (verify sync, regenerate SDK, fail on any diff). Hosted CI is green on GitHub: run 49853901251 on `9f11aef` (backend, frontend, contract). _(Updated 2026-12-16 at the M0 release gate.)_ |
 
 ## Changes made in M0
 
@@ -67,7 +67,7 @@
 | `cd frontend/packages/school_api_client && dart analyze` | 0 errors; 3 warnings in generated code (unused imports, unused parameter) |
 
 **Not run:**
-- GitHub-hosted CI (a remote exists; no run has been verified).
+- GitHub-hosted CI: not run at the time. It was later verified green (run 49853901251 on `9f11aef`, 2026-12-16).
 - PowerShell scripts.
 - Android/iOS builds.
 - An interactive Chrome window.
@@ -115,7 +115,7 @@ Annotated `milestone-m<n>-complete` tags are created only through `/release-read
 
 | Milestone | Tag | Commit | Approved |
 |---|---|---|---|
-| M0 | not created | — | No. Remediation is done (see `docs/reviews/milestones/m0/2026-12-16/` (`REVIEW.md`, `REMEDIATION.md`)). Next: push, confirm a green hosted CI run, then `/release-readiness M0`. |
+| M0 | `milestone-m0-complete` (annotated, local, not pushed) | `9f11aefe717424902b1c3b21c3d3182c49fe8c0b` | Yes. Owner-approved on 2026-12-16 as READY WITH ACCEPTED RISKS (see below). |
 
 2026-12-16: added the `/review-milestone` and `/remediate-review` skills (configuration only, no application changes). The definition check over all agents and skills exited 0 (8 agents, 10 skills).
 
@@ -157,4 +157,37 @@ The review is in `docs/reviews/milestones/m0/2026-12-16/` (`REVIEW.md`, `REMEDIA
 | `docker compose up -d --wait mysql redis` (committed defaults, no `.env`, isolated project) | 0 | healthy |
 | `./mvnw quarkus:dev` (scratch) | — | `/q/health` 200 (DB UP), `/q/openapi` 200, `/q/swagger-ui/` 200, `/api/v1/me` 403 |
 
-**Not run:** hosted CI (not pushed; `gh` unavailable); strict 401 with OIDC; PowerShell scripts; Android/iOS builds and a Chrome window; owner password rotation.
+**Not run at remediation time:** strict 401 with OIDC; PowerShell scripts; Android/iOS builds; owner password rotation. Hosted CI and the Chrome launch were verified later, at the release gate below.
+
+## 2026-12-16 — M0 release-readiness gate
+
+**Verdict: READY WITH ACCEPTED RISKS.** The owner approved, and `milestone-m0-complete` was created on `9f11aefe717424902b1c3b21c3d3182c49fe8c0b` ("M0 fixes | add agent learning path"). The tag is local and not pushed. Agents ran as subagents, with the Team Lead relaying messages.
+
+| Gate | Result | Evidence |
+|---|---|---|
+| Scope | PASS | M0-01…M0-07 ticked. M0-05 re-scoped to M1-07 (owner-approved). |
+| Per-item evidence | PASS | Every item MET per the architecture-reviewer cross-stack review. Remediation findings FIXED-VERIFIED by independent-validator. |
+| Clean-state build (fresh clone of `9f11aef`, build-diagnostics) | PASS | `./mvnw -B -ntp package`: exit 0, 6 tests. `dart format … lib test`, `flutter analyze` and `flutter test`: exit 0, 7 tests. SDK `dart analyze --no-fatal-warnings`: exit 0 (3 generator warnings). `flutter build web --dart-define=API_BASE_URL=https://staging.example.invalid/api/v1`: exit 0. Headless Chrome launch rendered the app shell with no console errors. `docker compose up -d --wait mysql redis` with committed defaults: exit 0, healthy. |
+| Contract (api-contract-auditor, audit mode) | PASS | `contract.py check`: exit 0. `verify-contract-sync.sh`: exit 0. Regeneration gives no diff. Changes since the root commit break no consumer. |
+| Database | N/A | No migrations in M0 (moved to M1-07). |
+| Security (security-reviewer) | PASS | No OPEN CRITICAL or HIGH. |
+| Cross-stack review (architecture-reviewer) | PASS | One claim about the backend folder layout was rejected: `git ls-files` shows 12 `api/rest/` and 8 `infrastructure/persistence/` packages. |
+| Hygiene | PASS | No secrets or PII tracked. No `BUILD-DIAGNOSTICS.md` issue log. Q-PLAN-1 is non-blocking under its default. |
+| Hosted CI | PASS | `gh run view 49853901251`: backend, frontend and contract all green on `9f11aef`. The first attempt failed on a transient Maven Central download and passed on rerun. |
+| Latest milestone review | PASS | `docs/reviews/milestones/m0/2026-12-16/`: no CRITICAL or HIGH still open after `REMEDIATION.md`. |
+
+**Accepted risks (owner, 2026-12-16):**
+1. The weak dev password stays in pushed history (fix-forward). The owner rotates it wherever it was reused.
+2. `/q/metrics` and `/q/health` are unauthenticated in prod until Q-OPS-1, which must be done before the first deployment.
+3. The PowerShell scripts were never executed.
+4. Android and iOS builds were never run.
+
+**Carried to M1:**
+- R-012 (Q-ID-1, Q-ID-2, Q-ID-6), needed before M1-07.
+- R-018 and the N7 error responses, per slice.
+- R-019 and R-020 (M1-04).
+- Strict 401 with OIDC (M1-01).
+- No token or invitation code in query strings, because the access log is on (M1-01).
+- Optional: bind the Compose MySQL and Redis ports to `127.0.0.1`.
+- Optional: cache the Maven wrapper distribution in CI.
+
