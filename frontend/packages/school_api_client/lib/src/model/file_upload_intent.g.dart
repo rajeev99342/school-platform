@@ -59,7 +59,7 @@ class _$FileUploadIntentHttpMethodEnumSerializer
 
 class _$FileUploadIntent extends FileUploadIntent {
   @override
-  final String? fileId;
+  final int? fileId;
   @override
   final String? uploadUrl;
   @override
@@ -127,9 +127,9 @@ class FileUploadIntentBuilder
     implements Builder<FileUploadIntent, FileUploadIntentBuilder> {
   _$FileUploadIntent? _$v;
 
-  String? _fileId;
-  String? get fileId => _$this._fileId;
-  set fileId(String? fileId) => _$this._fileId = fileId;
+  int? _fileId;
+  int? get fileId => _$this._fileId;
+  set fileId(int? fileId) => _$this._fileId = fileId;
 
   String? _uploadUrl;
   String? get uploadUrl => _$this._uploadUrl;

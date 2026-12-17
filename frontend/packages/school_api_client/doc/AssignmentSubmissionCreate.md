@@ -9,7 +9,7 @@ import 'package:school_api_client/api.dart';
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **textResponse** | **String** |  | [optional] 
-**fileIds** | **BuiltList&lt;String&gt;** |  | [optional] 
+**fileIds** | **BuiltList&lt;int&gt;** |  | [optional] 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

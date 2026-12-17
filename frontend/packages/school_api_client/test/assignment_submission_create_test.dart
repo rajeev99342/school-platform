@@ -12,7 +12,7 @@ void main() {
       // TODO
     });
 
-    // BuiltList<String> fileIds
+    // BuiltList<int> fileIds
     test('to test the property `fileIds`', () async {
       // TODO
     });

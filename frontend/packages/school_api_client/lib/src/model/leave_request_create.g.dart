@@ -9,8 +9,8 @@ part of 'leave_request_create.dart';
 abstract class LeaveRequestCreateBuilder {
   void replace(LeaveRequestCreate other);
   void update(void Function(LeaveRequestCreateBuilder) updates);
-  String? get studentId;
-  set studentId(String? studentId);
+  int? get studentId;
+  set studentId(int? studentId);
 
   Date? get startsOn;
   set startsOn(Date? startsOn);
@@ -24,7 +24,7 @@ abstract class LeaveRequestCreateBuilder {
 
 class _$$LeaveRequestCreate extends $LeaveRequestCreate {
   @override
-  final String studentId;
+  final int studentId;
   @override
   final Date startsOn;
   @override
@@ -89,9 +89,9 @@ class $LeaveRequestCreateBuilder
         LeaveRequestCreateBuilder {
   _$$LeaveRequestCreate? _$v;
 
-  String? _studentId;
-  String? get studentId => _$this._studentId;
-  set studentId(covariant String? studentId) => _$this._studentId = studentId;
+  int? _studentId;
+  int? get studentId => _$this._studentId;
+  set studentId(covariant int? studentId) => _$this._studentId = studentId;
 
   Date? _startsOn;
   Date? get startsOn => _$this._startsOn;

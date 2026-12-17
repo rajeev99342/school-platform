@@ -102,8 +102,8 @@ abstract class AnnouncementCreateBuilder {
   AnnouncementCreateAudienceTypeEnum? get audienceType;
   set audienceType(AnnouncementCreateAudienceTypeEnum? audienceType);
 
-  ListBuilder<String> get targetSectionIds;
-  set targetSectionIds(ListBuilder<String>? targetSectionIds);
+  ListBuilder<int> get targetSectionIds;
+  set targetSectionIds(ListBuilder<int>? targetSectionIds);
 
   DateTime? get publishAt;
   set publishAt(DateTime? publishAt);
@@ -120,7 +120,7 @@ class _$$AnnouncementCreate extends $AnnouncementCreate {
   @override
   final AnnouncementCreateAudienceTypeEnum audienceType;
   @override
-  final BuiltList<String>? targetSectionIds;
+  final BuiltList<int>? targetSectionIds;
   @override
   final DateTime? publishAt;
   @override
@@ -205,10 +205,10 @@ class $AnnouncementCreateBuilder
           covariant AnnouncementCreateAudienceTypeEnum? audienceType) =>
       _$this._audienceType = audienceType;
 
-  ListBuilder<String>? _targetSectionIds;
-  ListBuilder<String> get targetSectionIds =>
-      _$this._targetSectionIds ??= ListBuilder<String>();
-  set targetSectionIds(covariant ListBuilder<String>? targetSectionIds) =>
+  ListBuilder<int>? _targetSectionIds;
+  ListBuilder<int> get targetSectionIds =>
+      _$this._targetSectionIds ??= ListBuilder<int>();
+  set targetSectionIds(covariant ListBuilder<int>? targetSectionIds) =>
       _$this._targetSectionIds = targetSectionIds;
 
   DateTime? _publishAt;

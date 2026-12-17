@@ -20,7 +20,7 @@ abstract class AssignmentSubmissionCreate implements Built<AssignmentSubmissionC
   String? get textResponse;
 
   @BuiltValueField(wireName: r'fileIds')
-  BuiltList<String>? get fileIds;
+  BuiltList<int>? get fileIds;
 
   AssignmentSubmissionCreate._();
 
@@ -56,7 +56,7 @@ class _$AssignmentSubmissionCreateSerializer implements PrimitiveSerializer<Assi
       yield r'fileIds';
       yield serializers.serialize(
         object.fileIds,
-        specifiedType: const FullType(BuiltList, [FullType(String)]),
+        specifiedType: const FullType(BuiltList, [FullType(int)]),
       );
     }
   }
@@ -93,8 +93,8 @@ class _$AssignmentSubmissionCreateSerializer implements PrimitiveSerializer<Assi
         case r'fileIds':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>?;
+            specifiedType: const FullType.nullable(BuiltList, [FullType(int)]),
+          ) as BuiltList<int>?;
           if (valueDes == null) continue;
           result.fileIds.replace(valueDes);
           break;

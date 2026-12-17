@@ -13,7 +13,7 @@ Name | Type | Description | Notes
 **status** | **int** |  | 
 **detail** | **String** |  | [optional] 
 **instance** | **String** |  | [optional] 
-**code** | **String** |  | [optional] 
+**code** | **String** | Stable machine-readable error code. Open set: clients must tolerate codes they do not know. Known codes include UNAUTHENTICATED, SCHOOL_CONTEXT_REQUIRED, SCHOOL_ACCESS_DENIED, PERMISSION_DENIED, ACCOUNT_INACTIVE and METHOD_NOT_ALLOWED. | [optional] 
 **traceId** | **String** |  | [optional] 
 **fieldErrors** | [**BuiltList&lt;ProblemFieldErrorsInner&gt;**](ProblemFieldErrorsInner.md) |  | [optional] 
 

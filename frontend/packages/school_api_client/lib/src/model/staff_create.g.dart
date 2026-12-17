@@ -9,8 +9,8 @@ part of 'staff_create.dart';
 abstract class StaffCreateBuilder {
   void replace(StaffCreate other);
   void update(void Function(StaffCreateBuilder) updates);
-  String? get campusId;
-  set campusId(String? campusId);
+  int? get campusId;
+  set campusId(int? campusId);
 
   String? get employeeNumber;
   set employeeNumber(String? employeeNumber);
@@ -39,7 +39,7 @@ abstract class StaffCreateBuilder {
 
 class _$$StaffCreate extends $StaffCreate {
   @override
-  final String campusId;
+  final int campusId;
   @override
   final String employeeNumber;
   @override
@@ -129,9 +129,9 @@ class $StaffCreateBuilder
     implements Builder<$StaffCreate, $StaffCreateBuilder>, StaffCreateBuilder {
   _$$StaffCreate? _$v;
 
-  String? _campusId;
-  String? get campusId => _$this._campusId;
-  set campusId(covariant String? campusId) => _$this._campusId = campusId;
+  int? _campusId;
+  int? get campusId => _$this._campusId;
+  set campusId(covariant int? campusId) => _$this._campusId = campusId;
 
   String? _employeeNumber;
   String? get employeeNumber => _$this._employeeNumber;

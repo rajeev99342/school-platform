@@ -12,11 +12,11 @@ class _$Student extends Student {
   @override
   final String? fullName;
   @override
-  final String id;
+  final int id;
   @override
   final String status;
   @override
-  final String campusId;
+  final int campusId;
   @override
   final String admissionNumber;
   @override
@@ -32,11 +32,11 @@ class _$Student extends Student {
   @override
   final Date admissionDate;
   @override
-  final String? sectionId;
+  final int? sectionId;
   @override
-  final String? academicYearId;
+  final int? academicYearId;
   @override
-  final BuiltList<String>? guardianIds;
+  final BuiltList<int>? guardianIds;
 
   factory _$Student([void Function(StudentBuilder)? updates]) =>
       (StudentBuilder()..update(updates))._build();
@@ -143,17 +143,17 @@ class StudentBuilder
   String? get fullName => _$this._fullName;
   set fullName(covariant String? fullName) => _$this._fullName = fullName;
 
-  String? _id;
-  String? get id => _$this._id;
-  set id(covariant String? id) => _$this._id = id;
+  int? _id;
+  int? get id => _$this._id;
+  set id(covariant int? id) => _$this._id = id;
 
   String? _status;
   String? get status => _$this._status;
   set status(covariant String? status) => _$this._status = status;
 
-  String? _campusId;
-  String? get campusId => _$this._campusId;
-  set campusId(covariant String? campusId) => _$this._campusId = campusId;
+  int? _campusId;
+  int? get campusId => _$this._campusId;
+  set campusId(covariant int? campusId) => _$this._campusId = campusId;
 
   String? _admissionNumber;
   String? get admissionNumber => _$this._admissionNumber;
@@ -187,19 +187,19 @@ class StudentBuilder
   set admissionDate(covariant Date? admissionDate) =>
       _$this._admissionDate = admissionDate;
 
-  String? _sectionId;
-  String? get sectionId => _$this._sectionId;
-  set sectionId(covariant String? sectionId) => _$this._sectionId = sectionId;
+  int? _sectionId;
+  int? get sectionId => _$this._sectionId;
+  set sectionId(covariant int? sectionId) => _$this._sectionId = sectionId;
 
-  String? _academicYearId;
-  String? get academicYearId => _$this._academicYearId;
-  set academicYearId(covariant String? academicYearId) =>
+  int? _academicYearId;
+  int? get academicYearId => _$this._academicYearId;
+  set academicYearId(covariant int? academicYearId) =>
       _$this._academicYearId = academicYearId;
 
-  ListBuilder<String>? _guardianIds;
-  ListBuilder<String> get guardianIds =>
-      _$this._guardianIds ??= ListBuilder<String>();
-  set guardianIds(covariant ListBuilder<String>? guardianIds) =>
+  ListBuilder<int>? _guardianIds;
+  ListBuilder<int> get guardianIds =>
+      _$this._guardianIds ??= ListBuilder<int>();
+  set guardianIds(covariant ListBuilder<int>? guardianIds) =>
       _$this._guardianIds = guardianIds;
 
   StudentBuilder() {

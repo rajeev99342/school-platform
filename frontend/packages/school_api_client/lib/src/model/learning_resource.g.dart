@@ -91,15 +91,15 @@ class _$LearningResource extends LearningResource {
   @override
   final DateTime? createdAt;
   @override
-  final String? id;
+  final int? id;
   @override
   final String? uploadedBy;
   @override
   final String? status;
   @override
-  final String academicYearId;
+  final int academicYearId;
   @override
-  final String subjectId;
+  final int subjectId;
   @override
   final String title;
   @override
@@ -107,13 +107,13 @@ class _$LearningResource extends LearningResource {
   @override
   final LearningResourceCreateResourceTypeEnum resourceType;
   @override
-  final String? fileId;
+  final int? fileId;
   @override
   final String? externalUrl;
   @override
   final String? chapterLabel;
   @override
-  final BuiltList<String> targetSectionIds;
+  final BuiltList<int> targetSectionIds;
   @override
   final bool? publishNow;
 
@@ -217,9 +217,9 @@ class LearningResourceBuilder
   DateTime? get createdAt => _$this._createdAt;
   set createdAt(covariant DateTime? createdAt) => _$this._createdAt = createdAt;
 
-  String? _id;
-  String? get id => _$this._id;
-  set id(covariant String? id) => _$this._id = id;
+  int? _id;
+  int? get id => _$this._id;
+  set id(covariant int? id) => _$this._id = id;
 
   String? _uploadedBy;
   String? get uploadedBy => _$this._uploadedBy;
@@ -230,14 +230,14 @@ class LearningResourceBuilder
   String? get status => _$this._status;
   set status(covariant String? status) => _$this._status = status;
 
-  String? _academicYearId;
-  String? get academicYearId => _$this._academicYearId;
-  set academicYearId(covariant String? academicYearId) =>
+  int? _academicYearId;
+  int? get academicYearId => _$this._academicYearId;
+  set academicYearId(covariant int? academicYearId) =>
       _$this._academicYearId = academicYearId;
 
-  String? _subjectId;
-  String? get subjectId => _$this._subjectId;
-  set subjectId(covariant String? subjectId) => _$this._subjectId = subjectId;
+  int? _subjectId;
+  int? get subjectId => _$this._subjectId;
+  set subjectId(covariant int? subjectId) => _$this._subjectId = subjectId;
 
   String? _title;
   String? get title => _$this._title;
@@ -255,9 +255,9 @@ class LearningResourceBuilder
           covariant LearningResourceCreateResourceTypeEnum? resourceType) =>
       _$this._resourceType = resourceType;
 
-  String? _fileId;
-  String? get fileId => _$this._fileId;
-  set fileId(covariant String? fileId) => _$this._fileId = fileId;
+  int? _fileId;
+  int? get fileId => _$this._fileId;
+  set fileId(covariant int? fileId) => _$this._fileId = fileId;
 
   String? _externalUrl;
   String? get externalUrl => _$this._externalUrl;
@@ -269,10 +269,10 @@ class LearningResourceBuilder
   set chapterLabel(covariant String? chapterLabel) =>
       _$this._chapterLabel = chapterLabel;
 
-  ListBuilder<String>? _targetSectionIds;
-  ListBuilder<String> get targetSectionIds =>
-      _$this._targetSectionIds ??= ListBuilder<String>();
-  set targetSectionIds(covariant ListBuilder<String>? targetSectionIds) =>
+  ListBuilder<int>? _targetSectionIds;
+  ListBuilder<int> get targetSectionIds =>
+      _$this._targetSectionIds ??= ListBuilder<int>();
+  set targetSectionIds(covariant ListBuilder<int>? targetSectionIds) =>
       _$this._targetSectionIds = targetSectionIds;
 
   bool? _publishNow;

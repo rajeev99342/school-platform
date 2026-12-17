@@ -81,11 +81,11 @@ class _$Assessment extends Assessment {
   @override
   final DateTime? publishedAt;
   @override
-  final String? id;
+  final int? id;
   @override
   final String? status;
   @override
-  final String teachingAssignmentId;
+  final int teachingAssignmentId;
   @override
   final String title;
   @override
@@ -101,7 +101,7 @@ class _$Assessment extends Assessment {
   @override
   final num totalMarks;
   @override
-  final BuiltList<String> questionIds;
+  final BuiltList<int> questionIds;
 
   factory _$Assessment([void Function(AssessmentBuilder)? updates]) =>
       (AssessmentBuilder()..update(updates))._build();
@@ -192,17 +192,17 @@ class AssessmentBuilder
   set publishedAt(covariant DateTime? publishedAt) =>
       _$this._publishedAt = publishedAt;
 
-  String? _id;
-  String? get id => _$this._id;
-  set id(covariant String? id) => _$this._id = id;
+  int? _id;
+  int? get id => _$this._id;
+  set id(covariant int? id) => _$this._id = id;
 
   String? _status;
   String? get status => _$this._status;
   set status(covariant String? status) => _$this._status = status;
 
-  String? _teachingAssignmentId;
-  String? get teachingAssignmentId => _$this._teachingAssignmentId;
-  set teachingAssignmentId(covariant String? teachingAssignmentId) =>
+  int? _teachingAssignmentId;
+  int? get teachingAssignmentId => _$this._teachingAssignmentId;
+  set teachingAssignmentId(covariant int? teachingAssignmentId) =>
       _$this._teachingAssignmentId = teachingAssignmentId;
 
   String? _title;
@@ -238,10 +238,10 @@ class AssessmentBuilder
   num? get totalMarks => _$this._totalMarks;
   set totalMarks(covariant num? totalMarks) => _$this._totalMarks = totalMarks;
 
-  ListBuilder<String>? _questionIds;
-  ListBuilder<String> get questionIds =>
-      _$this._questionIds ??= ListBuilder<String>();
-  set questionIds(covariant ListBuilder<String>? questionIds) =>
+  ListBuilder<int>? _questionIds;
+  ListBuilder<int> get questionIds =>
+      _$this._questionIds ??= ListBuilder<int>();
+  set questionIds(covariant ListBuilder<int>? questionIds) =>
       _$this._questionIds = questionIds;
 
   AssessmentBuilder() {

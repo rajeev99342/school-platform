@@ -12,14 +12,15 @@ part 'attendance_bulk_result.g.dart';
 /// AttendanceBulkResult
 ///
 /// Properties:
-/// * [sessionId] 
+/// * [sessionId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [savedCount] 
 /// * [totalCount] 
 /// * [statusCounts] 
 @BuiltValue()
 abstract class AttendanceBulkResult implements Built<AttendanceBulkResult, AttendanceBulkResultBuilder> {
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'sessionId')
-  String? get sessionId;
+  int? get sessionId;
 
   @BuiltValueField(wireName: r'savedCount')
   int? get savedCount;
@@ -57,7 +58,7 @@ class _$AttendanceBulkResultSerializer implements PrimitiveSerializer<Attendance
       yield r'sessionId';
       yield serializers.serialize(
         object.sessionId,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(int),
       );
     }
     if (object.savedCount != null) {
@@ -107,8 +108,8 @@ class _$AttendanceBulkResultSerializer implements PrimitiveSerializer<Attendance
         case r'sessionId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.sessionId = valueDes;
           break;

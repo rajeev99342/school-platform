@@ -7,7 +7,7 @@ void main() {
   // TODO add properties to the builder and call build()
 
   group(AiQuestionReviewResult, () {
-    // BuiltList<String> approvedQuestionIds
+    // BuiltList<int> approvedQuestionIds
     test('to test the property `approvedQuestionIds`', () async {
       // TODO
     });

@@ -7,7 +7,8 @@ void main() {
   // TODO add properties to the builder and call build()
 
   group(AssessmentCreate, () {
-    // String teachingAssignmentId
+    // Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
+    // int teachingAssignmentId
     test('to test the property `teachingAssignmentId`', () async {
       // TODO
     });
@@ -47,7 +48,7 @@ void main() {
       // TODO
     });
 
-    // BuiltList<String> questionIds
+    // BuiltList<int> questionIds
     test('to test the property `questionIds`', () async {
       // TODO
     });

@@ -78,9 +78,9 @@ class _$AssessmentAttemptStatusEnumSerializer
 
 class _$AssessmentAttempt extends AssessmentAttempt {
   @override
-  final String? id;
+  final int? id;
   @override
-  final String? assessmentId;
+  final int? assessmentId;
   @override
   final AssessmentAttemptStatusEnum? status;
   @override
@@ -152,13 +152,13 @@ class AssessmentAttemptBuilder
     implements Builder<AssessmentAttempt, AssessmentAttemptBuilder> {
   _$AssessmentAttempt? _$v;
 
-  String? _id;
-  String? get id => _$this._id;
-  set id(String? id) => _$this._id = id;
+  int? _id;
+  int? get id => _$this._id;
+  set id(int? id) => _$this._id = id;
 
-  String? _assessmentId;
-  String? get assessmentId => _$this._assessmentId;
-  set assessmentId(String? assessmentId) => _$this._assessmentId = assessmentId;
+  int? _assessmentId;
+  int? get assessmentId => _$this._assessmentId;
+  set assessmentId(int? assessmentId) => _$this._assessmentId = assessmentId;
 
   AssessmentAttemptStatusEnum? _status;
   AssessmentAttemptStatusEnum? get status => _$this._status;

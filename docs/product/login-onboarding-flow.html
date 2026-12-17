@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Login and onboarding flow</title>
+<meta name="claude:search" content="Three flow diagrams for a multi-school education app: how a user signs in with phone and OTP, how a school and its staff are onboarded, and how a student joins a class with a teacher code and parent consent. Boxes and arrows read top to bottom, like a product flowchart or sign-in sequence.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#0b1f4b,#e6ebf7);--muted:light-dark(#4a5a7d,#9aa8c8);--band:#0b1f4b;--box:light-dark(#eef2fa,#12224a);--line:light-dark(#0b1f4b,#c9d3ea);--acc:light-dark(#e0115f,#ff4f8b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--band);color:#fff;padding:40px 16px 32px}
+header div,main{max-width:900px;margin:0 auto}
+h1,h2{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,6vw,48px)}
+header p{margin:12px 0 0;max-width:62ch;color:#d5ddf0}
+nav{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:20px}
+nav a{color:#fff;font-weight:600}
+main{padding:8px 16px 48px}
+section{padding-top:36px}
+h2{font-size:28px;margin-bottom:6px}
+.lede{color:var(--muted);margin:0 0 16px;max-width:70ch}
+figure{margin:0}
+svg{display:block;width:100%;height:auto;color:var(--line)}
+svg .b{fill:var(--box);stroke:var(--line);stroke-width:1.2}
+svg .p{stroke-dasharray:6 4}
+svg .a{stroke:var(--acc);stroke-width:2.2}
+svg .t{fill:var(--ink);font:600 14px "Red Hat Text",sans-serif;text-anchor:middle}
+svg .s{fill:var(--muted);font:12.5px "Red Hat Text",sans-serif;text-anchor:middle}
+svg .ac{fill:var(--muted);font:600 13px "Red Hat Text",sans-serif}
+svg .hd{fill:var(--ink);font:700 15px "Red Hat Display",sans-serif;text-anchor:middle}
+svg .k{fill:var(--acc);font:700 13px "Red Hat Text",sans-serif}
+svg line,svg path.l{stroke:currentColor;stroke-width:1.4;fill:none}
+figcaption{color:var(--muted);font-size:15px;margin-top:12px;max-width:70ch}
+.key{display:flex;flex-wrap:wrap;gap:8px 24px;font-size:14px;color:var(--muted);margin-top:16px}
+.key span::before{content:"";display:inline-block;width:26px;height:14px;margin-right:8px;vertical-align:-2px;border:1.5px solid var(--line);background:var(--box);border-radius:3px}
+.key .p::before{border-style:dashed}.key .x::before{border:2px solid var(--acc)}
+.open{background:var(--box);border-radius:8px;padding:16px 20px;margin-top:36px}
+.open h2{font-size:22px}.open ul{margin:8px 0 0;padding-left:20px}
+</style>
+</head>
+<body>
+<header><div>
+<h1>Login and onboarding flow</h1>
+<p>The phone and OTP prove who you are. A code from the school proves which school record you belong to. The app never matches people by phone number.</p>
+<nav><a href="#login">1. Sign in</a><a href="#school">2. App admin and Principal</a><a href="#teacher">3. Teacher</a><a href="#student">4. Student</a></nav>
+</div></header>
+<main>
+<div class="key"><span>Decided</span><span class="p">Not decided yet</span><span class="x">Key privacy step</span></div>
+
+<section id="login">
+<h2>1. Sign in, every role</h2>
+<p class="lede">The same flow for Principal, teacher, parent and student. Keycloak handles phone and OTP; the app only sees a standard login token.</p>
+<figure>
+<svg viewBox="0 0 720 610" role="img" aria-label="Sign-in flow: enter phone, OTP is always sent, verify OTP, Keycloak issues tokens, the app calls GET /me, and the backend routes the user by how many school memberships they have.">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<text class="ac" x="20" y="50">App</text>
+<text class="ac" x="20" y="130">Keycloak</text>
+<text class="ac" x="20" y="210">Keycloak</text>
+<text class="ac" x="20" y="290">Keycloak</text>
+<text class="ac" x="20" y="370">Backend</text>
+<text class="ac" x="20" y="450">Backend</text>
+<rect class="b" x="180" y="20" width="360" height="54" rx="8"/><text class="t" x="360" y="42">Enter phone number</text><text class="s" x="360" y="62">App opens the Keycloak sign-in page</text>
+<rect class="b a" x="180" y="100" width="360" height="54" rx="8"/><text class="t" x="360" y="122">OTP is sent, always</text><text class="s" x="360" y="142">No “is it registered?” answer yet · rate-limited</text>
+<rect class="b" x="180" y="180" width="360" height="54" rx="8"/><text class="t" x="360" y="202">Enter OTP, verified</text><text class="s" x="360" y="222">Proves the person owns the phone</text>
+<rect class="b" x="180" y="260" width="360" height="54" rx="8"/><text class="t" x="360" y="282">Tokens issued to the app</text><text class="s" x="360" y="302">Authorization Code + PKCE</text>
+<rect class="b" x="180" y="340" width="360" height="54" rx="8"/><text class="t" x="360" y="362">App calls GET /me</text><text class="s" x="360" y="382">Finds the user by (issuer, subject), never by phone</text>
+<polygon class="b" points="360,420 480,450 360,480 240,450"/><text class="t" x="360" y="455">Memberships?</text>
+<line x1="360" y1="74" x2="360" y2="98" marker-end="url(#ar)"/>
+<line x1="360" y1="154" x2="360" y2="178" marker-end="url(#ar)"/>
+<line x1="360" y1="234" x2="360" y2="258" marker-end="url(#ar)"/>
+<line x1="360" y1="314" x2="360" y2="338" marker-end="url(#ar)"/>
+<line x1="360" y1="394" x2="360" y2="418" marker-end="url(#ar)"/>
+<path class="l" d="M240 450H125V528" marker-end="url(#ar)"/>
+<line x1="360" y1="480" x2="360" y2="528" marker-end="url(#ar)"/>
+<path class="l" d="M480 450H595V528" marker-end="url(#ar)"/>
+<text class="k" x="176" y="442">none</text><text class="k" x="368" y="508">one</text><text class="k" x="500" y="442">several</text>
+<rect class="b" x="20" y="530" width="210" height="70" rx="8"/><text class="t" x="125" y="554">Not registered yet</text><text class="s" x="125" y="574">“Ask your class teacher</text><text class="s" x="125" y="590">for a join code”</text>
+<rect class="b" x="255" y="530" width="210" height="70" rx="8"/><text class="t" x="360" y="554">Role home</text><text class="s" x="360" y="574">No school picker</text><text class="s" x="360" y="590">(one phone, one school)</text>
+<rect class="b" x="490" y="530" width="210" height="70" rx="8"/><text class="t" x="595" y="554">School picker</text><text class="s" x="595" y="574">Choose a school,</text><text class="s" x="595" y="590">then role home</text>
+</svg>
+<figcaption>After role home: someone with more than one role (for example a teacher who is also a parent) gets a role switcher. A parent can switch to a linked child's student view; actions there are audited as the parent acting for the child.</figcaption>
+</figure>
+</section>
+
+<section id="school">
+<h2>2. App admin and Principal</h2>
+<p class="lede">The Platform Admin (the company running the app) sets up each school. It never sees student or guardian data.</p>
+<figure>
+<svg viewBox="0 0 720 500" role="img" aria-label="School onboarding: the app admin creates the school and invites the Principal; the Principal signs in and accepts; teachers and staff are invited and accept; the Principal assigns a class teacher to each section every year.">
+<defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<text class="ac" x="20" y="50">Platform Admin</text>
+<text class="ac" x="20" y="130">Platform Admin</text>
+<text class="ac" x="20" y="210">Principal</text>
+<text class="ac" x="20" y="282">App admin, Principal</text><text class="ac" x="20" y="298">or teacher</text>
+<text class="ac" x="20" y="370">Teacher, staff</text>
+<text class="ac" x="20" y="450">Principal</text>
+<rect class="b" x="180" y="20" width="360" height="54" rx="8"/><text class="t" x="360" y="42">Create the school</text><text class="s" x="360" y="62">All details; temporary school code</text>
+<rect class="b" x="180" y="100" width="360" height="54" rx="8"/><text class="t" x="360" y="122">Invite the Principal</text><text class="s" x="360" y="142">Invitation only, no staff record needed first</text>
+<rect class="b" x="180" y="180" width="360" height="54" rx="8"/><text class="t" x="360" y="202">Sign in with phone + OTP</text><text class="s" x="360" y="222">Accepts invite, sets school code once</text>
+<rect class="b" x="180" y="260" width="360" height="54" rx="8"/><text class="t" x="360" y="282">Add teachers and staff</text><text class="s" x="360" y="302">Each gets an invitation · audited</text>
+<rect class="b" x="180" y="340" width="360" height="54" rx="8"/><text class="t" x="360" y="362">Sign in + enter invite code</text><text class="s" x="360" y="382">Membership created only on accept</text>
+<rect class="b" x="180" y="420" width="360" height="54" rx="8"/><text class="t" x="360" y="442">Assign a class teacher</text><text class="s" x="360" y="462">One per section, set again every year</text>
+<line x1="360" y1="74" x2="360" y2="98" marker-end="url(#ar2)"/>
+<line x1="360" y1="154" x2="360" y2="178" marker-end="url(#ar2)"/>
+<line x1="360" y1="234" x2="360" y2="258" marker-end="url(#ar2)"/>
+<line x1="360" y1="314" x2="360" y2="338" marker-end="url(#ar2)"/>
+<line x1="360" y1="394" x2="360" y2="418" marker-end="url(#ar2)"/>
+</svg>
+<figcaption>Invitations are single use and expire after 7 days; re-sending one cancels the old one. The app admin can also suspend or reactivate a school and see usage counts, but never sees students, parents, marks or attendance.</figcaption>
+</figure>
+</section>
+
+<section id="teacher">
+<h2>3. Teacher</h2>
+<p class="lede">After accepting the invitation, a class teacher brings students in. There is no fixed code: the teacher makes a new one whenever needed.</p>
+<figure>
+<svg viewBox="0 0 720 380" role="img" aria-label="Teacher flow: from teacher home, the teacher generates a random code for their class and shares it, approves pending student requests, or adds a student directly and gives the parent a one-time link code.">
+<defs><marker id="ar4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<rect class="b" x="210" y="20" width="300" height="54" rx="8"/><text class="t" x="360" y="42">Teacher home</text><text class="s" x="360" y="62">After invite code + phone OTP</text>
+<path class="l" d="M360 74V100M125 100H595M125 100V128M360 100V128M595 100V128"/>
+<polygon points="125,130 120,121 130,121" fill="currentColor"/><polygon points="360,130 355,121 365,121" fill="currentColor"/><polygon points="595,130 590,121 600,121" fill="currentColor"/>
+<rect class="b a" x="20" y="130" width="210" height="56" rx="8"/><text class="t" x="125" y="153">Generate code</text><text class="s" x="125" y="173">Random, one for the whole class</text>
+<rect class="b" x="20" y="220" width="210" height="56" rx="8"/><text class="t" x="125" y="243">Valid for 7 days</text><text class="s" x="125" y="263">A new code cancels the old</text>
+<rect class="b" x="20" y="310" width="210" height="56" rx="8"/><text class="t" x="125" y="333">Share with the class</text><text class="s" x="125" y="353">Students sign up with it</text>
+<rect class="b" x="255" y="130" width="210" height="56" rx="8"/><text class="t" x="360" y="153">Pending requests</text><text class="s" x="360" y="173">From my class only</text>
+<rect class="b" x="255" y="220" width="210" height="56" rx="8"/><text class="t" x="360" y="243">Approve or reject</text><text class="s" x="360" y="263">Set roll no. + admission no.</text>
+<rect class="b" x="255" y="310" width="210" height="56" rx="8"/><text class="t" x="360" y="333">Parent consent</text><text class="s" x="360" y="353">Then the student is active</text>
+<rect class="b" x="490" y="130" width="210" height="56" rx="8"/><text class="t" x="595" y="153">Add a student</text><text class="s" x="595" y="173">For example, Class 1</text>
+<rect class="b" x="490" y="220" width="210" height="56" rx="8"/><text class="t" x="595" y="243">One-time link code</text><text class="s" x="595" y="263">Given to the parent</text>
+<rect class="b" x="490" y="310" width="210" height="56" rx="8"/><text class="t" x="595" y="333">Parent signs in</text><text class="s" x="595" y="353">Enters code, gives consent</text>
+<line x1="125" y1="186" x2="125" y2="218" marker-end="url(#ar4)"/><line x1="125" y1="276" x2="125" y2="308" marker-end="url(#ar4)"/>
+<line x1="360" y1="186" x2="360" y2="218" marker-end="url(#ar4)"/><line x1="360" y1="276" x2="360" y2="308" marker-end="url(#ar4)"/>
+<line x1="595" y1="186" x2="595" y2="218" marker-end="url(#ar4)"/><line x1="595" y1="276" x2="595" y2="308" marker-end="url(#ar4)"/>
+</svg>
+<figcaption>The code is tied to the teacher's current class and section, so the student never picks a class. The teacher can cancel a code at any time, and codes stop working when the teacher is no longer class teacher of that section. Who is class teacher is set again each academic year, and past years keep their history.</figcaption>
+</figure>
+</section>
+
+<section id="student">
+<h2>4. Student (or parent for a young child)</h2>
+<p class="lede">Two ways in, one ending: a student is active only after the class teacher's check and the parent's consent.</p>
+<figure>
+<svg viewBox="0 0 720 540" role="img" aria-label="Student joining: path A, the student signs up with a teacher join code and the class teacher approves; path B, the teacher enters the student and the parent links with a one-time code. Both need parent consent by OTP before the student is active.">
+<defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<text class="hd" x="185" y="26">A · Student signs up</text>
+<text class="hd" x="535" y="26">B · Teacher enters student</text>
+<rect class="b" x="30" y="44" width="310" height="54" rx="8"/><text class="t" x="185" y="66">Sign in with phone + OTP</text><text class="s" x="185" y="86">Student, or parent for a young child</text>
+<rect class="b" x="30" y="124" width="310" height="54" rx="8"/><text class="t" x="185" y="146">Enter teacher&#8217;s code</text><text class="s" x="185" y="166">App shows the class; student confirms</text>
+<rect class="b" x="30" y="204" width="310" height="54" rx="8"/><text class="t" x="185" y="226">Fill form, request PENDING</text><text class="s" x="185" y="246">Name, birth date, parents, parent phone</text>
+<rect class="b" x="30" y="284" width="310" height="54" rx="8"/><text class="t" x="185" y="306">Class teacher approves</text><text class="s" x="185" y="326">Student linked to school and class</text>
+<rect class="b" x="380" y="44" width="310" height="54" rx="8"/><text class="t" x="535" y="66">Teacher fills the student form</text><text class="s" x="535" y="86">For example, Class 1 students</text>
+<rect class="b" x="380" y="124" width="310" height="54" rx="8"/><text class="t" x="535" y="146">One-time link code for parent</text><text class="s" x="535" y="166">Single use · expires in 7 days</text>
+<rect class="b" x="380" y="204" width="310" height="54" rx="8"/><text class="t" x="535" y="226">Parent signs in, phone + OTP</text><text class="s" x="535" y="246">Then enters the link code</text>
+<rect class="b" x="380" y="284" width="310" height="54" rx="8"/><text class="t" x="535" y="306">Linked to the student</text><text class="s" x="535" y="326">No extra approval needed</text>
+<rect class="b a" x="210" y="388" width="300" height="54" rx="8"/><text class="t" x="360" y="410">Parent consent by phone OTP</text><text class="s" x="360" y="430">Recorded with time and consent version</text>
+<rect class="b" x="210" y="474" width="300" height="54" rx="8"/><text class="t" x="360" y="496">Student is ACTIVE</text><text class="s" x="360" y="516">Can use the student view</text>
+<line x1="185" y1="98" x2="185" y2="122" marker-end="url(#ar3)"/>
+<line x1="185" y1="178" x2="185" y2="202" marker-end="url(#ar3)"/>
+<line x1="185" y1="258" x2="185" y2="282" marker-end="url(#ar3)"/>
+<line x1="535" y1="98" x2="535" y2="122" marker-end="url(#ar3)"/>
+<line x1="535" y1="178" x2="535" y2="202" marker-end="url(#ar3)"/>
+<line x1="535" y1="258" x2="535" y2="282" marker-end="url(#ar3)"/>
+<path class="l" d="M185 338V362H300V386" marker-end="url(#ar3)"/>
+<path class="l" d="M535 338V362H420V386" marker-end="url(#ar3)"/>
+<line x1="360" y1="442" x2="360" y2="472" marker-end="url(#ar3)"/>
+</svg>
+<figcaption>The form asks for the student's name, date of birth, parents' names, parent phone (for the consent OTP), address and, optionally, home location. The teacher adds the roll number and admission number when approving. A code never grants access on its own. Parents' names, address and home location are visible only to the class teacher and Principal.</figcaption>
+</figure>
+</section>
+
+<div class="open">
+<h2>Still open in these flows</h2>
+<ul>
+<li>Minimum class for a student's own login (provisional: class 6), and how consent is kept. Needs legal review (Q-PRIV-1).</li>
+</ul>
+</div>
+</main>
+</body>
+</html>

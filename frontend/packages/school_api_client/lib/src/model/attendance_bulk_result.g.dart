@@ -8,7 +8,7 @@ part of 'attendance_bulk_result.dart';
 
 class _$AttendanceBulkResult extends AttendanceBulkResult {
   @override
-  final String? sessionId;
+  final int? sessionId;
   @override
   final int? savedCount;
   @override
@@ -68,9 +68,9 @@ class AttendanceBulkResultBuilder
     implements Builder<AttendanceBulkResult, AttendanceBulkResultBuilder> {
   _$AttendanceBulkResult? _$v;
 
-  String? _sessionId;
-  String? get sessionId => _$this._sessionId;
-  set sessionId(String? sessionId) => _$this._sessionId = sessionId;
+  int? _sessionId;
+  int? get sessionId => _$this._sessionId;
+  set sessionId(int? sessionId) => _$this._sessionId = sessionId;
 
   int? _savedCount;
   int? get savedCount => _$this._savedCount;

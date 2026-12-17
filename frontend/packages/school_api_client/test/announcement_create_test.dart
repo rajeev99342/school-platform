@@ -22,7 +22,7 @@ void main() {
       // TODO
     });
 
-    // BuiltList<String> targetSectionIds
+    // BuiltList<int> targetSectionIds
     test('to test the property `targetSectionIds`', () async {
       // TODO
     });

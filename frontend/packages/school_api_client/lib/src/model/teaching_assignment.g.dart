@@ -8,15 +8,15 @@ part of 'teaching_assignment.dart';
 
 class _$TeachingAssignment extends TeachingAssignment {
   @override
-  final String id;
+  final int id;
   @override
-  final String academicYearId;
+  final int academicYearId;
   @override
-  final String sectionId;
+  final int sectionId;
   @override
   final String sectionName;
   @override
-  final String subjectId;
+  final int subjectId;
   @override
   final String subjectName;
   @override
@@ -89,26 +89,26 @@ class TeachingAssignmentBuilder
     implements Builder<TeachingAssignment, TeachingAssignmentBuilder> {
   _$TeachingAssignment? _$v;
 
-  String? _id;
-  String? get id => _$this._id;
-  set id(String? id) => _$this._id = id;
+  int? _id;
+  int? get id => _$this._id;
+  set id(int? id) => _$this._id = id;
 
-  String? _academicYearId;
-  String? get academicYearId => _$this._academicYearId;
-  set academicYearId(String? academicYearId) =>
+  int? _academicYearId;
+  int? get academicYearId => _$this._academicYearId;
+  set academicYearId(int? academicYearId) =>
       _$this._academicYearId = academicYearId;
 
-  String? _sectionId;
-  String? get sectionId => _$this._sectionId;
-  set sectionId(String? sectionId) => _$this._sectionId = sectionId;
+  int? _sectionId;
+  int? get sectionId => _$this._sectionId;
+  set sectionId(int? sectionId) => _$this._sectionId = sectionId;
 
   String? _sectionName;
   String? get sectionName => _$this._sectionName;
   set sectionName(String? sectionName) => _$this._sectionName = sectionName;
 
-  String? _subjectId;
-  String? get subjectId => _$this._subjectId;
-  set subjectId(String? subjectId) => _$this._subjectId = subjectId;
+  int? _subjectId;
+  int? get subjectId => _$this._subjectId;
+  set subjectId(int? subjectId) => _$this._subjectId = subjectId;
 
   String? _subjectName;
   String? get subjectName => _$this._subjectName;

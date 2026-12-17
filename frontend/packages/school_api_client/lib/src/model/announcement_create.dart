@@ -31,7 +31,7 @@ abstract class AnnouncementCreate  {
   // enum audienceTypeEnum {  SCHOOL,  SECTION,  TEACHERS,  PARENTS,  STUDENTS,  };
 
   @BuiltValueField(wireName: r'targetSectionIds')
-  BuiltList<String>? get targetSectionIds;
+  BuiltList<int>? get targetSectionIds;
 
   @BuiltValueField(wireName: r'publishAt')
   DateTime? get publishAt;
@@ -74,7 +74,7 @@ class _$AnnouncementCreateSerializer implements PrimitiveSerializer<Announcement
       yield r'targetSectionIds';
       yield serializers.serialize(
         object.targetSectionIds,
-        specifiedType: const FullType(BuiltList, [FullType(String)]),
+        specifiedType: const FullType(BuiltList, [FullType(int)]),
       );
     }
     if (object.publishAt != null) {
@@ -179,8 +179,8 @@ class _$$AnnouncementCreateSerializer implements PrimitiveSerializer<$Announceme
         case r'targetSectionIds':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>?;
+            specifiedType: const FullType.nullable(BuiltList, [FullType(int)]),
+          ) as BuiltList<int>?;
           if (valueDes == null) continue;
           result.targetSectionIds.replace(valueDes);
           break;

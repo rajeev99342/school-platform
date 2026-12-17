@@ -95,11 +95,11 @@ class _$LearningResourceCreateResourceTypeEnumSerializer
 abstract class LearningResourceCreateBuilder {
   void replace(LearningResourceCreate other);
   void update(void Function(LearningResourceCreateBuilder) updates);
-  String? get academicYearId;
-  set academicYearId(String? academicYearId);
+  int? get academicYearId;
+  set academicYearId(int? academicYearId);
 
-  String? get subjectId;
-  set subjectId(String? subjectId);
+  int? get subjectId;
+  set subjectId(int? subjectId);
 
   String? get title;
   set title(String? title);
@@ -110,8 +110,8 @@ abstract class LearningResourceCreateBuilder {
   LearningResourceCreateResourceTypeEnum? get resourceType;
   set resourceType(LearningResourceCreateResourceTypeEnum? resourceType);
 
-  String? get fileId;
-  set fileId(String? fileId);
+  int? get fileId;
+  set fileId(int? fileId);
 
   String? get externalUrl;
   set externalUrl(String? externalUrl);
@@ -119,8 +119,8 @@ abstract class LearningResourceCreateBuilder {
   String? get chapterLabel;
   set chapterLabel(String? chapterLabel);
 
-  ListBuilder<String> get targetSectionIds;
-  set targetSectionIds(ListBuilder<String>? targetSectionIds);
+  ListBuilder<int> get targetSectionIds;
+  set targetSectionIds(ListBuilder<int>? targetSectionIds);
 
   bool? get publishNow;
   set publishNow(bool? publishNow);
@@ -128,9 +128,9 @@ abstract class LearningResourceCreateBuilder {
 
 class _$$LearningResourceCreate extends $LearningResourceCreate {
   @override
-  final String academicYearId;
+  final int academicYearId;
   @override
-  final String subjectId;
+  final int subjectId;
   @override
   final String title;
   @override
@@ -138,13 +138,13 @@ class _$$LearningResourceCreate extends $LearningResourceCreate {
   @override
   final LearningResourceCreateResourceTypeEnum resourceType;
   @override
-  final String? fileId;
+  final int? fileId;
   @override
   final String? externalUrl;
   @override
   final String? chapterLabel;
   @override
-  final BuiltList<String> targetSectionIds;
+  final BuiltList<int> targetSectionIds;
   @override
   final bool? publishNow;
 
@@ -229,14 +229,14 @@ class $LearningResourceCreateBuilder
         LearningResourceCreateBuilder {
   _$$LearningResourceCreate? _$v;
 
-  String? _academicYearId;
-  String? get academicYearId => _$this._academicYearId;
-  set academicYearId(covariant String? academicYearId) =>
+  int? _academicYearId;
+  int? get academicYearId => _$this._academicYearId;
+  set academicYearId(covariant int? academicYearId) =>
       _$this._academicYearId = academicYearId;
 
-  String? _subjectId;
-  String? get subjectId => _$this._subjectId;
-  set subjectId(covariant String? subjectId) => _$this._subjectId = subjectId;
+  int? _subjectId;
+  int? get subjectId => _$this._subjectId;
+  set subjectId(covariant int? subjectId) => _$this._subjectId = subjectId;
 
   String? _title;
   String? get title => _$this._title;
@@ -254,9 +254,9 @@ class $LearningResourceCreateBuilder
           covariant LearningResourceCreateResourceTypeEnum? resourceType) =>
       _$this._resourceType = resourceType;
 
-  String? _fileId;
-  String? get fileId => _$this._fileId;
-  set fileId(covariant String? fileId) => _$this._fileId = fileId;
+  int? _fileId;
+  int? get fileId => _$this._fileId;
+  set fileId(covariant int? fileId) => _$this._fileId = fileId;
 
   String? _externalUrl;
   String? get externalUrl => _$this._externalUrl;
@@ -268,10 +268,10 @@ class $LearningResourceCreateBuilder
   set chapterLabel(covariant String? chapterLabel) =>
       _$this._chapterLabel = chapterLabel;
 
-  ListBuilder<String>? _targetSectionIds;
-  ListBuilder<String> get targetSectionIds =>
-      _$this._targetSectionIds ??= ListBuilder<String>();
-  set targetSectionIds(covariant ListBuilder<String>? targetSectionIds) =>
+  ListBuilder<int>? _targetSectionIds;
+  ListBuilder<int> get targetSectionIds =>
+      _$this._targetSectionIds ??= ListBuilder<int>();
+  set targetSectionIds(covariant ListBuilder<int>? targetSectionIds) =>
       _$this._targetSectionIds = targetSectionIds;
 
   bool? _publishNow;

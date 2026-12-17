@@ -75,7 +75,7 @@ class _$AttendanceSummaryRiskStatusEnumSerializer
 
 class _$AttendanceSummary extends AttendanceSummary {
   @override
-  final String? studentId;
+  final int? studentId;
   @override
   final int? workingDays;
   @override
@@ -161,9 +161,9 @@ class AttendanceSummaryBuilder
     implements Builder<AttendanceSummary, AttendanceSummaryBuilder> {
   _$AttendanceSummary? _$v;
 
-  String? _studentId;
-  String? get studentId => _$this._studentId;
-  set studentId(String? studentId) => _$this._studentId = studentId;
+  int? _studentId;
+  int? get studentId => _$this._studentId;
+  set studentId(int? studentId) => _$this._studentId = studentId;
 
   int? _workingDays;
   int? get workingDays => _$this._workingDays;

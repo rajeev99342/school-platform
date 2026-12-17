@@ -1,0 +1,58 @@
+-- Synthetic DEV-ONLY seed (ADR-015). On the Flyway path only in the %dev profile; never in test or prod.
+-- Tests insert their own fixtures (the test profile uses a different OIDC issuer).
+-- Repeatable migration: Flyway re-runs it when this file changes, so every statement must be idempotent.
+-- Users match the synthetic Keycloak realm users (infra/keycloak/realm-school-platform.json) by
+-- (issuer, subject). If the dev issuer changes, update oidc_issuer here.
+--
+-- Scenarios:
+--   user 1  dev.platform.admin   platform admin, no school membership
+--   user 2  dev.school.admin     SCHOOL_ADMIN in A; also SCHOOL_ADMIN in suspended school S (hidden by /me)
+--   user 3  dev.teacher          TEACHER in A; SUSPENDED membership in B (hidden by /me)
+--   user 4  dev.parent           PARENT in A
+--   user 5  dev.teacher.parent   TEACHER + PARENT in A (role switcher), TEACHER in B (school switcher)
+--   user 6  dev.no.membership    no membership
+
+INSERT INTO schools (id, code, name, board, status) VALUES
+  (1, 'DEV-A', 'Dev Demo School A',    'CBSE', 'ACTIVE'),
+  (2, 'DEV-B', 'Dev Demo School B',    'CBSE', 'ACTIVE'),
+  (3, 'DEV-S', 'Dev Suspended School', 'CBSE', 'SUSPENDED')
+AS new
+ON DUPLICATE KEY UPDATE name = new.name, board = new.board, status = new.status;
+
+INSERT INTO users (id, oidc_issuer, oidc_subject, display_name, status) VALUES
+  (1, 'http://localhost:8180/realms/school-platform', '6f1c2a7e-0000-4000-8000-000000000001', 'Platform Admin',    'ACTIVE'),
+  (2, 'http://localhost:8180/realms/school-platform', '6f1c2a7e-0000-4000-8000-000000000002', 'School Admin',      'ACTIVE'),
+  (3, 'http://localhost:8180/realms/school-platform', '6f1c2a7e-0000-4000-8000-000000000003', 'Teacher Dev',       'ACTIVE'),
+  (4, 'http://localhost:8180/realms/school-platform', '6f1c2a7e-0000-4000-8000-000000000004', 'Parent Dev',        'ACTIVE'),
+  (5, 'http://localhost:8180/realms/school-platform', '6f1c2a7e-0000-4000-8000-000000000005', 'TeacherParent Dev', 'ACTIVE'),
+  (6, 'http://localhost:8180/realms/school-platform', '6f1c2a7e-0000-4000-8000-000000000006', 'NoMembership Dev',  'ACTIVE')
+AS new
+ON DUPLICATE KEY UPDATE display_name = new.display_name, status = new.status;
+
+INSERT INTO platform_admins (user_id) VALUES
+  (1)
+AS new
+ON DUPLICATE KEY UPDATE user_id = new.user_id;
+
+INSERT INTO school_memberships (id, school_id, user_id, status) VALUES
+  (1, 1, 2, 'ACTIVE'),
+  (2, 1, 3, 'ACTIVE'),
+  (3, 1, 4, 'ACTIVE'),
+  (4, 1, 5, 'ACTIVE'),
+  (5, 2, 5, 'ACTIVE'),
+  (6, 2, 3, 'SUSPENDED'),
+  (7, 3, 2, 'ACTIVE')
+AS new
+ON DUPLICATE KEY UPDATE status = new.status;
+
+INSERT INTO membership_roles (school_id, membership_id, role_code) VALUES
+  (1, 1, 'SCHOOL_ADMIN'),
+  (1, 2, 'TEACHER'),
+  (1, 3, 'PARENT'),
+  (1, 4, 'TEACHER'),
+  (1, 4, 'PARENT'),
+  (2, 5, 'TEACHER'),
+  (2, 6, 'TEACHER'),
+  (3, 7, 'SCHOOL_ADMIN')
+AS new
+ON DUPLICATE KEY UPDATE role_code = new.role_code;

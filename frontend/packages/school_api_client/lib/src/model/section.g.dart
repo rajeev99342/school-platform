@@ -8,13 +8,13 @@ part of 'section.dart';
 
 class _$Section extends Section {
   @override
-  final String? id;
+  final int? id;
   @override
   final String? status;
   @override
-  final String campusId;
+  final int campusId;
   @override
-  final String gradeLevelId;
+  final int gradeLevelId;
   @override
   final String name;
   @override
@@ -80,21 +80,21 @@ class SectionBuilder
     implements Builder<Section, SectionBuilder>, SectionCreateBuilder {
   _$Section? _$v;
 
-  String? _id;
-  String? get id => _$this._id;
-  set id(covariant String? id) => _$this._id = id;
+  int? _id;
+  int? get id => _$this._id;
+  set id(covariant int? id) => _$this._id = id;
 
   String? _status;
   String? get status => _$this._status;
   set status(covariant String? status) => _$this._status = status;
 
-  String? _campusId;
-  String? get campusId => _$this._campusId;
-  set campusId(covariant String? campusId) => _$this._campusId = campusId;
+  int? _campusId;
+  int? get campusId => _$this._campusId;
+  set campusId(covariant int? campusId) => _$this._campusId = campusId;
 
-  String? _gradeLevelId;
-  String? get gradeLevelId => _$this._gradeLevelId;
-  set gradeLevelId(covariant String? gradeLevelId) =>
+  int? _gradeLevelId;
+  int? get gradeLevelId => _$this._gradeLevelId;
+  set gradeLevelId(covariant int? gradeLevelId) =>
       _$this._gradeLevelId = gradeLevelId;
 
   String? _name;

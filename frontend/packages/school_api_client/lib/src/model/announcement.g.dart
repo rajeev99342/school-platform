@@ -86,7 +86,7 @@ class _$AnnouncementAudienceTypeEnumSerializer
 
 class _$Announcement extends Announcement {
   @override
-  final String? id;
+  final int? id;
   @override
   final String? status;
   @override
@@ -96,7 +96,7 @@ class _$Announcement extends Announcement {
   @override
   final AnnouncementCreateAudienceTypeEnum audienceType;
   @override
-  final BuiltList<String>? targetSectionIds;
+  final BuiltList<int>? targetSectionIds;
   @override
   final DateTime? publishAt;
   @override
@@ -172,9 +172,9 @@ class AnnouncementBuilder
         AnnouncementCreateBuilder {
   _$Announcement? _$v;
 
-  String? _id;
-  String? get id => _$this._id;
-  set id(covariant String? id) => _$this._id = id;
+  int? _id;
+  int? get id => _$this._id;
+  set id(covariant int? id) => _$this._id = id;
 
   String? _status;
   String? get status => _$this._status;
@@ -194,10 +194,10 @@ class AnnouncementBuilder
           covariant AnnouncementCreateAudienceTypeEnum? audienceType) =>
       _$this._audienceType = audienceType;
 
-  ListBuilder<String>? _targetSectionIds;
-  ListBuilder<String> get targetSectionIds =>
-      _$this._targetSectionIds ??= ListBuilder<String>();
-  set targetSectionIds(covariant ListBuilder<String>? targetSectionIds) =>
+  ListBuilder<int>? _targetSectionIds;
+  ListBuilder<int> get targetSectionIds =>
+      _$this._targetSectionIds ??= ListBuilder<int>();
+  set targetSectionIds(covariant ListBuilder<int>? targetSectionIds) =>
       _$this._targetSectionIds = targetSectionIds;
 
   DateTime? _publishAt;

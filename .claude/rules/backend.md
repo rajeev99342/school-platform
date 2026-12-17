@@ -11,7 +11,7 @@ paths:
 - Do not expose JPA/Panache entities as API DTOs. Use request/response DTOs.
 - Keep Panache APIs inside `infrastructure/persistence`; domain and application modules must not import Panache.
 - Use constructor injection where practical, `@Transactional` at application use-case boundaries, Bean Validation at input boundaries, and explicit mapping.
-- Use UUID identifiers consistently with the reference schema. Respect school timezone for school dates and UTC instants for timestamps.
+- Use `Long` ids (`BIGINT AUTO_INCREMENT`, ADR-018) consistently with the reference schema; never generate ids in the application, and never rely on an id being hard to guess. Respect school timezone for school dates and UTC instants for timestamps.
 - Tenant scope must be enforced in application services and tenant-aware repository methods, not just URL filters.
 - Never use `quarkus.hibernate-orm.schema-management.strategy=update` outside throwaway experiments. Flyway is the schema authority.
 - Do not disable authentication/authorization in production. Path-only security rules are insufficient; authorize operation and target object.

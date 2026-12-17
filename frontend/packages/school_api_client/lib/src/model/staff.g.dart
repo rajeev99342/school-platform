@@ -8,11 +8,11 @@ part of 'staff.dart';
 
 class _$Staff extends Staff {
   @override
-  final String? id;
+  final int? id;
   @override
   final String? employmentStatus;
   @override
-  final String campusId;
+  final int campusId;
   @override
   final String employeeNumber;
   @override
@@ -109,18 +109,18 @@ class _$Staff extends Staff {
 class StaffBuilder implements Builder<Staff, StaffBuilder>, StaffCreateBuilder {
   _$Staff? _$v;
 
-  String? _id;
-  String? get id => _$this._id;
-  set id(covariant String? id) => _$this._id = id;
+  int? _id;
+  int? get id => _$this._id;
+  set id(covariant int? id) => _$this._id = id;
 
   String? _employmentStatus;
   String? get employmentStatus => _$this._employmentStatus;
   set employmentStatus(covariant String? employmentStatus) =>
       _$this._employmentStatus = employmentStatus;
 
-  String? _campusId;
-  String? get campusId => _$this._campusId;
-  set campusId(covariant String? campusId) => _$this._campusId = campusId;
+  int? _campusId;
+  int? get campusId => _$this._campusId;
+  set campusId(covariant int? campusId) => _$this._campusId = campusId;
 
   String? _employeeNumber;
   String? get employeeNumber => _$this._employeeNumber;

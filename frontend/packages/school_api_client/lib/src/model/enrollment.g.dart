@@ -8,15 +8,15 @@ part of 'enrollment.dart';
 
 class _$Enrollment extends Enrollment {
   @override
-  final String? id;
+  final int? id;
   @override
   final String? status;
   @override
-  final String studentId;
+  final int studentId;
   @override
-  final String academicYearId;
+  final int academicYearId;
   @override
-  final String sectionId;
+  final int sectionId;
   @override
   final String? rollNumber;
   @override
@@ -86,26 +86,26 @@ class EnrollmentBuilder
     implements Builder<Enrollment, EnrollmentBuilder>, EnrollmentCreateBuilder {
   _$Enrollment? _$v;
 
-  String? _id;
-  String? get id => _$this._id;
-  set id(covariant String? id) => _$this._id = id;
+  int? _id;
+  int? get id => _$this._id;
+  set id(covariant int? id) => _$this._id = id;
 
   String? _status;
   String? get status => _$this._status;
   set status(covariant String? status) => _$this._status = status;
 
-  String? _studentId;
-  String? get studentId => _$this._studentId;
-  set studentId(covariant String? studentId) => _$this._studentId = studentId;
+  int? _studentId;
+  int? get studentId => _$this._studentId;
+  set studentId(covariant int? studentId) => _$this._studentId = studentId;
 
-  String? _academicYearId;
-  String? get academicYearId => _$this._academicYearId;
-  set academicYearId(covariant String? academicYearId) =>
+  int? _academicYearId;
+  int? get academicYearId => _$this._academicYearId;
+  set academicYearId(covariant int? academicYearId) =>
       _$this._academicYearId = academicYearId;
 
-  String? _sectionId;
-  String? get sectionId => _$this._sectionId;
-  set sectionId(covariant String? sectionId) => _$this._sectionId = sectionId;
+  int? _sectionId;
+  int? get sectionId => _$this._sectionId;
+  set sectionId(covariant int? sectionId) => _$this._sectionId = sectionId;
 
   String? _rollNumber;
   String? get rollNumber => _$this._rollNumber;

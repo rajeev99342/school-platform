@@ -12,7 +12,7 @@ part 'assignment_create.g.dart';
 /// AssignmentCreate
 ///
 /// Properties:
-/// * [teachingAssignmentId] 
+/// * [teachingAssignmentId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [title] 
 /// * [instructions] 
 /// * [assignedAt] 
@@ -21,8 +21,9 @@ part 'assignment_create.g.dart';
 /// * [attachmentFileIds] 
 @BuiltValue(instantiable: false)
 abstract class AssignmentCreate  {
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'teachingAssignmentId')
-  String get teachingAssignmentId;
+  int get teachingAssignmentId;
 
   @BuiltValueField(wireName: r'title')
   String get title;
@@ -40,7 +41,7 @@ abstract class AssignmentCreate  {
   num? get maxMarks;
 
   @BuiltValueField(wireName: r'attachmentFileIds')
-  BuiltList<String>? get attachmentFileIds;
+  BuiltList<int>? get attachmentFileIds;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<AssignmentCreate> get serializer => _$AssignmentCreateSerializer();
@@ -61,7 +62,7 @@ class _$AssignmentCreateSerializer implements PrimitiveSerializer<AssignmentCrea
     yield r'teachingAssignmentId';
     yield serializers.serialize(
       object.teachingAssignmentId,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(int),
     );
     yield r'title';
     yield serializers.serialize(
@@ -98,7 +99,7 @@ class _$AssignmentCreateSerializer implements PrimitiveSerializer<AssignmentCrea
       yield r'attachmentFileIds';
       yield serializers.serialize(
         object.attachmentFileIds,
-        specifiedType: const FullType(BuiltList, [FullType(String)]),
+        specifiedType: const FullType(BuiltList, [FullType(int)]),
       );
     }
   }
@@ -168,8 +169,8 @@ class _$$AssignmentCreateSerializer implements PrimitiveSerializer<$AssignmentCr
         case r'teachingAssignmentId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(int),
+          ) as int;
           result.teachingAssignmentId = valueDes;
           break;
         case r'title':
@@ -213,8 +214,8 @@ class _$$AssignmentCreateSerializer implements PrimitiveSerializer<$AssignmentCr
         case r'attachmentFileIds':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>?;
+            specifiedType: const FullType.nullable(BuiltList, [FullType(int)]),
+          ) as BuiltList<int>?;
           if (valueDes == null) continue;
           result.attachmentFileIds.replace(valueDes);
           break;

@@ -14,7 +14,7 @@ part 'student.g.dart';
 /// Student
 ///
 /// Properties:
-/// * [campusId] 
+/// * [campusId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [admissionNumber] 
 /// * [firstName] 
 /// * [middleName] 
@@ -22,10 +22,10 @@ part 'student.g.dart';
 /// * [dateOfBirth] 
 /// * [gender] 
 /// * [admissionDate] 
-/// * [sectionId] 
-/// * [academicYearId] 
+/// * [sectionId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
+/// * [academicYearId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [guardianIds] 
-/// * [id] 
+/// * [id] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [status] 
 /// * [fullName] 
 /// * [currentRollNumber] 
@@ -37,8 +37,9 @@ abstract class Student implements StudentCreate, Built<Student, StudentBuilder> 
   @BuiltValueField(wireName: r'fullName')
   String? get fullName;
 
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'id')
-  String get id;
+  int get id;
 
   @BuiltValueField(wireName: r'status')
   String get status;
@@ -88,13 +89,13 @@ class _$StudentSerializer implements PrimitiveSerializer<Student> {
     yield r'campusId';
     yield serializers.serialize(
       object.campusId,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(int),
     );
     if (object.academicYearId != null) {
       yield r'academicYearId';
       yield serializers.serialize(
         object.academicYearId,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(int),
       );
     }
     if (object.fullName != null) {
@@ -108,7 +109,7 @@ class _$StudentSerializer implements PrimitiveSerializer<Student> {
       yield r'guardianIds';
       yield serializers.serialize(
         object.guardianIds,
-        specifiedType: const FullType(BuiltList, [FullType(String)]),
+        specifiedType: const FullType(BuiltList, [FullType(int)]),
       );
     }
     if (object.dateOfBirth != null) {
@@ -122,7 +123,7 @@ class _$StudentSerializer implements PrimitiveSerializer<Student> {
       yield r'sectionId';
       yield serializers.serialize(
         object.sectionId,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(int),
       );
     }
     yield r'firstName';
@@ -152,7 +153,7 @@ class _$StudentSerializer implements PrimitiveSerializer<Student> {
     yield r'id';
     yield serializers.serialize(
       object.id,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(int),
     );
     yield r'status';
     yield serializers.serialize(
@@ -208,15 +209,15 @@ class _$StudentSerializer implements PrimitiveSerializer<Student> {
         case r'campusId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(int),
+          ) as int;
           result.campusId = valueDes;
           break;
         case r'academicYearId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.academicYearId = valueDes;
           break;
@@ -231,8 +232,8 @@ class _$StudentSerializer implements PrimitiveSerializer<Student> {
         case r'guardianIds':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>?;
+            specifiedType: const FullType.nullable(BuiltList, [FullType(int)]),
+          ) as BuiltList<int>?;
           if (valueDes == null) continue;
           result.guardianIds.replace(valueDes);
           break;
@@ -247,8 +248,8 @@ class _$StudentSerializer implements PrimitiveSerializer<Student> {
         case r'sectionId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.sectionId = valueDes;
           break;
@@ -285,8 +286,8 @@ class _$StudentSerializer implements PrimitiveSerializer<Student> {
         case r'id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(int),
+          ) as int;
           result.id = valueDes;
           break;
         case r'status':

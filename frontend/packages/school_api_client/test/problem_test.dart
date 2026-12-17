@@ -32,6 +32,7 @@ void main() {
       // TODO
     });
 
+    // Stable machine-readable error code. Open set: clients must tolerate codes they do not know. Known codes include UNAUTHENTICATED, SCHOOL_CONTEXT_REQUIRED, SCHOOL_ACCESS_DENIED, PERMISSION_DENIED, ACCOUNT_INACTIVE and METHOD_NOT_ALLOWED.
     // String code
     test('to test the property `code`', () async {
       // TODO

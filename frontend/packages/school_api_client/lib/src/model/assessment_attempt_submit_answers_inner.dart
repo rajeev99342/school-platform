@@ -11,16 +11,18 @@ part 'assessment_attempt_submit_answers_inner.g.dart';
 /// AssessmentAttemptSubmitAnswersInner
 ///
 /// Properties:
-/// * [questionId] 
-/// * [selectedOptionId] 
+/// * [questionId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
+/// * [selectedOptionId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [answerText] 
 @BuiltValue()
 abstract class AssessmentAttemptSubmitAnswersInner implements Built<AssessmentAttemptSubmitAnswersInner, AssessmentAttemptSubmitAnswersInnerBuilder> {
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'questionId')
-  String get questionId;
+  int get questionId;
 
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'selectedOptionId')
-  String? get selectedOptionId;
+  int? get selectedOptionId;
 
   @BuiltValueField(wireName: r'answerText')
   String? get answerText;
@@ -51,13 +53,13 @@ class _$AssessmentAttemptSubmitAnswersInnerSerializer implements PrimitiveSerial
     yield r'questionId';
     yield serializers.serialize(
       object.questionId,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(int),
     );
     if (object.selectedOptionId != null) {
       yield r'selectedOptionId';
       yield serializers.serialize(
         object.selectedOptionId,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(int),
       );
     }
     if (object.answerText != null) {
@@ -93,15 +95,15 @@ class _$AssessmentAttemptSubmitAnswersInnerSerializer implements PrimitiveSerial
         case r'questionId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(int),
+          ) as int;
           result.questionId = valueDes;
           break;
         case r'selectedOptionId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.selectedOptionId = valueDes;
           break;

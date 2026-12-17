@@ -13,17 +13,17 @@ part 'learning_resource.g.dart';
 /// LearningResource
 ///
 /// Properties:
-/// * [academicYearId] 
-/// * [subjectId] 
+/// * [academicYearId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
+/// * [subjectId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [title] 
 /// * [description] 
 /// * [resourceType] 
-/// * [fileId] 
+/// * [fileId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [externalUrl] 
 /// * [chapterLabel] 
 /// * [targetSectionIds] 
 /// * [publishNow] 
-/// * [id] 
+/// * [id] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [status] 
 /// * [uploadedBy] 
 /// * [createdAt] 
@@ -32,8 +32,9 @@ abstract class LearningResource implements LearningResourceCreate, Built<Learnin
   @BuiltValueField(wireName: r'createdAt')
   DateTime? get createdAt;
 
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'id')
-  String? get id;
+  int? get id;
 
   @BuiltValueField(wireName: r'uploadedBy')
   String? get uploadedBy;
@@ -82,12 +83,12 @@ class _$LearningResourceSerializer implements PrimitiveSerializer<LearningResour
     yield r'targetSectionIds';
     yield serializers.serialize(
       object.targetSectionIds,
-      specifiedType: const FullType(BuiltList, [FullType(String)]),
+      specifiedType: const FullType(BuiltList, [FullType(int)]),
     );
     yield r'academicYearId';
     yield serializers.serialize(
       object.academicYearId,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(int),
     );
     if (object.description != null) {
       yield r'description';
@@ -111,7 +112,7 @@ class _$LearningResourceSerializer implements PrimitiveSerializer<LearningResour
     yield r'subjectId';
     yield serializers.serialize(
       object.subjectId,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(int),
     );
     if (object.createdAt != null) {
       yield r'createdAt';
@@ -124,7 +125,7 @@ class _$LearningResourceSerializer implements PrimitiveSerializer<LearningResour
       yield r'id';
       yield serializers.serialize(
         object.id,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(int),
       );
     }
     if (object.uploadedBy != null) {
@@ -150,7 +151,7 @@ class _$LearningResourceSerializer implements PrimitiveSerializer<LearningResour
       yield r'fileId';
       yield serializers.serialize(
         object.fileId,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(int),
       );
     }
   }
@@ -195,15 +196,15 @@ class _$LearningResourceSerializer implements PrimitiveSerializer<LearningResour
         case r'targetSectionIds':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+            specifiedType: const FullType(BuiltList, [FullType(int)]),
+          ) as BuiltList<int>;
           result.targetSectionIds.replace(valueDes);
           break;
         case r'academicYearId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(int),
+          ) as int;
           result.academicYearId = valueDes;
           break;
         case r'description':
@@ -232,8 +233,8 @@ class _$LearningResourceSerializer implements PrimitiveSerializer<LearningResour
         case r'subjectId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(int),
+          ) as int;
           result.subjectId = valueDes;
           break;
         case r'createdAt':
@@ -247,8 +248,8 @@ class _$LearningResourceSerializer implements PrimitiveSerializer<LearningResour
         case r'id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.id = valueDes;
           break;
@@ -278,8 +279,8 @@ class _$LearningResourceSerializer implements PrimitiveSerializer<LearningResour
         case r'fileId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.fileId = valueDes;
           break;

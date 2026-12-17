@@ -94,7 +94,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [fileId] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -106,8 +106,8 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [FileAsset] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<FileAsset>> completeFileUpload({ 
-    required String xSchoolId,
-    required String fileId,
+    required int xSchoolId,
+    required int fileId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -115,7 +115,7 @@ class DefaultApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/files/{fileId}/complete'.replaceAll('{' r'fileId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, fileId, const FullType(String)).toString()),);
+    final _path = r'/files/{fileId}/complete'.replaceAll('{' r'fileId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, fileId, const FullType(int)).toString()),);
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -178,7 +178,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [academicYearCreate] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -190,7 +190,7 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [AcademicYear] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AcademicYear>> createAcademicYear({ 
-    required String xSchoolId,
+    required int xSchoolId,
     required AcademicYearCreate academicYearCreate,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -282,7 +282,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [announcementCreate] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -294,7 +294,7 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [Announcement] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<Announcement>> createAnnouncement({ 
-    required String xSchoolId,
+    required int xSchoolId,
     required AnnouncementCreate announcementCreate,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -386,7 +386,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [assessmentCreate] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -398,7 +398,7 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [Assessment] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<Assessment>> createAssessment({ 
-    required String xSchoolId,
+    required int xSchoolId,
     required AssessmentCreate assessmentCreate,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -490,7 +490,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [assignmentCreate] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -502,7 +502,7 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [Assignment] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<Assignment>> createAssignment({ 
-    required String xSchoolId,
+    required int xSchoolId,
     required AssignmentCreate assignmentCreate,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -594,7 +594,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [attendanceSessionCreate] 
   /// * [idempotencyKey] - Recommended for retries of bulk or create operations.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -607,7 +607,7 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [AttendanceSession] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AttendanceSession>> createAttendanceSession({ 
-    required String xSchoolId,
+    required int xSchoolId,
     required AttendanceSessionCreate attendanceSessionCreate,
     String? idempotencyKey,
     CancelToken? cancelToken,
@@ -701,7 +701,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [campusCreate] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -713,7 +713,7 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [Campus] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<Campus>> createCampus({ 
-    required String xSchoolId,
+    required int xSchoolId,
     required CampusCreate campusCreate,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -805,7 +805,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [fileUploadIntentRequest] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -817,7 +817,7 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [FileUploadIntent] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<FileUploadIntent>> createFileUploadIntent({ 
-    required String xSchoolId,
+    required int xSchoolId,
     required FileUploadIntentRequest fileUploadIntentRequest,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -909,7 +909,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [gradeLevelCreate] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -921,7 +921,7 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [GradeLevel] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<GradeLevel>> createGradeLevel({ 
-    required String xSchoolId,
+    required int xSchoolId,
     required GradeLevelCreate gradeLevelCreate,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1013,7 +1013,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [guardianCreate] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -1025,7 +1025,7 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [Guardian] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<Guardian>> createGuardian({ 
-    required String xSchoolId,
+    required int xSchoolId,
     required GuardianCreate guardianCreate,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1117,7 +1117,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [learningResourceCreate] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -1129,7 +1129,7 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [LearningResource] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LearningResource>> createLearningResource({ 
-    required String xSchoolId,
+    required int xSchoolId,
     required LearningResourceCreate learningResourceCreate,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1221,7 +1221,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [leaveRequestCreate] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -1233,7 +1233,7 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [LeaveRequest] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LeaveRequest>> createLeaveRequest({ 
-    required String xSchoolId,
+    required int xSchoolId,
     required LeaveRequestCreate leaveRequestCreate,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1325,7 +1325,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [questionCreate] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -1337,7 +1337,7 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [Question] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<Question>> createQuestionBankItem({ 
-    required String xSchoolId,
+    required int xSchoolId,
     required QuestionCreate questionCreate,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1429,7 +1429,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [questionGenerationRequest] 
   /// * [idempotencyKey] - Recommended for retries of bulk or create operations.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -1442,7 +1442,7 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [AiJob] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AiJob>> createQuestionGenerationJob({ 
-    required String xSchoolId,
+    required int xSchoolId,
     required QuestionGenerationRequest questionGenerationRequest,
     String? idempotencyKey,
     CancelToken? cancelToken,
@@ -1536,7 +1536,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [sectionCreate] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -1548,7 +1548,7 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [Section] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<Section>> createSection({ 
-    required String xSchoolId,
+    required int xSchoolId,
     required SectionCreate sectionCreate,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1640,7 +1640,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [staffCreate] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -1652,7 +1652,7 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [Staff] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<Staff>> createStaff({ 
-    required String xSchoolId,
+    required int xSchoolId,
     required StaffCreate staffCreate,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1744,7 +1744,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [studentCreate] 
   /// * [idempotencyKey] - Recommended for retries of bulk or create operations.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -1757,7 +1757,7 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [Student] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<Student>> createStudent({ 
-    required String xSchoolId,
+    required int xSchoolId,
     required StudentCreate studentCreate,
     String? idempotencyKey,
     CancelToken? cancelToken,
@@ -1851,7 +1851,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [subjectCreate] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -1863,7 +1863,7 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [Subject] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<Subject>> createSubject({ 
-    required String xSchoolId,
+    required int xSchoolId,
     required SubjectCreate subjectCreate,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -1955,7 +1955,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [teachingAssignmentCreate] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -1967,7 +1967,7 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [TeachingAssignment] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<TeachingAssignment>> createTeachingAssignment({ 
-    required String xSchoolId,
+    required int xSchoolId,
     required TeachingAssignmentCreate teachingAssignmentCreate,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2059,7 +2059,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [leaveRequestId] 
   /// * [leaveDecision] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -2072,8 +2072,8 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [LeaveRequest] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LeaveRequest>> decideLeaveRequest({ 
-    required String xSchoolId,
-    required String leaveRequestId,
+    required int xSchoolId,
+    required int leaveRequestId,
     required LeaveDecision leaveDecision,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2082,7 +2082,7 @@ class DefaultApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/leave-requests/{leaveRequestId}/decision'.replaceAll('{' r'leaveRequestId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, leaveRequestId, const FullType(String)).toString()),);
+    final _path = r'/leave-requests/{leaveRequestId}/decision'.replaceAll('{' r'leaveRequestId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, leaveRequestId, const FullType(int)).toString()),);
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -2165,7 +2165,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [enrollmentCreate] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -2177,7 +2177,7 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [Enrollment] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<Enrollment>> enrollStudent({ 
-    required String xSchoolId,
+    required int xSchoolId,
     required EnrollmentCreate enrollmentCreate,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2269,7 +2269,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [sessionId] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -2281,8 +2281,8 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [AttendanceSession] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AttendanceSession>> finalizeAttendance({ 
-    required String xSchoolId,
-    required String sessionId,
+    required int xSchoolId,
+    required int sessionId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2290,7 +2290,7 @@ class DefaultApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/attendance/sessions/{sessionId}/finalize'.replaceAll('{' r'sessionId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, sessionId, const FullType(String)).toString()),);
+    final _path = r'/attendance/sessions/{sessionId}/finalize'.replaceAll('{' r'sessionId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, sessionId, const FullType(int)).toString()),);
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -2353,7 +2353,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [jobId] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -2365,8 +2365,8 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [AiJob] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AiJob>> getAiJob({ 
-    required String xSchoolId,
-    required String jobId,
+    required int xSchoolId,
+    required int jobId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2374,7 +2374,7 @@ class DefaultApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/ai/jobs/{jobId}'.replaceAll('{' r'jobId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, jobId, const FullType(String)).toString()),);
+    final _path = r'/ai/jobs/{jobId}'.replaceAll('{' r'jobId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, jobId, const FullType(int)).toString()),);
     final _options = Options(
       method: r'GET',
       headers: <String, dynamic>{
@@ -2434,7 +2434,7 @@ class DefaultApi {
   }
 
   /// Get authenticated user and active school memberships
-  /// Callable before a school is chosen: this endpoint does not accept X-School-Id. Returns only the caller&#39;s ACTIVE memberships of ACTIVE schools. Clients use the list to pick a school context for subsequent requests. Role codes in the response are informational for UX only; the backend remains authoritative for authorization.
+  /// Callable before a school is chosen: this endpoint does not use school context and ignores X-School-Id if sent. Returns only the caller&#39;s ACTIVE memberships of ACTIVE schools. Clients use the list to pick a school context for subsequent requests. Role codes in the response are informational for UX only; the backend remains authoritative for authorization.
   ///
   /// Parameters:
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -2516,7 +2516,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -2527,7 +2527,7 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [DashboardSummary] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<DashboardSummary>> getDashboard({ 
-    required String xSchoolId,
+    required int xSchoolId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2598,7 +2598,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -2609,7 +2609,7 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [SchoolProfile] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SchoolProfile>> getSchoolProfile({ 
-    required String xSchoolId,
+    required int xSchoolId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2680,7 +2680,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [sectionId] 
   /// * [from] 
   /// * [to] 
@@ -2694,8 +2694,8 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [SectionPerformance] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SectionPerformance>> getSectionPerformance({ 
-    required String xSchoolId,
-    required String sectionId,
+    required int xSchoolId,
+    required int sectionId,
     Date? from,
     Date? to,
     CancelToken? cancelToken,
@@ -2705,7 +2705,7 @@ class DefaultApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/analytics/sections/{sectionId}/performance'.replaceAll('{' r'sectionId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, sectionId, const FullType(String)).toString()),);
+    final _path = r'/analytics/sections/{sectionId}/performance'.replaceAll('{' r'sectionId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, sectionId, const FullType(int)).toString()),);
     final _options = Options(
       method: r'GET',
       headers: <String, dynamic>{
@@ -2774,7 +2774,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [studentId] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -2786,8 +2786,8 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [Student] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<Student>> getStudent({ 
-    required String xSchoolId,
-    required String studentId,
+    required int xSchoolId,
+    required int studentId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2795,7 +2795,7 @@ class DefaultApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/students/{studentId}'.replaceAll('{' r'studentId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, studentId, const FullType(String)).toString()),);
+    final _path = r'/students/{studentId}'.replaceAll('{' r'studentId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, studentId, const FullType(int)).toString()),);
     final _options = Options(
       method: r'GET',
       headers: <String, dynamic>{
@@ -2858,7 +2858,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [studentId] 
   /// * [academicYearId] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -2871,9 +2871,9 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [AttendanceSummary] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AttendanceSummary>> getStudentAttendanceSummary({ 
-    required String xSchoolId,
-    required String studentId,
-    String? academicYearId,
+    required int xSchoolId,
+    required int studentId,
+    int? academicYearId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2881,7 +2881,7 @@ class DefaultApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/students/{studentId}/attendance-summary'.replaceAll('{' r'studentId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, studentId, const FullType(String)).toString()),);
+    final _path = r'/students/{studentId}/attendance-summary'.replaceAll('{' r'studentId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, studentId, const FullType(int)).toString()),);
     final _options = Options(
       method: r'GET',
       headers: <String, dynamic>{
@@ -2902,7 +2902,7 @@ class DefaultApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      if (academicYearId != null) r'academicYearId': encodeQueryParameter(_serializers, academicYearId, const FullType(String)),
+      if (academicYearId != null) r'academicYearId': encodeQueryParameter(_serializers, academicYearId, const FullType(int)),
     };
 
     final _response = await _dio.request<Object>(
@@ -2949,7 +2949,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [studentId] 
   /// * [academicYearId] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -2962,9 +2962,9 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [StudentProgress] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<StudentProgress>> getStudentProgress({ 
-    required String xSchoolId,
-    required String studentId,
-    String? academicYearId,
+    required int xSchoolId,
+    required int studentId,
+    int? academicYearId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2972,7 +2972,7 @@ class DefaultApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/analytics/students/{studentId}/progress'.replaceAll('{' r'studentId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, studentId, const FullType(String)).toString()),);
+    final _path = r'/analytics/students/{studentId}/progress'.replaceAll('{' r'studentId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, studentId, const FullType(int)).toString()),);
     final _options = Options(
       method: r'GET',
       headers: <String, dynamic>{
@@ -2993,7 +2993,7 @@ class DefaultApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      if (academicYearId != null) r'academicYearId': encodeQueryParameter(_serializers, academicYearId, const FullType(String)),
+      if (academicYearId != null) r'academicYearId': encodeQueryParameter(_serializers, academicYearId, const FullType(int)),
     };
 
     final _response = await _dio.request<Object>(
@@ -3040,7 +3040,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [page] 
   /// * [size] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -3053,7 +3053,7 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [AcademicYearPage] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AcademicYearPage>> listAcademicYears({ 
-    required String xSchoolId,
+    required int xSchoolId,
     int? page = 0,
     int? size = 20,
     CancelToken? cancelToken,
@@ -3132,7 +3132,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [page] 
   /// * [size] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -3145,7 +3145,7 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [AnnouncementPage] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AnnouncementPage>> listAnnouncements({ 
-    required String xSchoolId,
+    required int xSchoolId,
     int? page = 0,
     int? size = 20,
     CancelToken? cancelToken,
@@ -3224,7 +3224,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [sectionId] 
   /// * [status] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -3237,8 +3237,8 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [BuiltList<Assessment>] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BuiltList<Assessment>>> listAssessments({ 
-    required String xSchoolId,
-    String? sectionId,
+    required int xSchoolId,
+    int? sectionId,
     String? status,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -3268,7 +3268,7 @@ class DefaultApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      if (sectionId != null) r'sectionId': encodeQueryParameter(_serializers, sectionId, const FullType(String)),
+      if (sectionId != null) r'sectionId': encodeQueryParameter(_serializers, sectionId, const FullType(int)),
       if (status != null) r'status': encodeQueryParameter(_serializers, status, const FullType(String)),
     };
 
@@ -3316,7 +3316,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [assignmentId] 
   /// * [status] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -3329,8 +3329,8 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [BuiltList<AssignmentSubmission>] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BuiltList<AssignmentSubmission>>> listAssignmentSubmissions({ 
-    required String xSchoolId,
-    required String assignmentId,
+    required int xSchoolId,
+    required int assignmentId,
     String? status,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -3339,7 +3339,7 @@ class DefaultApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/assignments/{assignmentId}/submissions'.replaceAll('{' r'assignmentId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, assignmentId, const FullType(String)).toString()),);
+    final _path = r'/assignments/{assignmentId}/submissions'.replaceAll('{' r'assignmentId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, assignmentId, const FullType(int)).toString()),);
     final _options = Options(
       method: r'GET',
       headers: <String, dynamic>{
@@ -3407,7 +3407,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [sectionId] 
   /// * [status] 
   /// * [page] 
@@ -3422,8 +3422,8 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [AssignmentPage] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AssignmentPage>> listAssignments({ 
-    required String xSchoolId,
-    String? sectionId,
+    required int xSchoolId,
+    int? sectionId,
     String? status,
     int? page = 0,
     int? size = 20,
@@ -3455,7 +3455,7 @@ class DefaultApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      if (sectionId != null) r'sectionId': encodeQueryParameter(_serializers, sectionId, const FullType(String)),
+      if (sectionId != null) r'sectionId': encodeQueryParameter(_serializers, sectionId, const FullType(int)),
       if (status != null) r'status': encodeQueryParameter(_serializers, status, const FullType(String)),
       if (page != null) r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (size != null) r'size': encodeQueryParameter(_serializers, size, const FullType(int)),
@@ -3505,7 +3505,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [sectionId] 
   /// * [date] 
   /// * [from] 
@@ -3520,8 +3520,8 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [BuiltList<AttendanceSession>] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BuiltList<AttendanceSession>>> listAttendanceSessions({ 
-    required String xSchoolId,
-    String? sectionId,
+    required int xSchoolId,
+    int? sectionId,
     Date? date,
     Date? from,
     Date? to,
@@ -3553,7 +3553,7 @@ class DefaultApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      if (sectionId != null) r'sectionId': encodeQueryParameter(_serializers, sectionId, const FullType(String)),
+      if (sectionId != null) r'sectionId': encodeQueryParameter(_serializers, sectionId, const FullType(int)),
       if (date != null) r'date': encodeQueryParameter(_serializers, date, const FullType(Date)),
       if (from != null) r'from': encodeQueryParameter(_serializers, from, const FullType(Date)),
       if (to != null) r'to': encodeQueryParameter(_serializers, to, const FullType(Date)),
@@ -3603,7 +3603,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -3614,7 +3614,7 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [BuiltList<Campus>] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BuiltList<Campus>>> listCampuses({ 
-    required String xSchoolId,
+    required int xSchoolId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -3685,7 +3685,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -3696,7 +3696,7 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [BuiltList<GradeLevel>] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BuiltList<GradeLevel>>> listGradeLevels({ 
-    required String xSchoolId,
+    required int xSchoolId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -3767,7 +3767,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [subjectId] 
   /// * [sectionId] 
   /// * [page] 
@@ -3782,9 +3782,9 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [LearningResourcePage] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<LearningResourcePage>> listLearningResources({ 
-    required String xSchoolId,
-    String? subjectId,
-    String? sectionId,
+    required int xSchoolId,
+    int? subjectId,
+    int? sectionId,
     int? page = 0,
     int? size = 20,
     CancelToken? cancelToken,
@@ -3815,8 +3815,8 @@ class DefaultApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      if (subjectId != null) r'subjectId': encodeQueryParameter(_serializers, subjectId, const FullType(String)),
-      if (sectionId != null) r'sectionId': encodeQueryParameter(_serializers, sectionId, const FullType(String)),
+      if (subjectId != null) r'subjectId': encodeQueryParameter(_serializers, subjectId, const FullType(int)),
+      if (sectionId != null) r'sectionId': encodeQueryParameter(_serializers, sectionId, const FullType(int)),
       if (page != null) r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (size != null) r'size': encodeQueryParameter(_serializers, size, const FullType(int)),
     };
@@ -3865,7 +3865,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [status] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -3877,7 +3877,7 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [BuiltList<LeaveRequest>] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BuiltList<LeaveRequest>>> listLeaveRequests({ 
-    required String xSchoolId,
+    required int xSchoolId,
     String? status,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -3954,7 +3954,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [academicYearId] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -3966,8 +3966,8 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [BuiltList<TeachingAssignment>] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BuiltList<TeachingAssignment>>> listMyTeachingAssignments({ 
-    required String xSchoolId,
-    String? academicYearId,
+    required int xSchoolId,
+    int? academicYearId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -3996,7 +3996,7 @@ class DefaultApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      if (academicYearId != null) r'academicYearId': encodeQueryParameter(_serializers, academicYearId, const FullType(String)),
+      if (academicYearId != null) r'academicYearId': encodeQueryParameter(_serializers, academicYearId, const FullType(int)),
     };
 
     final _response = await _dio.request<Object>(
@@ -4043,7 +4043,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [unreadOnly] 
   /// * [page] 
   /// * [size] 
@@ -4057,7 +4057,7 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [NotificationPage] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<NotificationPage>> listNotifications({ 
-    required String xSchoolId,
+    required int xSchoolId,
     bool? unreadOnly = false,
     int? page = 0,
     int? size = 20,
@@ -4138,7 +4138,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [subjectId] 
   /// * [questionType] 
   /// * [difficulty] 
@@ -4154,8 +4154,8 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [QuestionPage] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<QuestionPage>> listQuestionBankItems({ 
-    required String xSchoolId,
-    String? subjectId,
+    required int xSchoolId,
+    int? subjectId,
     String? questionType,
     String? difficulty,
     int? page = 0,
@@ -4188,7 +4188,7 @@ class DefaultApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      if (subjectId != null) r'subjectId': encodeQueryParameter(_serializers, subjectId, const FullType(String)),
+      if (subjectId != null) r'subjectId': encodeQueryParameter(_serializers, subjectId, const FullType(int)),
       if (questionType != null) r'questionType': encodeQueryParameter(_serializers, questionType, const FullType(String)),
       if (difficulty != null) r'difficulty': encodeQueryParameter(_serializers, difficulty, const FullType(String)),
       if (page != null) r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
@@ -4239,7 +4239,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [status] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -4251,7 +4251,7 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [BuiltList<AiJob>] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BuiltList<AiJob>>> listQuestionGenerationJobs({ 
-    required String xSchoolId,
+    required int xSchoolId,
     String? status,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -4328,7 +4328,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [sectionId] 
   /// * [page] 
   /// * [size] 
@@ -4342,8 +4342,8 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [StudentPage] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<StudentPage>> listSectionStudents({ 
-    required String xSchoolId,
-    required String sectionId,
+    required int xSchoolId,
+    required int sectionId,
     int? page = 0,
     int? size = 20,
     CancelToken? cancelToken,
@@ -4353,7 +4353,7 @@ class DefaultApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/sections/{sectionId}/students'.replaceAll('{' r'sectionId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, sectionId, const FullType(String)).toString()),);
+    final _path = r'/sections/{sectionId}/students'.replaceAll('{' r'sectionId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, sectionId, const FullType(int)).toString()),);
     final _options = Options(
       method: r'GET',
       headers: <String, dynamic>{
@@ -4422,7 +4422,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [gradeLevelId] 
   /// * [campusId] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -4435,9 +4435,9 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [BuiltList<Section>] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BuiltList<Section>>> listSections({ 
-    required String xSchoolId,
-    String? gradeLevelId,
-    String? campusId,
+    required int xSchoolId,
+    int? gradeLevelId,
+    int? campusId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -4466,8 +4466,8 @@ class DefaultApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      if (gradeLevelId != null) r'gradeLevelId': encodeQueryParameter(_serializers, gradeLevelId, const FullType(String)),
-      if (campusId != null) r'campusId': encodeQueryParameter(_serializers, campusId, const FullType(String)),
+      if (gradeLevelId != null) r'gradeLevelId': encodeQueryParameter(_serializers, gradeLevelId, const FullType(int)),
+      if (campusId != null) r'campusId': encodeQueryParameter(_serializers, campusId, const FullType(int)),
     };
 
     final _response = await _dio.request<Object>(
@@ -4514,7 +4514,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [q] 
   /// * [page] 
   /// * [size] 
@@ -4528,7 +4528,7 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [StaffPage] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<StaffPage>> listStaff({ 
-    required String xSchoolId,
+    required int xSchoolId,
     String? q,
     int? page = 0,
     int? size = 20,
@@ -4609,7 +4609,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [studentId] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -4621,8 +4621,8 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [BuiltList<Guardian>] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BuiltList<Guardian>>> listStudentGuardians({ 
-    required String xSchoolId,
-    required String studentId,
+    required int xSchoolId,
+    required int studentId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -4630,7 +4630,7 @@ class DefaultApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/students/{studentId}/guardians'.replaceAll('{' r'studentId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, studentId, const FullType(String)).toString()),);
+    final _path = r'/students/{studentId}/guardians'.replaceAll('{' r'studentId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, studentId, const FullType(int)).toString()),);
     final _options = Options(
       method: r'GET',
       headers: <String, dynamic>{
@@ -4693,7 +4693,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [q] 
   /// * [sectionId] 
   /// * [status] 
@@ -4709,9 +4709,9 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [StudentPage] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<StudentPage>> listStudents({ 
-    required String xSchoolId,
+    required int xSchoolId,
     String? q,
-    String? sectionId,
+    int? sectionId,
     String? status,
     int? page = 0,
     int? size = 20,
@@ -4744,7 +4744,7 @@ class DefaultApi {
 
     final _queryParameters = <String, dynamic>{
       if (q != null) r'q': encodeQueryParameter(_serializers, q, const FullType(String)),
-      if (sectionId != null) r'sectionId': encodeQueryParameter(_serializers, sectionId, const FullType(String)),
+      if (sectionId != null) r'sectionId': encodeQueryParameter(_serializers, sectionId, const FullType(int)),
       if (status != null) r'status': encodeQueryParameter(_serializers, status, const FullType(String)),
       if (page != null) r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (size != null) r'size': encodeQueryParameter(_serializers, size, const FullType(int)),
@@ -4794,7 +4794,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -4805,7 +4805,7 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [BuiltList<Subject>] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BuiltList<Subject>>> listSubjects({ 
-    required String xSchoolId,
+    required int xSchoolId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -4876,7 +4876,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [academicYearId] 
   /// * [sectionId] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -4889,9 +4889,9 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [BuiltList<TeachingAssignment>] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BuiltList<TeachingAssignment>>> listTeachingAssignments({ 
-    required String xSchoolId,
-    String? academicYearId,
-    String? sectionId,
+    required int xSchoolId,
+    int? academicYearId,
+    int? sectionId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -4920,8 +4920,8 @@ class DefaultApi {
     );
 
     final _queryParameters = <String, dynamic>{
-      if (academicYearId != null) r'academicYearId': encodeQueryParameter(_serializers, academicYearId, const FullType(String)),
-      if (sectionId != null) r'sectionId': encodeQueryParameter(_serializers, sectionId, const FullType(String)),
+      if (academicYearId != null) r'academicYearId': encodeQueryParameter(_serializers, academicYearId, const FullType(int)),
+      if (sectionId != null) r'sectionId': encodeQueryParameter(_serializers, sectionId, const FullType(int)),
     };
 
     final _response = await _dio.request<Object>(
@@ -4968,7 +4968,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [notificationId] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -4980,8 +4980,8 @@ class DefaultApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> markNotificationRead({ 
-    required String xSchoolId,
-    required String notificationId,
+    required int xSchoolId,
+    required int notificationId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -4989,7 +4989,7 @@ class DefaultApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/notifications/{notificationId}/read'.replaceAll('{' r'notificationId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, notificationId, const FullType(String)).toString()),);
+    final _path = r'/notifications/{notificationId}/read'.replaceAll('{' r'notificationId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, notificationId, const FullType(int)).toString()),);
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -5024,7 +5024,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [assessmentId] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -5036,8 +5036,8 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [Assessment] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<Assessment>> publishAssessment({ 
-    required String xSchoolId,
-    required String assessmentId,
+    required int xSchoolId,
+    required int assessmentId,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -5045,7 +5045,7 @@ class DefaultApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/assessments/{assessmentId}/publish'.replaceAll('{' r'assessmentId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, assessmentId, const FullType(String)).toString()),);
+    final _path = r'/assessments/{assessmentId}/publish'.replaceAll('{' r'assessmentId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, assessmentId, const FullType(int)).toString()),);
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -5181,7 +5181,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [studentId] 
   /// * [studentGuardianLinks] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -5194,8 +5194,8 @@ class DefaultApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> replaceStudentGuardians({ 
-    required String xSchoolId,
-    required String studentId,
+    required int xSchoolId,
+    required int studentId,
     required StudentGuardianLinks studentGuardianLinks,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -5204,7 +5204,7 @@ class DefaultApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/students/{studentId}/guardians'.replaceAll('{' r'studentId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, studentId, const FullType(String)).toString()),);
+    final _path = r'/students/{studentId}/guardians'.replaceAll('{' r'studentId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, studentId, const FullType(int)).toString()),);
     final _options = Options(
       method: r'PUT',
       headers: <String, dynamic>{
@@ -5259,7 +5259,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [jobId] 
   /// * [aiQuestionReview] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -5272,8 +5272,8 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [AiQuestionReviewResult] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AiQuestionReviewResult>> reviewAiGeneratedQuestions({ 
-    required String xSchoolId,
-    required String jobId,
+    required int xSchoolId,
+    required int jobId,
     required AiQuestionReview aiQuestionReview,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -5282,7 +5282,7 @@ class DefaultApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/ai/jobs/{jobId}/review'.replaceAll('{' r'jobId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, jobId, const FullType(String)).toString()),);
+    final _path = r'/ai/jobs/{jobId}/review'.replaceAll('{' r'jobId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, jobId, const FullType(int)).toString()),);
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -5365,7 +5365,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [assignmentId] 
   /// * [submissionId] 
   /// * [submissionReview] 
@@ -5379,9 +5379,9 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [AssignmentSubmission] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AssignmentSubmission>> reviewAssignmentSubmission({ 
-    required String xSchoolId,
-    required String assignmentId,
-    required String submissionId,
+    required int xSchoolId,
+    required int assignmentId,
+    required int submissionId,
     required SubmissionReview submissionReview,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -5390,7 +5390,7 @@ class DefaultApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/assignments/{assignmentId}/submissions/{submissionId}/review'.replaceAll('{' r'assignmentId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, assignmentId, const FullType(String)).toString()),).replaceAll('{' r'submissionId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, submissionId, const FullType(String)).toString()),);
+    final _path = r'/assignments/{assignmentId}/submissions/{submissionId}/review'.replaceAll('{' r'assignmentId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, assignmentId, const FullType(int)).toString()),).replaceAll('{' r'submissionId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, submissionId, const FullType(int)).toString()),);
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -5546,7 +5546,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [assessmentId] 
   /// * [idempotencyKey] - Recommended for retries of bulk or create operations.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -5559,8 +5559,8 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [AssessmentAttempt] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AssessmentAttempt>> startAssessmentAttempt({ 
-    required String xSchoolId,
-    required String assessmentId,
+    required int xSchoolId,
+    required int assessmentId,
     String? idempotencyKey,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -5569,7 +5569,7 @@ class DefaultApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/assessments/{assessmentId}/attempts'.replaceAll('{' r'assessmentId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, assessmentId, const FullType(String)).toString()),);
+    final _path = r'/assessments/{assessmentId}/attempts'.replaceAll('{' r'assessmentId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, assessmentId, const FullType(int)).toString()),);
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -5633,7 +5633,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [attemptId] 
   /// * [assessmentAttemptSubmit] 
   /// * [idempotencyKey] - Recommended for retries of bulk or create operations.
@@ -5647,8 +5647,8 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [AssessmentAttempt] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AssessmentAttempt>> submitAssessmentAttempt({ 
-    required String xSchoolId,
-    required String attemptId,
+    required int xSchoolId,
+    required int attemptId,
     required AssessmentAttemptSubmit assessmentAttemptSubmit,
     String? idempotencyKey,
     CancelToken? cancelToken,
@@ -5658,7 +5658,7 @@ class DefaultApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/assessment-attempts/{attemptId}/submit'.replaceAll('{' r'attemptId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, attemptId, const FullType(String)).toString()),);
+    final _path = r'/assessment-attempts/{attemptId}/submit'.replaceAll('{' r'attemptId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, attemptId, const FullType(int)).toString()),);
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -5742,7 +5742,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [assignmentId] 
   /// * [assignmentSubmissionCreate] 
   /// * [idempotencyKey] - Recommended for retries of bulk or create operations.
@@ -5756,8 +5756,8 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [AssignmentSubmission] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AssignmentSubmission>> submitAssignment({ 
-    required String xSchoolId,
-    required String assignmentId,
+    required int xSchoolId,
+    required int assignmentId,
     required AssignmentSubmissionCreate assignmentSubmissionCreate,
     String? idempotencyKey,
     CancelToken? cancelToken,
@@ -5767,7 +5767,7 @@ class DefaultApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/assignments/{assignmentId}/submissions'.replaceAll('{' r'assignmentId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, assignmentId, const FullType(String)).toString()),);
+    final _path = r'/assignments/{assignmentId}/submissions'.replaceAll('{' r'assignmentId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, assignmentId, const FullType(int)).toString()),);
     final _options = Options(
       method: r'POST',
       headers: <String, dynamic>{
@@ -5851,7 +5851,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [questionId] 
   /// * [questionPatch] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -5864,8 +5864,8 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [Question] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<Question>> updateQuestionBankItem({ 
-    required String xSchoolId,
-    required String questionId,
+    required int xSchoolId,
+    required int questionId,
     required QuestionPatch questionPatch,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -5874,7 +5874,7 @@ class DefaultApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/question-bank/{questionId}'.replaceAll('{' r'questionId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, questionId, const FullType(String)).toString()),);
+    final _path = r'/question-bank/{questionId}'.replaceAll('{' r'questionId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, questionId, const FullType(int)).toString()),);
     final _options = Options(
       method: r'PATCH',
       headers: <String, dynamic>{
@@ -5957,7 +5957,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [schoolProfilePatch] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -5969,7 +5969,7 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [SchoolProfile] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<SchoolProfile>> updateSchoolProfile({ 
-    required String xSchoolId,
+    required int xSchoolId,
     required SchoolProfilePatch schoolProfilePatch,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -6061,7 +6061,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [studentId] 
   /// * [studentPatch] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -6074,8 +6074,8 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [Student] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<Student>> updateStudent({ 
-    required String xSchoolId,
-    required String studentId,
+    required int xSchoolId,
+    required int studentId,
     required StudentPatch studentPatch,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -6084,7 +6084,7 @@ class DefaultApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/students/{studentId}'.replaceAll('{' r'studentId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, studentId, const FullType(String)).toString()),);
+    final _path = r'/students/{studentId}'.replaceAll('{' r'studentId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, studentId, const FullType(int)).toString()),);
     final _options = Options(
       method: r'PATCH',
       headers: <String, dynamic>{
@@ -6167,7 +6167,7 @@ class DefaultApi {
   /// 
   ///
   /// Parameters:
-  /// * [xSchoolId] - School context selector. Server validates active membership and permissions.
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
   /// * [sessionId] 
   /// * [attendanceBulkUpsert] 
   /// * [idempotencyKey] - Recommended for retries of bulk or create operations.
@@ -6181,8 +6181,8 @@ class DefaultApi {
   /// Returns a [Future] containing a [Response] with a [AttendanceBulkResult] as data
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AttendanceBulkResult>> upsertAttendanceRecords({ 
-    required String xSchoolId,
-    required String sessionId,
+    required int xSchoolId,
+    required int sessionId,
     required AttendanceBulkUpsert attendanceBulkUpsert,
     String? idempotencyKey,
     CancelToken? cancelToken,
@@ -6192,7 +6192,7 @@ class DefaultApi {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    final _path = r'/attendance/sessions/{sessionId}/records'.replaceAll('{' r'sessionId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, sessionId, const FullType(String)).toString()),);
+    final _path = r'/attendance/sessions/{sessionId}/records'.replaceAll('{' r'sessionId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, sessionId, const FullType(int)).toString()),);
     final _options = Options(
       method: r'PUT',
       headers: <String, dynamic>{

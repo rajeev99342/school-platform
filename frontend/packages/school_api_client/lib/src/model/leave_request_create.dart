@@ -12,14 +12,15 @@ part 'leave_request_create.g.dart';
 /// LeaveRequestCreate
 ///
 /// Properties:
-/// * [studentId] 
+/// * [studentId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [startsOn] 
 /// * [endsOn] 
 /// * [reason] 
 @BuiltValue(instantiable: false)
 abstract class LeaveRequestCreate  {
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'studentId')
-  String get studentId;
+  int get studentId;
 
   @BuiltValueField(wireName: r'startsOn')
   Date get startsOn;
@@ -49,7 +50,7 @@ class _$LeaveRequestCreateSerializer implements PrimitiveSerializer<LeaveRequest
     yield r'studentId';
     yield serializers.serialize(
       object.studentId,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(int),
     );
     yield r'startsOn';
     yield serializers.serialize(
@@ -133,8 +134,8 @@ class _$$LeaveRequestCreateSerializer implements PrimitiveSerializer<$LeaveReque
         case r'studentId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(int),
+          ) as int;
           result.studentId = valueDes;
           break;
         case r'startsOn':

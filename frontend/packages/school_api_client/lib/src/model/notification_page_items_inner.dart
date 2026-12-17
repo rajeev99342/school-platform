@@ -11,7 +11,7 @@ part 'notification_page_items_inner.g.dart';
 /// NotificationPageItemsInner
 ///
 /// Properties:
-/// * [id] 
+/// * [id] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [title] 
 /// * [body] 
 /// * [deepLink] 
@@ -19,8 +19,9 @@ part 'notification_page_items_inner.g.dart';
 /// * [readAt] 
 @BuiltValue()
 abstract class NotificationPageItemsInner implements Built<NotificationPageItemsInner, NotificationPageItemsInnerBuilder> {
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'id')
-  String? get id;
+  int? get id;
 
   @BuiltValueField(wireName: r'title')
   String? get title;
@@ -64,7 +65,7 @@ class _$NotificationPageItemsInnerSerializer implements PrimitiveSerializer<Noti
       yield r'id';
       yield serializers.serialize(
         object.id,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(int),
       );
     }
     if (object.title != null) {
@@ -128,8 +129,8 @@ class _$NotificationPageItemsInnerSerializer implements PrimitiveSerializer<Noti
         case r'id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.id = valueDes;
           break;

@@ -8,7 +8,7 @@ part of 'membership.dart';
 
 class _$Membership extends Membership {
   @override
-  final String schoolId;
+  final int schoolId;
   @override
   final String schoolName;
   @override
@@ -67,9 +67,9 @@ class _$Membership extends Membership {
 class MembershipBuilder implements Builder<Membership, MembershipBuilder> {
   _$Membership? _$v;
 
-  String? _schoolId;
-  String? get schoolId => _$this._schoolId;
-  set schoolId(String? schoolId) => _$this._schoolId = schoolId;
+  int? _schoolId;
+  int? get schoolId => _$this._schoolId;
+  set schoolId(int? schoolId) => _$this._schoolId = schoolId;
 
   String? _schoolName;
   String? get schoolName => _$this._schoolName;

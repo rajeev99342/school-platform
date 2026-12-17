@@ -8,11 +8,11 @@ part of 'question_generation_request.dart';
 
 class _$QuestionGenerationRequest extends QuestionGenerationRequest {
   @override
-  final String resourceId;
+  final int resourceId;
   @override
-  final String subjectId;
+  final int subjectId;
   @override
-  final String targetSectionId;
+  final int targetSectionId;
   @override
   final String? chapterLabel;
   @override
@@ -102,17 +102,17 @@ class QuestionGenerationRequestBuilder
         Builder<QuestionGenerationRequest, QuestionGenerationRequestBuilder> {
   _$QuestionGenerationRequest? _$v;
 
-  String? _resourceId;
-  String? get resourceId => _$this._resourceId;
-  set resourceId(String? resourceId) => _$this._resourceId = resourceId;
+  int? _resourceId;
+  int? get resourceId => _$this._resourceId;
+  set resourceId(int? resourceId) => _$this._resourceId = resourceId;
 
-  String? _subjectId;
-  String? get subjectId => _$this._subjectId;
-  set subjectId(String? subjectId) => _$this._subjectId = subjectId;
+  int? _subjectId;
+  int? get subjectId => _$this._subjectId;
+  set subjectId(int? subjectId) => _$this._subjectId = subjectId;
 
-  String? _targetSectionId;
-  String? get targetSectionId => _$this._targetSectionId;
-  set targetSectionId(String? targetSectionId) =>
+  int? _targetSectionId;
+  int? get targetSectionId => _$this._targetSectionId;
+  set targetSectionId(int? targetSectionId) =>
       _$this._targetSectionId = targetSectionId;
 
   String? _chapterLabel;

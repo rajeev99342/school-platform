@@ -11,7 +11,7 @@ part 'school_profile.g.dart';
 /// SchoolProfile
 ///
 /// Properties:
-/// * [id] 
+/// * [id] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [code] 
 /// * [name] 
 /// * [board] 
@@ -20,8 +20,9 @@ part 'school_profile.g.dart';
 /// * [status] 
 @BuiltValue()
 abstract class SchoolProfile implements Built<SchoolProfile, SchoolProfileBuilder> {
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'id')
-  String? get id;
+  int? get id;
 
   @BuiltValueField(wireName: r'code')
   String? get code;
@@ -68,7 +69,7 @@ class _$SchoolProfileSerializer implements PrimitiveSerializer<SchoolProfile> {
       yield r'id';
       yield serializers.serialize(
         object.id,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(int),
       );
     }
     if (object.code != null) {
@@ -139,8 +140,8 @@ class _$SchoolProfileSerializer implements PrimitiveSerializer<SchoolProfile> {
         case r'id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.id = valueDes;
           break;

@@ -8,7 +8,7 @@ part of 'section_performance.dart';
 
 class _$SectionPerformance extends SectionPerformance {
   @override
-  final String? sectionId;
+  final int? sectionId;
   @override
   final int? studentCount;
   @override
@@ -77,9 +77,9 @@ class SectionPerformanceBuilder
     implements Builder<SectionPerformance, SectionPerformanceBuilder> {
   _$SectionPerformance? _$v;
 
-  String? _sectionId;
-  String? get sectionId => _$this._sectionId;
-  set sectionId(String? sectionId) => _$this._sectionId = sectionId;
+  int? _sectionId;
+  int? get sectionId => _$this._sectionId;
+  set sectionId(int? sectionId) => _$this._sectionId = sectionId;
 
   int? _studentCount;
   int? get studentCount => _$this._studentCount;

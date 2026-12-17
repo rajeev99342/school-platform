@@ -12,15 +12,16 @@ part 'file_upload_intent.g.dart';
 /// FileUploadIntent
 ///
 /// Properties:
-/// * [fileId] 
+/// * [fileId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [uploadUrl] 
 /// * [httpMethod] 
 /// * [requiredHeaders] 
 /// * [expiresAt] 
 @BuiltValue()
 abstract class FileUploadIntent implements Built<FileUploadIntent, FileUploadIntentBuilder> {
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'fileId')
-  String? get fileId;
+  int? get fileId;
 
   @BuiltValueField(wireName: r'uploadUrl')
   String? get uploadUrl;
@@ -62,7 +63,7 @@ class _$FileUploadIntentSerializer implements PrimitiveSerializer<FileUploadInte
       yield r'fileId';
       yield serializers.serialize(
         object.fileId,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(int),
       );
     }
     if (object.uploadUrl != null) {
@@ -119,8 +120,8 @@ class _$FileUploadIntentSerializer implements PrimitiveSerializer<FileUploadInte
         case r'fileId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.fileId = valueDes;
           break;

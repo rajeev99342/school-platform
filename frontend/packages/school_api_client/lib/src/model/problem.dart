@@ -18,7 +18,7 @@ part 'problem.g.dart';
 /// * [status] 
 /// * [detail] 
 /// * [instance] 
-/// * [code] 
+/// * [code] - Stable machine-readable error code. Open set: clients must tolerate codes they do not know. Known codes include UNAUTHENTICATED, SCHOOL_CONTEXT_REQUIRED, SCHOOL_ACCESS_DENIED, PERMISSION_DENIED, ACCOUNT_INACTIVE and METHOD_NOT_ALLOWED.
 /// * [traceId] 
 /// * [fieldErrors] 
 @BuiltValue()
@@ -38,6 +38,7 @@ abstract class Problem implements Built<Problem, ProblemBuilder> {
   @BuiltValueField(wireName: r'instance')
   String? get instance;
 
+  /// Stable machine-readable error code. Open set: clients must tolerate codes they do not know. Known codes include UNAUTHENTICATED, SCHOOL_CONTEXT_REQUIRED, SCHOOL_ACCESS_DENIED, PERMISSION_DENIED, ACCOUNT_INACTIVE and METHOD_NOT_ALLOWED.
   @BuiltValueField(wireName: r'code')
   String? get code;
 

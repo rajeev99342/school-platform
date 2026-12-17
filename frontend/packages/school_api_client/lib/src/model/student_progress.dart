@@ -13,16 +13,18 @@ part 'student_progress.g.dart';
 /// StudentProgress
 ///
 /// Properties:
-/// * [studentId] 
-/// * [academicYearId] 
+/// * [studentId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
+/// * [academicYearId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [subjects] 
 @BuiltValue()
 abstract class StudentProgress implements Built<StudentProgress, StudentProgressBuilder> {
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'studentId')
-  String? get studentId;
+  int? get studentId;
 
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'academicYearId')
-  String? get academicYearId;
+  int? get academicYearId;
 
   @BuiltValueField(wireName: r'subjects')
   BuiltList<StudentProgressSubjectsInner>? get subjects;
@@ -54,14 +56,14 @@ class _$StudentProgressSerializer implements PrimitiveSerializer<StudentProgress
       yield r'studentId';
       yield serializers.serialize(
         object.studentId,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(int),
       );
     }
     if (object.academicYearId != null) {
       yield r'academicYearId';
       yield serializers.serialize(
         object.academicYearId,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(int),
       );
     }
     if (object.subjects != null) {
@@ -97,16 +99,16 @@ class _$StudentProgressSerializer implements PrimitiveSerializer<StudentProgress
         case r'studentId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.studentId = valueDes;
           break;
         case r'academicYearId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.academicYearId = valueDes;
           break;

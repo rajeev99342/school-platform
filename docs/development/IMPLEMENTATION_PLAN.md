@@ -12,13 +12,14 @@ Work in milestone order. Deliver each item as a tested vertical slice and keep `
 - [x] M0-07 Establish CI for backend, Flutter and contract validation.
 
 ## M1 — Identity, tenant context and app shell
-- [ ] M1-01 Select/configure OIDC provider (Keycloak or managed provider) and define local development auth strategy.
-- [ ] M1-02 Implement global user mapping from `(issuer, subject)`.
-- [ ] M1-03 Implement school membership, role and permission resolution.
-- [ ] M1-04 Enforce `X-School-Id` membership and tenant context for all protected endpoints.
-- [ ] M1-05 Implement `GET /me`, memberships and school switching.
+- [x] M1-01 Select/configure OIDC provider (Keycloak or managed provider) and define local development auth strategy.
+- [x] M1-02 Implement global user mapping from `(issuer, subject)`.
+- [x] M1-03 Implement school membership, role and permission resolution.
+- [x] M1-04 Enforce `X-School-Id` membership and tenant context for all protected endpoints.
+- [x] M1-05 Implement `GET /me`, memberships and school switching.
 - [ ] M1-06 Build Flutter sign-in, school switcher, role-aware route shell and session expiry/logout.
-- [ ] M1-07 Create the first Flyway migration (`V1`, identity and tenancy tables) from the reviewed reference schema. Apply ADR-013 and the decisions on Q-ID-1, Q-ID-2 and Q-ID-6. Enable Flyway, validate Hibernate in tests, and test fresh install and upgrade. _(Moved from M0-05.)_
+- [x] M1-07 Create the first Flyway migration (`V1`, identity and tenancy tables) from the reviewed reference schema. Apply ADR-013 and the decisions on Q-ID-1, Q-ID-2 and Q-ID-6. Enable Flyway, validate Hibernate in tests, and test fresh install and upgrade. _(Moved from M0-05.)_ **Order:** done before M1-02, which needs the `users` table (owner-approved 2026-12-17).
+- [ ] M1-08 Phone number + SMS OTP sign-in for all roles inside Keycloak (custom authenticator behind an SMS-sender interface, fake log-only sender for dev, one phone per IdP account, India DLT-ready provider such as 2Factor or MSG91). The app stays standard-OIDC; no backend identity change. _(Added 2026-12-17 from the owner's sign-in decision.)_
 
 ## M2 — School configuration and people
 - [ ] M2-01 School and campus profile.

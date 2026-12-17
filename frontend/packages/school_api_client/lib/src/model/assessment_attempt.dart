@@ -12,19 +12,21 @@ part 'assessment_attempt.g.dart';
 /// AssessmentAttempt
 ///
 /// Properties:
-/// * [id] 
-/// * [assessmentId] 
+/// * [id] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
+/// * [assessmentId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [status] 
 /// * [startedAt] 
 /// * [submittedAt] 
 /// * [score] 
 @BuiltValue()
 abstract class AssessmentAttempt implements Built<AssessmentAttempt, AssessmentAttemptBuilder> {
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'id')
-  String? get id;
+  int? get id;
 
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'assessmentId')
-  String? get assessmentId;
+  int? get assessmentId;
 
   @BuiltValueField(wireName: r'status')
   AssessmentAttemptStatusEnum? get status;
@@ -66,14 +68,14 @@ class _$AssessmentAttemptSerializer implements PrimitiveSerializer<AssessmentAtt
       yield r'id';
       yield serializers.serialize(
         object.id,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(int),
       );
     }
     if (object.assessmentId != null) {
       yield r'assessmentId';
       yield serializers.serialize(
         object.assessmentId,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(int),
       );
     }
     if (object.status != null) {
@@ -130,16 +132,16 @@ class _$AssessmentAttemptSerializer implements PrimitiveSerializer<AssessmentAtt
         case r'id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.id = valueDes;
           break;
         case r'assessmentId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.assessmentId = valueDes;
           break;

@@ -12,23 +12,25 @@ part 'learning_resource_create.g.dart';
 /// LearningResourceCreate
 ///
 /// Properties:
-/// * [academicYearId] 
-/// * [subjectId] 
+/// * [academicYearId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
+/// * [subjectId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [title] 
 /// * [description] 
 /// * [resourceType] 
-/// * [fileId] 
+/// * [fileId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [externalUrl] 
 /// * [chapterLabel] 
 /// * [targetSectionIds] 
 /// * [publishNow] 
 @BuiltValue(instantiable: false)
 abstract class LearningResourceCreate  {
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'academicYearId')
-  String get academicYearId;
+  int get academicYearId;
 
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'subjectId')
-  String get subjectId;
+  int get subjectId;
 
   @BuiltValueField(wireName: r'title')
   String get title;
@@ -40,8 +42,9 @@ abstract class LearningResourceCreate  {
   LearningResourceCreateResourceTypeEnum get resourceType;
   // enum resourceTypeEnum {  PDF,  IMAGE,  TEXT,  LINK,  VIDEO_LINK,  };
 
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'fileId')
-  String? get fileId;
+  int? get fileId;
 
   @BuiltValueField(wireName: r'externalUrl')
   String? get externalUrl;
@@ -50,7 +53,7 @@ abstract class LearningResourceCreate  {
   String? get chapterLabel;
 
   @BuiltValueField(wireName: r'targetSectionIds')
-  BuiltList<String> get targetSectionIds;
+  BuiltList<int> get targetSectionIds;
 
   @BuiltValueField(wireName: r'publishNow')
   bool? get publishNow;
@@ -74,12 +77,12 @@ class _$LearningResourceCreateSerializer implements PrimitiveSerializer<Learning
     yield r'academicYearId';
     yield serializers.serialize(
       object.academicYearId,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(int),
     );
     yield r'subjectId';
     yield serializers.serialize(
       object.subjectId,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(int),
     );
     yield r'title';
     yield serializers.serialize(
@@ -102,7 +105,7 @@ class _$LearningResourceCreateSerializer implements PrimitiveSerializer<Learning
       yield r'fileId';
       yield serializers.serialize(
         object.fileId,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(int),
       );
     }
     if (object.externalUrl != null) {
@@ -122,7 +125,7 @@ class _$LearningResourceCreateSerializer implements PrimitiveSerializer<Learning
     yield r'targetSectionIds';
     yield serializers.serialize(
       object.targetSectionIds,
-      specifiedType: const FullType(BuiltList, [FullType(String)]),
+      specifiedType: const FullType(BuiltList, [FullType(int)]),
     );
     if (object.publishNow != null) {
       yield r'publishNow';
@@ -198,15 +201,15 @@ class _$$LearningResourceCreateSerializer implements PrimitiveSerializer<$Learni
         case r'academicYearId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(int),
+          ) as int;
           result.academicYearId = valueDes;
           break;
         case r'subjectId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(int),
+          ) as int;
           result.subjectId = valueDes;
           break;
         case r'title':
@@ -234,8 +237,8 @@ class _$$LearningResourceCreateSerializer implements PrimitiveSerializer<$Learni
         case r'fileId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.fileId = valueDes;
           break;
@@ -258,8 +261,8 @@ class _$$LearningResourceCreateSerializer implements PrimitiveSerializer<$Learni
         case r'targetSectionIds':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+            specifiedType: const FullType(BuiltList, [FullType(int)]),
+          ) as BuiltList<int>;
           result.targetSectionIds.replace(valueDes);
           break;
         case r'publishNow':
