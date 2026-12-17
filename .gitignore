@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+!.env.prod.example
 CLAUDE.local.md
 .claude/settings.local.json
 
@@ -36,3 +37,7 @@ frontend/packages/school_api_client/.dart_tool/
 
 # Logs
 *.log
+
+# Real production Flutter config (templates are committed)
+frontend/config/prod.web.json
+frontend/config/prod.mobile.json

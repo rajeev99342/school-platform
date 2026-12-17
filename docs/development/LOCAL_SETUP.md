@@ -89,8 +89,10 @@ For browser:
 
 ```bash
 cd frontend
-flutter run -d chrome --web-port=3000 --dart-define=API_BASE_URL=http://localhost:8080/api/v1
+flutter run -d chrome --web-port=3000 --dart-define-from-file=config/local.web.json
 ```
+
+The environment files live in `frontend/config/` (see its README): `local.web.json`, `local.mobile.json`, and the production templates `prod.web.example.json` / `prod.mobile.example.json`. Backend production variables are listed in `.env.prod.example` (names only; real values come from the host's secret store). PRD §22.2.1.
 
 Port 3000 is required: it must match the realm's exact redirect URIs. In debug web builds the sign-in settings default to issuer `http://localhost:8180/realms/school-platform`, client `school-platform-app`, redirect `http://localhost:3000/auth/callback` and post-logout `http://localhost:3000/`. Dev users and passwords are in `infra/keycloak/realm-school-platform.json` (synthetic only).
 
@@ -99,12 +101,7 @@ For Android emulator:
 ```bash
 adb reverse tcp:8080 tcp:8080 && adb reverse tcp:8180 tcp:8180
 cd frontend
-flutter run \
-  --dart-define=API_BASE_URL=http://localhost:8080/api/v1 \
-  --dart-define=OIDC_ISSUER=http://localhost:8180/realms/school-platform \
-  --dart-define=OIDC_CLIENT_ID=school-platform-app \
-  --dart-define=OIDC_REDIRECT_URI=com.acme.schoolplatform:/oauth2redirect \
-  --dart-define=OIDC_POST_LOGOUT_URI=com.acme.schoolplatform:/logout
+flutter run --dart-define-from-file=config/local.mobile.json
 ```
 
 Mobile and release builds must pass all four `OIDC_*` values; release builds require `https` for the issuer and the API. Phones stay signed in for up to 30 days (ADR-023); the web keeps short sessions.

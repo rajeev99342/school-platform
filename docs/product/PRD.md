@@ -1172,8 +1172,8 @@ Two environments have committed configuration files now: **local** and **product
 
 | Setting | Local (`local`) | Production (`prod`) |
 |---|---|---|
-| Flutter app config | `frontend/config/local.json` (committed; localhost API, local Keycloak, dev client and redirect URIs) | `frontend/config/prod.example.json` (committed template with placeholders); the real `prod.json` is created at build time and never committed |
-| How the app is run or built | `flutter run --dart-define-from-file=config/local.json` (web on port 3000) | `flutter build web/apk/ipa --release --dart-define-from-file=config/prod.json` |
+| Flutter app config | `frontend/config/local.web.json` and `local.mobile.json` (committed; localhost API, local Keycloak, dev client and redirect URIs; web and phones need different redirect URIs) | `frontend/config/prod.web.example.json` and `prod.mobile.example.json` (committed templates with placeholders); the real `prod.web.json` / `prod.mobile.json` are created at build time and git-ignored |
+| How the app is run or built | `flutter run -d chrome --web-port=3000 --dart-define-from-file=config/local.web.json`; phones use `config/local.mobile.json` | `flutter build web --release --dart-define-from-file=config/prod.web.json`; `apk`/`appbundle`/`ipa` use `config/prod.mobile.json` |
 | Backend profile | Quarkus `dev` (Compose MySQL, Redis and Keycloak; Dev UI) | Quarkus `prod` |
 | Backend settings | `.env` copied from `.env.example` (dev-only values) | `.env.prod.example` (committed template); real values come from the host's secret store, never from a committed file |
 | Sign-in (Keycloak) | Compose Keycloak, realm imported from `infra/keycloak` | Separately hosted Keycloak with an https-only realm and production redirect URIs (Q-SEC-5) |

@@ -497,7 +497,7 @@ The review is in `docs/reviews/milestones/m0/2026-12-16/` (`REVIEW.md`, `REMEDIA
 - Browser end-to-end sign-in on web (manual steps in `LOCAL_SETUP.md`).
 - S6-07 (INFO): web/phone `offline_access` split is client-enforced; a separate web client would enforce it server-side (new ADR if wanted).
 - Owner questions open: Q-SEC-3 (rotation), Q-SEC-4 (app lock), Q-SEC-5 (production redirect scheme), Q-OPS-2 (web hosting headers).
-- Environment config files (`frontend/config/local.json`, `prod.example.json`, `.env.prod.example`) per PRD §22.2.1 (owner request), before M1-08.
+- DONE (2026-12-17, Team Lead, config only, no code): environment files per PRD §22.2.1: `frontend/config/{local.web,local.mobile,prod.web.example,prod.mobile.example}.json` + README, `.env.prod.example`, `.gitignore` (real prod files ignored). Check: `flutter build web --release --dart-define-from-file=config/prod.web.example.json`: exit 0; `flutter run -d chrome` with `config/local.web.json` used for the owner's manual test.
 
 ## Prerequisite overrides
 

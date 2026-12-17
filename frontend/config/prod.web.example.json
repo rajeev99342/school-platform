@@ -1,0 +1,7 @@
+{
+  "API_BASE_URL": "https://api.example.invalid/api/v1",
+  "OIDC_ISSUER": "https://auth.example.invalid/realms/school-platform",
+  "OIDC_CLIENT_ID": "school-platform-app",
+  "OIDC_REDIRECT_URI": "https://app.example.invalid/auth/callback",
+  "OIDC_POST_LOGOUT_URI": "https://app.example.invalid/"
+}
