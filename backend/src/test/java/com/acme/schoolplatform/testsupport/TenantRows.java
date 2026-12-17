@@ -38,8 +38,14 @@ public final class TenantRows {
     }
 
     public String school(String status) throws SQLException {
+        return school(status, null);
+    }
+
+    /** A school with the given name ({@code null}: a unique generated one). */
+    public String school(String status, String name) throws SQLException {
         String code = "T-CTX-" + SEQ.incrementAndGet() + "-" + System.nanoTime();
-        String id = insert("INSERT INTO schools (code, name, status) VALUES (?, ?, ?)", code, "Test " + code, status);
+        String id = insert("INSERT INTO schools (code, name, status) VALUES (?, ?, ?)", code,
+                name == null ? "Test " + code : name, status);
         schoolIds.add(id);
         return id;
     }

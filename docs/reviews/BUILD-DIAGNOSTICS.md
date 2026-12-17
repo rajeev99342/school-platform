@@ -50,3 +50,16 @@ Result: PASS, no new issues (no BD ID assigned).
 - Dev mode against Compose MySQL (3307) and Keycloak: Flyway applied V3 to the existing V2 + seed database ("Successfully applied 1 migration ... now at version v3"); started with no ERROR; `/q/health` UP (DB UP); `GET /api/v1/me` returns 401 with no token or a forged token; JWT leak grep 0 matches.
 - `verify-contract-sync.sh`: exit 0. Frontend format, analyze, test: all exit 0 (7 tests).
 - P3 note: a test-sources deprecated-API compiler note remains (javac now attributes it to PlatformEndpointsTest).
+
+## Checkpoint 2026-12-17: M1-05 GET /me, memberships and school switching (ADR-020), uncommitted working tree
+
+Result: PASS, with one new P3 issue (BD-001).
+- `scripts/verify-contract-sync.sh`: exit 0 (contract `info.version` 1.1.0; static copy and SDK hash match).
+- Backend `./mvnw -B -ntp test` (incremental): exit 0, 282 tests, 0 failures/errors/skips (new or changed: CurrentUserResourceTest 19, GetCurrentUserTest 1, MeMembershipQueryTest 5, SchoolContextExemptionsTest 7). Dev Services MySQL 8.4: Flyway validated and applied V1 to V3; Hibernate `validate` passed (the `/me` read adds no entities).
+- Frontend `dart format --output=none --set-exit-if-changed lib test`, `flutter analyze`, `flutter test`: all exit 0 (23 tests). SDK `dart analyze --no-fatal-warnings`: exit 0 (3 warnings in generated code); SDK `dart test`: exit 0 (522 tests).
+- Environment note: `dart` and `flutter` are not on PATH in non-interactive shells (only set in `~/.bashrc`); run with `PATH=/home/waralgorithm/flutter/bin:$PATH`.
+- Not run in this checkpoint: `clean` build, dev-mode probe against Compose MySQL and Keycloak.
+
+| Issue ID | Date | Severity | Component | Error | Root cause | Responsible agent | Fix | Verification | Status |
+|---|---|---|---|---|---|---|---|---|---|
+| BD-001 | 2026-12-17 | P3 | API_CONTRACT / BACKEND | Contract `Unauthorized` (401) declares an `application/problem+json` body; the OIDC 401 has no body (`WWW-Authenticate` only). | Confirmed by code reading: no 401 problem mapper; tests assert status and header only. Carried from the M1-02 follow-up. | quarkus-implementer (Team Lead decision: match the contract, add the body); api-contract-auditor (contract) | Contract: `UNAUTHENTICATED` added to `Problem.code` and `Unauthorized` (fixed body, `WWW-Authenticate` header declared). Backend: `UnauthenticatedProblem`, `ApiUnauthenticatedChallenge` (decorator on `HttpAuthenticationMechanism.sendChallenge`) and `ApiUnauthenticatedResponseFilter` (401s raised inside JAX-RS); shared test helper `UnauthenticatedResponses`. | `./mvnw -B -ntp clean test` exit 0, 285 tests; `verify-contract-sync.sh` exit 0; independent-validator runtime probe: no token, junk token and `POST /api/v1/students` all give the same problem+json 401 with `WWW-Authenticate: Bearer` and `no-store`; `/q/health` unchanged | FIXED |

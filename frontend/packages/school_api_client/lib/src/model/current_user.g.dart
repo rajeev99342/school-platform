@@ -10,11 +10,9 @@ class _$CurrentUser extends CurrentUser {
   @override
   final int userId;
   @override
-  final String fullName;
+  final String? fullName;
   @override
-  final String? email;
-  @override
-  final String? phone;
+  final bool platformAdmin;
   @override
   final BuiltList<Membership> memberships;
 
@@ -23,9 +21,8 @@ class _$CurrentUser extends CurrentUser {
 
   _$CurrentUser._(
       {required this.userId,
-      required this.fullName,
-      this.email,
-      this.phone,
+      this.fullName,
+      required this.platformAdmin,
       required this.memberships})
       : super._();
   @override
@@ -41,8 +38,7 @@ class _$CurrentUser extends CurrentUser {
     return other is CurrentUser &&
         userId == other.userId &&
         fullName == other.fullName &&
-        email == other.email &&
-        phone == other.phone &&
+        platformAdmin == other.platformAdmin &&
         memberships == other.memberships;
   }
 
@@ -51,8 +47,7 @@ class _$CurrentUser extends CurrentUser {
     var _$hash = 0;
     _$hash = $jc(_$hash, userId.hashCode);
     _$hash = $jc(_$hash, fullName.hashCode);
-    _$hash = $jc(_$hash, email.hashCode);
-    _$hash = $jc(_$hash, phone.hashCode);
+    _$hash = $jc(_$hash, platformAdmin.hashCode);
     _$hash = $jc(_$hash, memberships.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
@@ -63,8 +58,7 @@ class _$CurrentUser extends CurrentUser {
     return (newBuiltValueToStringHelper(r'CurrentUser')
           ..add('userId', userId)
           ..add('fullName', fullName)
-          ..add('email', email)
-          ..add('phone', phone)
+          ..add('platformAdmin', platformAdmin)
           ..add('memberships', memberships))
         .toString();
   }
@@ -81,13 +75,10 @@ class CurrentUserBuilder implements Builder<CurrentUser, CurrentUserBuilder> {
   String? get fullName => _$this._fullName;
   set fullName(String? fullName) => _$this._fullName = fullName;
 
-  String? _email;
-  String? get email => _$this._email;
-  set email(String? email) => _$this._email = email;
-
-  String? _phone;
-  String? get phone => _$this._phone;
-  set phone(String? phone) => _$this._phone = phone;
+  bool? _platformAdmin;
+  bool? get platformAdmin => _$this._platformAdmin;
+  set platformAdmin(bool? platformAdmin) =>
+      _$this._platformAdmin = platformAdmin;
 
   ListBuilder<Membership>? _memberships;
   ListBuilder<Membership> get memberships =>
@@ -104,8 +95,7 @@ class CurrentUserBuilder implements Builder<CurrentUser, CurrentUserBuilder> {
     if ($v != null) {
       _userId = $v.userId;
       _fullName = $v.fullName;
-      _email = $v.email;
-      _phone = $v.phone;
+      _platformAdmin = $v.platformAdmin;
       _memberships = $v.memberships.toBuilder();
       _$v = null;
     }
@@ -132,10 +122,9 @@ class CurrentUserBuilder implements Builder<CurrentUser, CurrentUserBuilder> {
           _$CurrentUser._(
             userId: BuiltValueNullFieldError.checkNotNull(
                 userId, r'CurrentUser', 'userId'),
-            fullName: BuiltValueNullFieldError.checkNotNull(
-                fullName, r'CurrentUser', 'fullName'),
-            email: email,
-            phone: phone,
+            fullName: fullName,
+            platformAdmin: BuiltValueNullFieldError.checkNotNull(
+                platformAdmin, r'CurrentUser', 'platformAdmin'),
             memberships: memberships.build(),
           );
     } catch (_) {

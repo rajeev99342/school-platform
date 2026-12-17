@@ -1,16 +1,19 @@
 package com.acme.schoolplatform.security;
 
+import static com.acme.schoolplatform.testsupport.UnauthenticatedResponses.assertUnauthenticated;
 import static io.restassured.RestAssured.given;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.oidc.server.OidcWiremockTestResource;
+import io.restassured.response.ExtractableResponse;
+import io.restassured.response.Response;
 import io.smallrye.jwt.build.Jwt;
 import io.smallrye.jwt.build.JwtClaimsBuilder;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyPairGenerator;
-import java.security.NoSuchAlgorithmException;
 import java.security.PrivateKey;
 import java.time.Instant;
 import java.util.Base64;
@@ -47,29 +50,32 @@ class OidcTokenValidationTest {
                 .claim("typ", "Bearer");
     }
 
-    private static void assertRejected(String authorizationHeader) {
-        given().header("Authorization", authorizationHeader)
-                .when().get(PROTECTED_PATH)
-                .then().statusCode(401);
+    /** BD-001: every rejection is the same generic problem+json, never echoing the credential. */
+    private static void assertRejected(String authorizationHeader) throws Exception {
+        String reference = given().when().get(PROTECTED_PATH).then().extract().asString();
+        ExtractableResponse<Response> response =
+                given().header("Authorization", authorizationHeader).when().get(PROTECTED_PATH).then().extract();
+        assertUnauthenticated(response, authorizationHeader.substring(authorizationHeader.indexOf(' ') + 1));
+        assertEquals(reference, response.asString(), "the body never reveals why the token was rejected");
     }
 
     @Test
-    void noTokenIsRejected() {
-        given().when().get(PROTECTED_PATH).then().statusCode(401);
+    void noTokenIsRejected() throws Exception {
+        assertUnauthenticated(given().when().get(PROTECTED_PATH).then().extract(), null);
     }
 
     @Test
-    void malformedTokenIsRejected() {
+    void malformedTokenIsRejected() throws Exception {
         assertRejected("Bearer not-a-jwt");
     }
 
     @Test
-    void nonBearerSchemeIsRejected() {
+    void nonBearerSchemeIsRejected() throws Exception {
         assertRejected("Basic ZGV2LnRlYWNoZXI6eA==");
     }
 
     @Test
-    void tokenSignedWithUnknownKeyIsRejected() throws NoSuchAlgorithmException {
+    void tokenSignedWithUnknownKeyIsRejected() throws Exception {
         KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
         generator.initialize(2048);
         PrivateKey attackerKey = generator.generateKeyPair().getPrivate();
@@ -77,7 +83,7 @@ class OidcTokenValidationTest {
     }
 
     @Test
-    void unsignedAlgNoneTokenIsRejected() {
+    void unsignedAlgNoneTokenIsRejected() throws Exception {
         Base64.Encoder b64 = Base64.getUrlEncoder().withoutPadding();
         String header = b64.encodeToString("{\"alg\":\"none\",\"kid\":\"1\"}".getBytes(StandardCharsets.UTF_8));
         long exp = Instant.now().plusSeconds(300).getEpochSecond();
@@ -87,7 +93,7 @@ class OidcTokenValidationTest {
     }
 
     @Test
-    void expiredTokenIsRejected() {
+    void expiredTokenIsRejected() throws Exception {
         Instant past = Instant.now().minusSeconds(3600);
         String token = Jwt.issuer(ISSUER).subject(SUBJECT).audience(AUDIENCE)
                 .issuedAt(past).expiresAt(past.plusSeconds(300))
@@ -96,24 +102,24 @@ class OidcTokenValidationTest {
     }
 
     @Test
-    void wrongIssuerIsRejected() {
+    void wrongIssuerIsRejected() throws Exception {
         String token = claims().issuer("https://attacker.example.test/realms/school-platform")
                 .audience(AUDIENCE).jws().keyId("1").sign(SIGNING_KEY);
         assertRejected("Bearer " + token);
     }
 
     @Test
-    void missingAudienceIsRejected() {
+    void missingAudienceIsRejected() throws Exception {
         assertRejected("Bearer " + claims().jws().keyId("1").sign(SIGNING_KEY));
     }
 
     @Test
-    void wrongAudienceIsRejected() {
+    void wrongAudienceIsRejected() throws Exception {
         assertRejected("Bearer " + claims().audience("some-other-api").jws().keyId("1").sign(SIGNING_KEY));
     }
 
     @Test
-    void idTokenUsedAsBearerIsRejected() {
+    void idTokenUsedAsBearerIsRejected() throws Exception {
         // An OIDC ID token is addressed to the client (aud = client id), not to the API.
         String idToken = claims().audience("school-platform-app")
                 .claim("typ", "ID").claim("azp", "school-platform-app")
@@ -122,10 +128,10 @@ class OidcTokenValidationTest {
     }
 
     @Test
-    void tokenInQueryParameterIsRejected() {
-        given().queryParam("access_token", validAccessToken())
-                .when().get(PROTECTED_PATH)
-                .then().statusCode(401);
+    void tokenInQueryParameterIsRejected() throws Exception {
+        String token = validAccessToken();
+        assertUnauthenticated(given().queryParam("access_token", token)
+                .when().get(PROTECTED_PATH).then().extract(), token);
     }
 
     @Test
@@ -133,9 +139,10 @@ class OidcTokenValidationTest {
         int status = given().header("Authorization", "Bearer " + validAccessToken())
                 .when().get(PROTECTED_PATH)
                 .then().extract().statusCode();
-        // GET /me is implemented in M1-05; until then an authenticated request reaches routing (404).
+        // GET /me (M1-05) needs no school context, so a valid token alone gets 200.
         assertNotEquals(401, status);
         assertNotEquals(403, status);
+        assertEquals(200, status);
     }
 
     @Test

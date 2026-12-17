@@ -18,13 +18,13 @@ void main() {
       // TODO
     });
 
-    // System role codes, e.g. SCHOOL_ADMIN, TEACHER; informational for UX, never authorization.
+    // Known role codes in catalogue order; informational for UX only; clients ignore unknown codes.
     // BuiltList<String> roles
     test('to test the property `roles`', () async {
       // TODO
     });
 
-    // Membership status; /me returns only ACTIVE memberships.
+    // Always ACTIVE in /me.
     // String status
     test('to test the property `status`', () async {
       // TODO

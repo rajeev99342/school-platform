@@ -10,7 +10,7 @@ import jakarta.ws.rs.ext.Provider;
 @Provider
 public class ApiProblemExceptionMapper implements ExceptionMapper<ApiProblemException> {
 
-    static final String TYPE = "about:blank";
+    public static final String TYPE = "about:blank";
 
     private final ObjectMapper objectMapper;
 

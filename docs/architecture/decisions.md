@@ -224,3 +224,15 @@ Kept in its own file: [`ADR-010-openapi-3.0.3-for-dart-codegen.md`](ADR-010-open
 - A suspension or removal takes effect on the next request (the check commits before the use case runs). Any future path or body `schoolId` must equal the resolved context and is never used for data access (ADR-003).
 
 **Reason:** Tenant isolation must not depend on each module remembering to check; forgetting must fail closed.
+
+## ADR-020 — GET /me shape, membership listing rule and client school selection
+
+**Status:** ACCEPTED (Team Lead, M1-05, 2026-12-17, after architecture and security review; owner decision Q-API-1).
+
+**Decision:**
+- `CurrentUser` is `{userId, fullName (nullable, from users.display_name only), platformAdmin (UX only), memberships}`; `email` and `phone` are removed (Q-API-1). `/me` takes no input: it ignores `X-School-Id`, query and body, and its only 403 is `ACCOUNT_INACTIVE`.
+- A membership is listed only when the X-School-Id check would grant access: one shared predicate in `identity.application` (ACTIVE membership, ACTIVE school, not a platform admin, at least one known role with permissions). Roles are known codes in catalogue order. Platform admins get `platformAdmin = true` and no memberships (Q-ROLE-2). The cross-school read has its own port, `CurrentUserReadRepository`, because `SchoolMembershipRepository` methods are always school-scoped.
+- School switching is stateless on the server. The Flutter client keeps the selection in `ActiveSchoolController` (accepts only listed schools, resets when the user changes, clears and refetches `/me` once on `SCHOOL_ACCESS_DENIED`). Repositories pass `xSchoolId` explicitly to the generated SDK; there is **no** `X-School-Id` interceptor, so the header has one source.
+- Pre-pilot contract versioning: while no client is deployed, a minor `info.version` bump (here 1.0.2 → 1.1.0) may contain breaking changes; `/api/v1` is unchanged. After the pilot, breaking changes follow semantic versioning.
+
+**Reason:** `/me` and the tenant filter must never disagree about which schools a user can use, and the tenant header must have exactly one source on the client.

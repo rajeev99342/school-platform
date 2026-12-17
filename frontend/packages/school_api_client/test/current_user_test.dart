@@ -13,22 +13,19 @@ void main() {
       // TODO
     });
 
+    // users.display_name only; never taken from a school record.
     // String fullName
     test('to test the property `fullName`', () async {
       // TODO
     });
 
-    // String email
-    test('to test the property `email`', () async {
+    // UX only; platform admins have no memberships (Q-ROLE-2); server authorization never relies on it.
+    // bool platformAdmin
+    test('to test the property `platformAdmin`', () async {
       // TODO
     });
 
-    // E.164 phone number.
-    // String phone
-    test('to test the property `phone`', () async {
-      // TODO
-    });
-
+    // Always present, possibly empty; only schools the caller can use right now (same rule as the X-School-Id check); sorted by school name then schoolId.
     // BuiltList<Membership> memberships
     test('to test the property `memberships`', () async {
       // TODO

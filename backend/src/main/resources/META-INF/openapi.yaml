@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: School Management Platform API
-  version: 1.0.2
+  version: 1.1.0
   description: >-
     Versioned REST API for the India-first multi-school academic management platform.
     School context is selected through X-School-Id and validated against the authenticated
@@ -30,7 +30,14 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/CurrentUser' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
+        '403':
+          description: >-
+            The caller's account is not active. The only code is ACCOUNT_INACTIVE; the
+            response is identical for LOCKED and DISABLED accounts. Never SCHOOL_ACCESS_DENIED,
+            because this endpoint ignores X-School-Id.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
         default:
           description: Unexpected error
           content:
@@ -1108,7 +1115,8 @@ components:
         accepted as a query parameter. The token audience (`aud`) must include
         `school-platform-api`. The expected issuer (`iss`) is configured per environment.
         Requests with a missing, invalid, expired, wrong-issuer or wrong-audience token
-        receive 401 Unauthorized.
+        receive 401 Unauthorized with an application/problem+json body whose code is
+        UNAUTHENTICATED (see components.responses.Unauthorized).
   parameters:
     SchoolContext:
       name: X-School-Id
@@ -1146,7 +1154,15 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
     Unauthorized:
-      description: Missing or invalid access token
+      description: >-
+        Missing or invalid access token. Every 401 returns an application/problem+json Problem
+        whose code is always UNAUTHENTICATED. The detail is generic and never says why the token
+        was rejected (missing, malformed, expired, wrong issuer, wrong audience or bad
+        signature all produce the same body). The WWW-Authenticate: Bearer header is sent.
+      headers:
+        WWW-Authenticate:
+          description: Always present; the auth scheme is Bearer.
+          schema: { type: string }
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -1188,17 +1204,23 @@ components:
         totalPages: { type: integer }
     CurrentUser:
       type: object
-      required: [userId, fullName, memberships]
+      required: [userId, platformAdmin, memberships]
       properties:
         userId: { $ref: '#/components/schemas/Id' }
-        fullName: { type: string }
-        email: { type: string, format: email }
-        phone:
+        fullName:
           type: string
-          description: E.164 phone number.
-          pattern: '^\+[1-9][0-9]{7,14}$'
+          nullable: true
+          description: users.display_name only; never taken from a school record.
+        platformAdmin:
+          type: boolean
+          description: >-
+            UX only; platform admins have no memberships (Q-ROLE-2); server authorization
+            never relies on it.
         memberships:
           type: array
+          description: >-
+            Always present, possibly empty; only schools the caller can use right now (same
+            rule as the X-School-Id check); sorted by school name then schoolId.
           items: { $ref: '#/components/schemas/Membership' }
     Membership:
       type: object
@@ -1208,11 +1230,13 @@ components:
         schoolName: { type: string }
         roles:
           type: array
-          description: System role codes, e.g. SCHOOL_ADMIN, TEACHER; informational for UX, never authorization.
+          description: >-
+            Known role codes in catalogue order; informational for UX only; clients ignore
+            unknown codes.
           items: { type: string }
         status:
           type: string
-          description: Membership status; /me returns only ACTIVE memberships.
+          description: Always ACTIVE in /me.
     DashboardSummary:
       type: object
       properties:
@@ -1838,8 +1862,8 @@ components:
           type: string
           description: >-
             Stable machine-readable error code. Open set: clients must tolerate codes they do
-            not know. Known codes include SCHOOL_CONTEXT_REQUIRED, SCHOOL_ACCESS_DENIED,
-            PERMISSION_DENIED, ACCOUNT_INACTIVE and METHOD_NOT_ALLOWED.
+            not know. Known codes include UNAUTHENTICATED, SCHOOL_CONTEXT_REQUIRED,
+            SCHOOL_ACCESS_DENIED, PERMISSION_DENIED, ACCOUNT_INACTIVE and METHOD_NOT_ALLOWED.
         traceId: { type: string }
         fieldErrors:
           type: array

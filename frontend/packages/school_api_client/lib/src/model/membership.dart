@@ -14,8 +14,8 @@ part 'membership.g.dart';
 /// Properties:
 /// * [schoolId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [schoolName] 
-/// * [roles] - System role codes, e.g. SCHOOL_ADMIN, TEACHER; informational for UX, never authorization.
-/// * [status] - Membership status; /me returns only ACTIVE memberships.
+/// * [roles] - Known role codes in catalogue order; informational for UX only; clients ignore unknown codes.
+/// * [status] - Always ACTIVE in /me.
 @BuiltValue()
 abstract class Membership implements Built<Membership, MembershipBuilder> {
   /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
@@ -25,11 +25,11 @@ abstract class Membership implements Built<Membership, MembershipBuilder> {
   @BuiltValueField(wireName: r'schoolName')
   String get schoolName;
 
-  /// System role codes, e.g. SCHOOL_ADMIN, TEACHER; informational for UX, never authorization.
+  /// Known role codes in catalogue order; informational for UX only; clients ignore unknown codes.
   @BuiltValueField(wireName: r'roles')
   BuiltList<String> get roles;
 
-  /// Membership status; /me returns only ACTIVE memberships.
+  /// Always ACTIVE in /me.
   @BuiltValueField(wireName: r'status')
   String get status;
 

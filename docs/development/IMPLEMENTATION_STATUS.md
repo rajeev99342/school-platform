@@ -1,6 +1,6 @@
 # Implementation Status
 
-**Current phase:** M1 IN PROGRESS. M0 COMPLETE: tagged `milestone-m0-complete` at `9f11aefe717424902b1c3b21c3d3182c49fe8c0b` on 2026-12-16. M1-01 COMPLETE (commit `787c49b`). M1-07 COMPLETE (2026-12-17). M1-02 COMPLETE (2026-12-17, uncommitted at the owner's request). M1-03 COMPLETE (2026-12-17, uncommitted). ADR-018 BIGINT ids applied (2026-12-17, uncommitted). M1-04 COMPLETE (2026-12-17, uncommitted). Next: M1-05.
+**Current phase:** M1 IN PROGRESS. M0 COMPLETE: tagged `milestone-m0-complete` at `9f11aefe717424902b1c3b21c3d3182c49fe8c0b` on 2026-12-16. M1-01 COMPLETE (commit `787c49b`). M1-07 COMPLETE (2026-12-17). M1-02, M1-03, ADR-018 and M1-04 COMPLETE (2026-12-17, commit `30fa071`). M1-05 COMPLETE (2026-12-17, committed on feature/m1-identity at the owner's request). Next: M1-06 (on hold by the owner).
 **Application code status:** Foundation only. No school business workflows are implemented.
 
 | ID | Status | Notes |
@@ -417,6 +417,47 @@ The review is in `docs/reviews/milestones/m0/2026-12-16/` (`REVIEW.md`, `REMEDIA
 - `/devices` has no `SchoolContext` in the contract; decide opt-out or contract change in its slice. M0-R-020 stays conditional on Q-OPS-1.
 - The D4 guard does not see a root path set through environment variables or profile files.
 - P3 (build-diagnostics): deprecation notes in `TokenRedactingLogFilter` and `PlatformEndpointsTest`.
+
+## 2026-12-17 — M1-05 GET /me, memberships and school switching: COMPLETE
+
+**Mode:** general-purpose subagents following `.claude/agents/<role>.md`, Team Lead relaying (the project agents were not loaded as agent types in this session; Agent Teams unavailable). Specialists: build-diagnostics, api-contract-auditor, quarkus-implementer (4 fix rounds), flutter-implementer, security-reviewer, independent-validator (2 rounds). Design, contract, backend and the first Flutter code were written in an earlier session (ADR-020) and validated here.
+**Design:** ADR-020 (ACCEPTED). Owner decisions: Q-API-1 (CurrentUser without email/phone, nullable fullName); Q-SEC-1 DEFERRED to M5-03 or infrastructure (2026-12-17). Team Lead decision: every 401 under /api carries a problem+json body with code `UNAUTHENTICATED` (BD-001; additive change to an open code set).
+**Committed:** on the owner's request (2026-12-17), branch `feature/m1-identity`.
+
+**Team Lead-approved exemptions:** no database change (the `/me` read uses the V1 tables through native queries, no new entities). No screens: the sign-in, school switcher and role-aware shell are M1-06; M1-05 delivers the Flutter data layer (`CurrentUserRepository`, `ActiveSchoolController`, `ApiProblem`).
+
+**Changes (by owner):**
+- api-contract-auditor: contract 1.0.2 → 1.1.0 (pre-pilot rule, ADR-020): `CurrentUser` = `{userId, fullName (nullable), platformAdmin, memberships}`; `/me` 403 only `ACCOUNT_INACTIVE`; `ACCOUNT_INACTIVE` and `UNAUTHENTICATED` in `Problem.code`; `Unauthorized` documents the fixed body and declares `WWW-Authenticate`. Synced; Dart SDK regenerated.
+- quarkus-implementer: `identity/api` `CurrentUserResource` (`@WithoutSchoolContext`, golden allowlist), `CurrentUserResponse`; `identity/application` `GetCurrentUser`, `SchoolAccessRule` (shared with `ResolveSchoolAccess`); `identity/domain` `CurrentUserReadRepository`, `MembershipSummary`; `PanacheCurrentUserReadRepository`. BD-001: `shared/auth` `UnauthenticatedProblem`, `ApiUnauthenticatedChallenge` (decorator on `HttpAuthenticationMechanism.sendChallenge`), `ApiUnauthenticatedResponseFilter`. `ActiveUserRequestFilter.isApiPath` is the single /api predicate `(?s)/api([;/].*)?` (S-01, V-02); `quarkus.http.filter.api-no-store.matches` aligned. Tests: `CurrentUserResourceTest`, `GetCurrentUserTest`, `MeMembershipQueryTest`, `UnauthenticatedResponses` helper applied in `ApiDenyByDefaultTest`, `OidcTokenValidationTest`, `CurrentUserMappingTest`; `ActiveUserRequestFilterTest`, `SchoolContextExemptionsTest`.
+- flutter-implementer: `core/tenancy/current_user_repository.dart`, `core/tenancy/active_school_controller.dart` (no auto-select from stale `/me`, V-01; refetch flag re-armed by fresh `/me`, S-04), `core/errors/api_problem.dart`, `core/network/api_client_provider.dart` (no `X-School-Id` interceptor). Tests in `test/core/tenancy/` and `test/support/`.
+- Team Lead: this entry, plan tick, `OPEN_QUESTIONS.md` (Q-SEC-1 deferred), `docs/reviews/BUILD-DIAGNOSTICS.md` (BD-001).
+
+**Acceptance criteria and evidence:**
+| Criterion | Evidence | Result |
+|---|---|---|
+| `CurrentUser` shape per Q-API-1 / ADR-020 | contract + `CurrentUserResponse`; tests assert no email/phone, nullable `fullName` from `users.display_name` | PASS |
+| `/me` ignores `X-School-Id`, query and body; only 403 is `ACCOUNT_INACTIVE` | `schoolIdHeaderIgnored`, `queryAndBodyIgnored`, locked/disabled tests | PASS |
+| Lists a membership only when the X-School-Id check would grant access | shared `SchoolAccessRule`; tests for SUSPENDED/REMOVED memberships, SUSPENDED/CLOSED schools, no/unknown roles, other users; `listedMembershipsMatchSchoolAccessResolver` | PASS |
+| Platform admins: `platformAdmin=true`, no memberships | `platformAdminFlagTrueAndNoMembershipsEvenWithStrayMembership` | PASS |
+| `/me` opt-out cannot reach school data | golden allowlist = `CurrentUserResource#getCurrentUser`; anonymous check before opt-out | PASS |
+| Client selection (ADR-020) | `ActiveSchoolController` tests (14), validator V-01 probe `DURING_REFETCH=null` | PASS |
+| One `X-School-Id` source on the client | no interceptor; `getCurrentUser()` has no header param (`sendsNoSchoolHeader`) | PASS |
+| Every 401 under /api: same problem+json, `UNAUTHENTICATED`, `WWW-Authenticate: Bearer`, `no-store`; `/q/*` unchanged | 13 OIDC rejection causes + path variants over raw sockets; validator runtime probe against Compose (no token, junk token, POST) | PASS |
+| Contract-first sync; SDK not hand-edited | `verify-contract-sync.sh`; validator regenerated the SDK in a scratch copy: identical | PASS |
+| Authenticated 200 `/me` at runtime against Keycloak | realm has direct grants disabled; covered by QuarkusTest with WireMock tokens | NOT VERIFIED (runtime) |
+
+**Commands (real exit codes, Team Lead final run):** `scripts/verify-contract-sync.sh`: exit 0. `cd backend && ./mvnw -B -ntp clean test`: exit 0, 286 tests, 0 failures/errors/skips. `cd frontend && dart format --output=none --set-exit-if-changed lib test`, `flutter analyze`, `flutter test`: exit 0, 26 tests (Flutter needs `PATH=/home/waralgorithm/flutter/bin:$PATH` in non-interactive shells). Validator: dev mode against Compose MySQL/Keycloak/Redis, Flyway up to date, 401 probes as above.
+
+**Verdicts:** build-diagnostics PASS (BD-001 P3, fixed). security-reviewer PASS WITH NOTES (S-01, S-02 LOW fixed; S-03 LOW to M1-06; S-04, S-05 INFO fixed; S-06, S-07 INFO open). independent-validator round 1 PASS WITH NOTES (V-01 LOW fixed), round 2 PASS WITH NOTES (V-02 LOW fixed; Team Lead verified with the final run above).
+
+**Follow-ups:**
+- M1-06 (S-03): reset the school selection and invalidate `currentUserProvider` on sign-out and on a token-subject change, with a test.
+- M1-06: screens must not auto-retry a school-scoped request because the selection changed after `SCHOOL_ACCESS_DENIED` (residual denial → refetch → auto-select loop if `/me` and the tenant filter ever disagree); optionally cap consecutive denial refetches per school.
+- INFO-01: the membership/school status and platform-admin SQL clauses are copied in `PanacheCurrentUserReadRepository` and `PanacheSchoolMembershipRepository` (guarded by the consistency test); consider a shared fragment.
+- INFO-02: recheck explicit `xSchoolId` passing when the first school-scoped Flutter repository lands.
+- S-06 (INFO): a future non-bearer auth mechanism (code flow) could produce a 401 without the problem body; revisit then.
+- S-07 (INFO): document `Cache-Control: no-store` on the `Unauthorized` response in the contract.
+- Q-SEC-1 rate limit: deferred to M5-03 or infrastructure (owner).
 
 ## Prerequisite overrides
 

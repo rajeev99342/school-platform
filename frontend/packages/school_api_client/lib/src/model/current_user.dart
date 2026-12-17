@@ -14,26 +14,24 @@ part 'current_user.g.dart';
 ///
 /// Properties:
 /// * [userId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
-/// * [fullName] 
-/// * [email] 
-/// * [phone] - E.164 phone number.
-/// * [memberships] 
+/// * [fullName] - users.display_name only; never taken from a school record.
+/// * [platformAdmin] - UX only; platform admins have no memberships (Q-ROLE-2); server authorization never relies on it.
+/// * [memberships] - Always present, possibly empty; only schools the caller can use right now (same rule as the X-School-Id check); sorted by school name then schoolId.
 @BuiltValue()
 abstract class CurrentUser implements Built<CurrentUser, CurrentUserBuilder> {
   /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'userId')
   int get userId;
 
+  /// users.display_name only; never taken from a school record.
   @BuiltValueField(wireName: r'fullName')
-  String get fullName;
+  String? get fullName;
 
-  @BuiltValueField(wireName: r'email')
-  String? get email;
+  /// UX only; platform admins have no memberships (Q-ROLE-2); server authorization never relies on it.
+  @BuiltValueField(wireName: r'platformAdmin')
+  bool get platformAdmin;
 
-  /// E.164 phone number.
-  @BuiltValueField(wireName: r'phone')
-  String? get phone;
-
+  /// Always present, possibly empty; only schools the caller can use right now (same rule as the X-School-Id check); sorted by school name then schoolId.
   @BuiltValueField(wireName: r'memberships')
   BuiltList<Membership> get memberships;
 
@@ -65,25 +63,18 @@ class _$CurrentUserSerializer implements PrimitiveSerializer<CurrentUser> {
       object.userId,
       specifiedType: const FullType(int),
     );
-    yield r'fullName';
+    if (object.fullName != null) {
+      yield r'fullName';
+      yield serializers.serialize(
+        object.fullName,
+        specifiedType: const FullType.nullable(String),
+      );
+    }
+    yield r'platformAdmin';
     yield serializers.serialize(
-      object.fullName,
-      specifiedType: const FullType(String),
+      object.platformAdmin,
+      specifiedType: const FullType(bool),
     );
-    if (object.email != null) {
-      yield r'email';
-      yield serializers.serialize(
-        object.email,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.phone != null) {
-      yield r'phone';
-      yield serializers.serialize(
-        object.phone,
-        specifiedType: const FullType(String),
-      );
-    }
     yield r'memberships';
     yield serializers.serialize(
       object.memberships,
@@ -122,25 +113,17 @@ class _$CurrentUserSerializer implements PrimitiveSerializer<CurrentUser> {
         case r'fullName':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
+          if (valueDes == null) continue;
           result.fullName = valueDes;
           break;
-        case r'email':
+        case r'platformAdmin':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
-          if (valueDes == null) continue;
-          result.email = valueDes;
-          break;
-        case r'phone':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
-          if (valueDes == null) continue;
-          result.phone = valueDes;
+            specifiedType: const FullType(bool),
+          ) as bool;
+          result.platformAdmin = valueDes;
           break;
         case r'memberships':
           final valueDes = serializers.deserialize(

@@ -12,8 +12,10 @@ final Provider<String> apiBaseUrlProvider = Provider<String>(
 /// Single generated API client for the app.
 ///
 /// Always passes [apiBaseUrlProvider] so the generated `localhost` default
-/// is never used implicitly. Auth and tenant (`X-School-Id`) interceptors are
-/// added in M1 alongside OIDC sign-in.
+/// is never used implicitly. The Authorization interceptor is added in M1-06
+/// alongside OIDC sign-in. There is deliberately no `X-School-Id` interceptor
+/// (ADR-020): repositories pass `xSchoolId` explicitly from
+/// `requireActiveSchoolId`, so the header has one source.
 final Provider<SchoolApiClient> schoolApiClientProvider =
     Provider<SchoolApiClient>(
       (Ref ref) =>

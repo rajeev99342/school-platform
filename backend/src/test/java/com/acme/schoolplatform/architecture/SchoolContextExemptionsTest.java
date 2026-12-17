@@ -48,8 +48,9 @@ import org.junit.jupiter.api.Test;
  */
 class SchoolContextExemptionsTest {
 
-    /** "fully.qualified.Class#method". Empty until M1-05 adds GET /me. */
-    private static final Set<String> ALLOWED_OPT_OUTS = Set.of();
+    /** "fully.qualified.Class#method". GET /me is user-level (ADR-020). */
+    private static final Set<String> ALLOWED_OPT_OUTS =
+            Set.of("com.acme.schoolplatform.identity.api.CurrentUserResource#getCurrentUser");
 
     @Test
     void productionOptOutsMatchTheGoldenAllowlist() throws Exception {

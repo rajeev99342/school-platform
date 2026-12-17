@@ -1,5 +1,6 @@
 package com.acme.schoolplatform.identity.api;
 
+import static com.acme.schoolplatform.testsupport.UnauthenticatedResponses.assertUnauthenticated;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -132,8 +133,9 @@ class CurrentUserMappingTest {
 
     @Test
     void unusableSubjectsGetTheGenericUnauthorizedResponseAndNoRow() throws Exception {
-        ExtractableResponse<Response> reference = call(TestTokens.expired(UserRows.uniqueSubject("expired")));
-        assertEquals(401, reference.statusCode());
+        String expired = TestTokens.expired(UserRows.uniqueSubject("expired"));
+        ExtractableResponse<Response> reference = call(expired);
+        assertUnauthenticated(reference, expired);
 
         long before = rows.countAll();
         List<String> tokens = new ArrayList<>();
@@ -148,7 +150,7 @@ class CurrentUserMappingTest {
 
         for (String token : tokens) {
             ExtractableResponse<Response> response = call(token);
-            assertEquals(401, response.statusCode());
+            assertUnauthenticated(response, token);
             assertEquals(reference.header("WWW-Authenticate"), response.header("WWW-Authenticate"));
             assertEquals(reference.asString(), response.asString(), "no body revealing the reason");
             assertEquals(reference.contentType(), response.contentType());
@@ -173,9 +175,10 @@ class CurrentUserMappingTest {
         String subject = UserRows.uniqueSubject("pad");
         String existingId = rows.insert(subject, "ACTIVE", null);
 
-        ExtractableResponse<Response> response = call(TestTokens.withSubject(subject + " "));
+        String token = TestTokens.withSubject(subject + " ");
+        ExtractableResponse<Response> response = call(token);
 
-        assertEquals(401, response.statusCode());
+        assertUnauthenticated(response, token);
         assertTrue(!response.asString().contains(existingId));
         assertNull(rows.byId(existingId).orElseThrow().lastLoginAt(), "the existing user was not resolved");
     }
@@ -311,7 +314,7 @@ class CurrentUserMappingTest {
     }
 
     @Test
-    void unauthenticatedApiRequestIsStillRejectedByTheDenyByDefaultPolicy() {
-        given().when().get(PATH).then().statusCode(401);
+    void unauthenticatedApiRequestIsStillRejectedByTheDenyByDefaultPolicy() throws Exception {
+        assertUnauthenticated(given().when().get(PATH).then().extract(), null);
     }
 }
