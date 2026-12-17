@@ -87,7 +87,7 @@ class _$AttendanceBulkUpsertRecordsInnerStatusEnumSerializer
 class _$AttendanceBulkUpsertRecordsInner
     extends AttendanceBulkUpsertRecordsInner {
   @override
-  final String studentId;
+  final int studentId;
   @override
   final AttendanceBulkUpsertRecordsInnerStatusEnum status;
   @override
@@ -144,9 +144,9 @@ class AttendanceBulkUpsertRecordsInnerBuilder
             AttendanceBulkUpsertRecordsInnerBuilder> {
   _$AttendanceBulkUpsertRecordsInner? _$v;
 
-  String? _studentId;
-  String? get studentId => _$this._studentId;
-  set studentId(String? studentId) => _$this._studentId = studentId;
+  int? _studentId;
+  int? get studentId => _$this._studentId;
+  set studentId(int? studentId) => _$this._studentId = studentId;
 
   AttendanceBulkUpsertRecordsInnerStatusEnum? _status;
   AttendanceBulkUpsertRecordsInnerStatusEnum? get status => _$this._status;

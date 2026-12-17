@@ -1,6 +1,6 @@
 # Implementation Status
 
-**Current phase:** M1 IN PROGRESS. M0 COMPLETE: tagged `milestone-m0-complete` at `9f11aefe717424902b1c3b21c3d3182c49fe8c0b` on 2026-12-16. M1-01 COMPLETE (uncommitted, 2026-12-17). Next: M1-07 before M1-02 (see M1-01 notes).
+**Current phase:** M1 IN PROGRESS. M0 COMPLETE: tagged `milestone-m0-complete` at `9f11aefe717424902b1c3b21c3d3182c49fe8c0b` on 2026-12-16. M1-01 COMPLETE (commit `787c49b`). M1-07 COMPLETE (2026-12-17). M1-02 COMPLETE (2026-12-17, uncommitted at the owner's request). M1-03 COMPLETE (2026-12-17, uncommitted). ADR-018 BIGINT ids applied (2026-12-17, uncommitted). M1-04 COMPLETE (2026-12-17, uncommitted). Next: M1-05.
 **Application code status:** Foundation only. No school business workflows are implemented.
 
 | ID | Status | Notes |
@@ -233,4 +233,194 @@ The review is in `docs/reviews/milestones/m0/2026-12-16/` (`REVIEW.md`, `REMEDIA
 - Plan order: M1-02 needs the `users` table, so do M1-07 before M1-02. M1-07 must drop `uq_users_email` and the `INVITED` status (Q-ID-6, ADR-012).
 - New plan item needed: phone + SMS OTP authenticator inside Keycloak, SMS provider (2Factor or MSG91 proposed) and India DLT registration.
 - Self-hosted production Keycloak (TLS, database, backups, upgrades) needs its own plan item before deployment; rename the `com.acme.schoolplatform` redirect scheme before release.
+
+## 2026-12-17 — M1-07 First Flyway migrations (identity and tenancy): COMPLETE
+
+**Order:** done before M1-02..M1-06 (owner-approved; see Prerequisite overrides).
+**Mode:** general-purpose subagents following `.claude/agents/<role>.md`, Team Lead relaying (Agent Teams unavailable).
+**Design:** ADR-015 (new, ACCEPTED); ADR-011 and ADR-012 ACCEPTED (owner decisions Q-ID-1, Q-ID-2, Q-ID-6); ADR-013 M1 parts ACCEPTED with ADR-015 refinements. New question Q-ID-9 (first School Admin path, M2-03).
+
+**Team Lead-approved exemptions:**
+- **Contract:** none. No HTTP surface changes; `verify-contract-sync.sh` still passes.
+- **Frontend:** none. Schema-only item with no user-visible behaviour.
+- **JPA entities:** deferred to the consuming slices (M1-02 users, M1-03 memberships and roles) per ADR-015. Hibernate `validate` is configured in dev/test but is inert with zero entities; **M1-02 and M1-03 must show it passing**.
+
+**Changes (by owner):**
+- database-specialist: `db/migration/V1__m1_identity_tenancy.sql` (schools, users, platform_admins, school_memberships, membership_roles, audit_events); `db/migration/V2__m1_fix_audit_acting_for_check.sql` (fix-forward: V1's acting-for CHECK evaluated to NULL for an id without a type; V1 had already been applied to the local dev DB); `db/dev-seed/R__dev_seed.sql` (synthetic, dev only); header note in `database/reference/schema.sql`.
+- quarkus-implementer: `application.properties` (Flyway in all profiles with `clean-disabled`, dev/test migrate at start, dev-only seed location, UTC JDBC session settings for every profile, Hibernate validate in dev/test); tests `FlywayMigrationTest` (4), `IdentitySchemaConstraintsTest` (24), `MeMembershipQueryTest` (3), `FlywayLocationsConfigTest` (11), `SqlFixtures`; `.env.example` (`DB_URL` quoted, `serverTimezone` removed).
+- Team Lead: ADRs, `OPEN_QUESTIONS.md`, `LOCAL_SETUP.md`, `BUILD-DIAGNOSTICS.md`, this entry, plan tick.
+
+**Validation evidence (independent-validator, rerun in a scratch copy and a throwaway MySQL 8.4.13):**
+| Check | Result |
+|---|---|
+| `./mvnw -B -ntp clean package` | exit 0, 77 tests, 0 failures/errors/skips |
+| Fresh install V1+V2, re-run, `validate` | applied; "No migration necessary"; valid; an edited V1 gives a checksum mismatch |
+| Upgrade V1 (+dev seed) → V2 | applied; Compose dev DB history checksums match the files (V1 not rewritten) |
+| Non-empty schema without history; `clean` | refused (CLI and prod jar, exit 1); clean disabled |
+| ADR-015 rules attacked in the real DDL | duplicate identity, bad statuses/roles, `PLATFORM_SUPER_ADMIN`, cross-school role/assigner (INSERT and UPDATE), unknown platform admin, all acting-for violations rejected; case-differing subjects and NULL-school audit accepted |
+| Collation and time | all tables `utf8mb4_0900_ai_ci`, ids/codes `ascii_bin`, timestamps `datetime(6)`; prod jar sets session `+00:00` on a `+05:30` server |
+| Dev seed | subs and issuer match the Keycloak realm; synthetic; idempotent; not on the test or packaged prod Flyway path |
+| `verify-contract-sync.sh`, realm lint, frontend format/analyze/test | all exit 0 (7 frontend tests) |
+| build-diagnostics checkpoint | PASS (`docs/reviews/BUILD-DIAGNOSTICS.md`) |
+| independent-validator | PASS WITH NOTES; D1 (dev default port inconsistent with `.env.example`/Compose) resolved by the owner's decision below; D3–D5 docs fixed |
+
+**Owner decision (2026-12-17): local MySQL host port 3307 everywhere.** `.env.example` (`MYSQL_PORT`, `DB_URL`), the Compose default host port and the `%dev` JDBC default all use 3307 (container port stays 3306), so a host MySQL on 3306 never clashes. This replaces the M0-R-007 fix (back to 3306) while keeping its point: all defaults agree.
+
+**Follow-ups (not blocking):**
+- D2: `ascii_bin` is PAD SPACE: `'TEACHER '` passes the CHECKs and `'sub '` equals `'sub'`. M1-02 must reject whitespace in subjects and never trim; consider a NO PAD comparison in a later migration.
+- D6: V2 has no data pre-check; a database holding a V1-accepted invalid acting-for row would fail V2 and need cleanup plus `flyway repair` (moot: the only V1 database, local dev, had 0 audit rows).
+- D7: `R__dev_seed.sql` is bundled in the prod jar (not on its Flyway path); the upgrade and non-empty-schema refusal are verified by hand, not by automated tests (add an upgrade harness with V3).
+- Before deployment: separate Flyway migration DB user with DDL; runtime user without DDL and INSERT/SELECT only on `audit_events`; decide how the first production `platform_admins` row is created.
+
+## 2026-12-17 — M1-02 Global user mapping from (issuer, subject): COMPLETE
+
+**Mode:** general-purpose subagents following `.claude/agents/<role>.md`, Team Lead relaying (Agent Teams unavailable). Specialists: architecture-reviewer and security-reviewer (design), quarkus-implementer, build-diagnostics, independent-validator.
+**Design:** ADR-016 (new, ACCEPTED). Reviewer conflicts resolved by the Team Lead: account status is enforced now by an `/api` request filter (security H1) rather than waiting for M1-04; provisioning uses `INSERT ... ON DUPLICATE KEY UPDATE id = id` so no duplicate-key exception (which would log the subject) is raised (security H2).
+**Not committed:** the owner asked for no commits; M1-07 and M1-02 changes are both in the working tree.
+
+**Team Lead-approved exemptions:**
+- **Contract:** none. No HTTP surface change (`GET /me` is M1-05); `verify-contract-sync.sh` passes.
+- **Frontend:** none. Nothing user-visible; sign-in screens are M1-06.
+- **Database:** no new migration; V1 already has `users`.
+- **Audit:** no `audit_events` row on first provisioning (deferred: FR-AUD-01 does not list account creation and `users.created_at` records it).
+
+**Changes (by owner):**
+- quarkus-implementer: `identity/domain` (`User`, `UserStatus`, `OidcIdentity`, `InvalidOidcIdentityException`, `UserRepository`), `identity/application` (`ResolveCurrentUser`, `OidcPrincipalResolver`, `AccountInactiveException`), `identity/infrastructure/persistence` (`UserEntity`, `PanacheUserRepository`), `shared/auth` (`PrincipalResolver`, `CurrentPrincipal`, `ResolvedPrincipal`, `ActiveUserRequestFilter`), `shared/api` (`Problem`, `ApiProblemException`, `ApiProblemExceptionMapper`), `shared/time/ClockProducer`; `OidcStartupCheck` requires an https `quarkus.oidc.token.issuer` outside dev/test; `application.properties` (`quarkus.oidc.token.issuer=${OIDC_ISSUER}`, `%dev` default, `quarkus.oidc.token.subject-required=true`); tests `CurrentUserMappingTest` (14), `ResolveCurrentUserTest` (7), `OidcIdentityTest` (15), `ActiveUserRequestFilterTest` (1), `OidcStartupCheckTest` (+6), test support under `testsupport/`.
+- Team Lead: ADR-016, `.env.example` and `LOCAL_SETUP.md` (`OIDC_ISSUER`), `OPEN_QUESTIONS.md` (Q-API-1), `BUILD-DIAGNOSTICS.md`, this entry, plan tick.
+
+**Acceptance criteria and evidence (independent-validator reran everything in a scratch copy):**
+| Criterion | Evidence | Result |
+|---|---|---|
+| FR-IDENT-01: valid token resolves the user by issuer+subject; invalid/expired → 401 | `CurrentUserMappingTest`; probe on GET/POST/HEAD | PASS |
+| First login provisions one ACTIVE row (display_name NULL, last_login_at UTC); repeat reuses it | `firstLoginProvisionsOneActiveUserAndSecondLoginReusesIt` | PASS |
+| Exact issuer/subject; whitespace, control, non-ASCII, >255, empty, numeric, missing subjects → same 401 as an invalid token, no trimming, no row, no PAD SPACE match | `OidcIdentityTest`, `CurrentUserMappingTest`, `trailingSpaceNeverResolvesToThePaddedEqualSubject` | PASS |
+| LOCKED/DISABLED → 403 problem+json `ACCOUNT_INACTIVE` on every `/api` resource; unlock effective next request | tests + validator probe resource that never calls `CurrentPrincipal`; path tricks (`//api`, `/%61pi`, `;params`, `..`) all enforced | PASS |
+| `last_login_at` throttled to 15 min, no version bump, status never overwritten | mutable-clock test | PASS |
+| Concurrent first logins → one row, no 500 | 10-way suite test; validator 40-way run `{200=40}`, 1 row | PASS |
+| No sub/token/Authorization in logs from our code; no contact data stored | log-capture test; build log review | PASS |
+| Hibernate `validate` passes with `UserEntity`; no new migration | every `@QuarkusTest` boot; migration folder V1, V2 only | PASS |
+| `shared` never imports `identity` | grep: no matches | PASS |
+| Prod start fails without an https `OIDC_ISSUER` | prod jar exit 1 (missing), fails for http | PASS |
+| No contract or Flutter change | `verify-contract-sync.sh` exit 0; format/analyze/test exit 0 (7 tests) | PASS |
+| Existing tests not weakened | diff against HEAD: only constructor argument added | PASS |
+
+**Commands (real exit codes):** `cd backend && ./mvnw -B -ntp clean package`: exit 0, 120 tests, 0 failures/errors/skips (build-diagnostics and independent-validator, separately). `scripts/verify-contract-sync.sh`: exit 0. `cd frontend && dart format --output=none --set-exit-if-changed lib test && flutter analyze && flutter test`: exit 0, 7 tests. Dev mode against Compose MySQL/Keycloak: started, `/q/health` UP, `/api/v1/me` 401 without a token. Prod jar without `OIDC_ISSUER`: exit 1 with the issuer message.
+**Not run:** a request with a real Keycloak access token in dev (direct grants are disabled in the realm; covered by WireMock tokens in tests).
+
+**Verdicts:** build-diagnostics PASS; independent-validator PASS WITH NOTES (no FAIL).
+
+**Follow-ups (not blocking):**
+- V-D1 (LOW): automatic OPTIONS responses skip `ActiveUserRequestFilter`; a LOCKED token gets 200 with an `Allow` list (no resource code runs). Decide in M1-04.
+- V-D2 (LOW): a `users` row with a trailing space inserted directly by SQL would make the padded-equal subject fail with 500 (fails closed). Add a CHECK or BINARY comparison in a later migration.
+- V-D3 (INFO): a second deadlock or a failed throttled `last_login_at` write fails the request with 500.
+- V-D4 (INFO): add a committed regression test with a resource that never calls `CurrentPrincipal` (validator proved enforcement with a throwaway probe). Do in M1-04, which touches the filter.
+- BD P3: deprecated-API note in `ResolveCurrentUserTest`; fixed test port 8081 collides when runs overlap (consider `%test.quarkus.http.test-port=0`).
+- Security: Quarkus OIDC logs a non-string `sub` value at WARN (outside our code); consider redaction or a log level for `io.quarkus.oidc.runtime.OidcProvider`. Consider requiring `azp = school-platform-app` (security L3).
+- Provisioning-rate alert on `identity.users.provisioned`; retention for users with no memberships under Q-PRIV-2 (security M5).
+- Contract: OIDC 401s have no problem+json body although the contract declares one; `ACCOUNT_INACTIVE` not yet listed in the contract. Q-API-1 must be settled before M1-05.
+
+## 2026-12-17 — M1-03 School membership, role and permission resolution: COMPLETE
+
+**Mode:** general-purpose subagents following `.claude/agents/<role>.md`, Team Lead relaying (Agent Teams unavailable). Specialists: architecture-reviewer + database-specialist (design), security-reviewer (design), database-specialist (V3), quarkus-implementer, build-diagnostics, independent-validator.
+**Design:** ADR-017 (new, ACCEPTED; supersedes ADR-015's role-list bullet). Owner decisions: Q-ROLE-1 (only the Platform Admin appoints a Principal; Platform Admin or Principal appoints a School Admin), Q-ROLE-2 (platform admins hold no school roles), Q-ROLE-3 (non-teaching staff: school profile and own notifications only). Stale Q-ONB-6 recommendation row marked superseded.
+**Not committed:** owner's request.
+
+**Team Lead-approved exemptions:** no contract change (no endpoint; `/me` is M1-05; `roles` is a free-form string array, so the new role needs no contract change); no frontend change (nothing user-visible until M1-05/M1-06); no audit writes (M1-03 changes nothing; action codes defined for M2-03).
+
+**Changes (by owner):**
+- database-specialist: `db/migration/V3__m1_non_teaching_staff_role.sql` (one atomic ALTER: role CHECK now `CAST(role_code AS BINARY) IN (...)` with `NON_TEACHING_STAFF`); role comment in `database/reference/schema.sql`.
+- quarkus-implementer: `shared/auth` (`Permission`, `PlatformPermission`, `PermissionDeniedException` → 403 `PERMISSION_DENIED`, `SchoolAccess`, `SchoolAccessResolver`, `PlatformAccess`, `PlatformAccessResolver`); `identity/domain` (`RoleCode`, `MembershipStatus`, `RolePermissions` v1, `RoleAssignmentPolicy`, `ActiveMembershipRoles`, repository ports, `MembershipAuditActions`); `identity/application` (`ResolveSchoolAccess`, `ResolvePlatformAccess`, `Ids`); `identity/infrastructure/persistence` (membership, role and platform-admin entities and adapters); tests `RoleAssignmentPolicyTest` (43), `RolePermissionsTest` (17), `SchoolAccessResolverTest` (14), `SchoolAccessMappingTest` (8), `SchoolAccessTest` (4), `IdentitySchemaConstraintsTest` (24 → 36), `FlywayMigrationTest` (4 → 5); M1-02 P3 fixes: `%test.quarkus.http.test-port=0`, deprecated API removed from `ResolveCurrentUserTest`.
+- Team Lead: ADR-017, `OPEN_QUESTIONS.md` (Q-ROLE-1..3), `BUILD-DIAGNOSTICS.md`, this entry, plan tick.
+
+**Implementation is stricter than ADR-017 in three places (accepted by the Team Lead):** only the Platform Admin touches a target holding `PRINCIPAL`, and only the Platform Admin or a `PRINCIPAL` touches a target holding `SCHOOL_ADMIN`, for every action; `STUDENT` is never granted through `GRANT_NEW_STAFF`; the Platform Admin cannot grant or revoke `STUDENT`/`PARENT` (Q-ONB-1). Permissions needing an object check are flagged explicitly (`requiresObjectCheck()`), covering names that contain `ASSIGNED`, `LINKED` or `OWN`.
+
+**Acceptance criteria and evidence (independent-validator, scratch copy + throwaway MySQL 8.4):**
+| Criterion | Evidence | Result |
+|---|---|---|
+| Catalogue matches ADR-017, `VERSION = 1` pinned, no wildcard | `RolePermissionsTest` golden matrix | PASS |
+| Teacher and non-teaching staff have no school-wide student/guardian read; platform permissions separate and touch no student data | code + tests | PASS |
+| Union of roles for one ACTIVE membership in an ACTIVE school; empty for suspended/removed membership, suspended/closed school, other school, unknown or malformed id, no roles, platform admin; next-call status changes; bound parameters | `SchoolAccessResolverTest`, `SchoolAccessMappingTest` | PASS |
+| Role-assignment policy (Q-ROLE-1, Q-ONB-6): no escalation, no self-change, no cross-school, last leader kept, no roles to platform admins | `RoleAssignmentPolicyTest` (43) + validator's own 8 escalation tests, all denied | PASS (notes N1, N2) |
+| V3 fresh install, upgrade from V1+V2+seed, byte-exact CHECK, V1/V2 unchanged | Flyway runs exit 0; manual inserts rejected with 3819; sha256 unchanged; local dev DB migrated to V3 and validates | PASS |
+| Hibernate `validate` with new entities; `shared` never imports `identity`; no endpoint; no contract/frontend change | Quarkus test boot; grep; git status | PASS |
+| Existing tests not weakened | diff against pre-M1-02 snapshot | PASS |
+
+**Commands (real exit codes):** `cd backend && ./mvnw -B -ntp clean package`: exit 0, 219 tests, 0 failures/errors/skips (build-diagnostics and validator separately). `scripts/verify-contract-sync.sh`: exit 0. Frontend format/analyze/test: exit 0 (7 tests). Dev mode: Flyway applied V3 to the local dev DB ("Successfully applied 1 migration ... now at version v3"), `/q/health` UP, `/api/v1/me` 401.
+
+**Verdicts:** build-diagnostics PASS; independent-validator PASS WITH NOTES (no FAIL).
+
+**Follow-ups:**
+- **N1 (MEDIUM, mandatory in M2-03):** the policy treats a membership with no roles as "new", so a teacher's `GRANT_NEW_STAFF` would be allowed on an ACTIVE membership whose roles a Principal revoked, or on a REMOVED one. M2-03 must call `GRANT_NEW_STAFF` only inside the transaction that creates the membership, and the policy should also require the target to be newly created (add a flag) before M2-03 ships.
+- **N2 (LOW, decide in M2-03):** the Platform Admin may suspend or remove a `STUDENT`/`PARENT` membership but may not revoke those roles. Team Lead default for M2-03: deny both, consistent with Q-ONB-1.
+- N3 (INFO): `PRINCIPAL` has `STUDENT_MANAGE`, `GUARDIAN_MANAGE` and `SCHOOL_PROFILE_MANAGE` (PRD table says view/approve); consistent with Q-ONB-6, Q-ROLE-1 and Q-ONB-2. The golden test is the per-permission spec.
+- N4 (INFO): ADR-017 says names "ending" in the object-check suffixes; code uses "contains" (stricter, correct).
+- M1-04: pass the raw `X-School-Id` to `SchoolAccessResolver.resolve`; same 403 whether the school is unknown or the caller is not a member; filter priority above `ActiveUserRequestFilter.PRIORITY`; add the V-D4 regression test from M1-02.
+- M2-03: load roles, status and the ACTIVE leader count under a school-row lock, call `RoleAssignmentPolicy.decide`, write `MembershipAuditActions` events (including denied attempts); clear role rows when a membership is REMOVED.
+- P3: remaining test-source deprecated API (`PlatformEndpointsTest`, `TokenRedactingLogFilterTest`, `FlywayLocationsConfigTest`); `platform_admins` has no revoke/audit path yet (security M6).
+
+## 2026-12-17 — ADR-018 BIGINT ids (owner request): DONE
+
+**Mode:** Team Lead alone (no subagents); not independently validated yet. **Not committed.**
+**Decision:** every primary key is `BIGINT AUTO_INCREMENT`, every foreign key `BIGINT`, Java `Long`, API `int64` with maximum 2^53 - 1 (ADR-018). The owner chose to expose these ids directly in the API.
+
+**Changes:**
+- SQL: `V1__m1_identity_tenancy.sql` edited in place (never committed or deployed; ADR-018); `db/dev-seed/R__dev_seed.sql` ids 1..7; `database/reference/schema.sql` (46 tables, no `CHAR(36)` left). V2 and V3 unchanged (no id columns).
+- Backend: entities `Long` + `IDENTITY`; domain/auth records `Long`; `Ids.canonicalId` (strict decimal, 1..2^53 - 1) replaces `canonicalUuid`; provisioning is `INSERT ... SELECT ... WHERE NOT EXISTS ... ON DUPLICATE KEY UPDATE` and the provisioned counter uses its row count.
+- Tests: fixed UUIDs replaced by numbers; resolver and user fixtures use generated keys; the id-collision test replaced by an increasing-id test; the id parser test rewritten (signs, leading zeros, whitespace, 2^53 overflow, non-ASCII digits).
+- Contract: schema `Uuid` replaced by `Id` (113 references, including `X-School-Id`); synced; Dart SDK regenerated (ids are `int`).
+- Docs: ADR-018, PRD §19 and the school-context row, `.claude/rules/backend.md`, `.claude/agents/database-specialist.md`, `backend-structure.md`.
+
+**Commands (real exit codes):**
+- `cd backend && mvn -q test`: exit 0, 219 tests, 0 failures/errors/skips (MySQL 8.4 Dev Services).
+- `scripts/sync-openapi.sh`: exit 0. `scripts/generate-api-client.sh` (with `~/flutter/bin` on PATH): exit 0.
+- `scripts/verify-contract-sync.sh`: exit 0 (hash matches; OpenAPI validation: no issues).
+- `cd frontend && dart format --output=none --set-exit-if-changed lib test`: exit 0; `flutter analyze`: no issues; `flutter test`: 7 passed.
+- Throwaway MySQL 8.4: reference schema loads (46 tables, 0 `char(36)` columns); V1+V2+V3+dev seed load (6 users, 8 role rows).
+
+**Pending:**
+- Done (owner-approved, 2026-12-17): the local dev schema `school_platform` was dropped and recreated (synthetic seed data only). `mvn quarkus:dev` then applied V1, V2, V3 and the dev seed (Flyway: 4 migrations, success); `users.id` is `bigint` and the seed users have ids 1 to 6.
+- Independent validation and a security review of the id change (IDOR tests become mandatory in every slice with id path parameters).
+
+## 2026-12-17 — M1-04 Tenant context (X-School-Id) for all protected endpoints: COMPLETE
+
+**Mode:** general-purpose subagents following `.claude/agents/<role>.md`, Team Lead relaying (Agent Teams unavailable). Specialists: architecture-reviewer + security-reviewer (design, parallel), api-contract-auditor (contract), quarkus-implementer (backend, 2 fix rounds), build-diagnostics, independent-validator (3 runs).
+**Design:** ADR-019 (new, ACCEPTED). Reviewer conflicts resolved by the Team Lead: opt-out is method-level only (security); no `@PlatformScoped` yet (architecture); the denial counter has no tags (security); `Cache-Control: no-store`, a reactive-method architecture test and a user-match assertion adopted (security).
+**Not committed:** owner's request.
+
+**Team Lead-approved exemptions:** no database change (M1-04 only reads the V1 tables); no hand-written Flutter change (the school switcher and the Dio `X-School-Id` interceptor are M1-06). The generated Dart SDK was regenerated through the script (comment-only changes).
+
+**Changes (by owner):**
+- quarkus-implementer: `shared/auth` `WithoutSchoolContext` (method-level), `SchoolContextRequestFilter` (priority `ActiveUserRequestFilter.PRIORITY + 100`, fail closed), `CurrentSchool`, `SchoolContextRequiredException` (400), `SchoolAccessDeniedException` (403), `MethodNotAllowedException` + `ApiOptionsRejectFilter` (405 for OPTIONS on /api, closes V-D1), `ApiNoStoreResponseFilter` plus `quarkus.http.filter.api-no-store` (`/api([;/].*)?`) in `application.properties`. Tests: `SchoolContextRequestFilterTest`, `SchoolContextWrongUserTest`, `ApiOptionsRejectFilterTest`, `ApiCorsPreflightTest`, `ApiNoStoreTest`, `CurrentSchoolTest`, `architecture/SchoolContextExemptionsTest` (golden opt-out allowlist, no sub-resource locators, no reactive/@NonBlocking/@RunOnVirtualThread /api methods, root-path guard), `ApiDenyByDefaultTest` extended (M0-R-019), test resources in `testsupport` (V-D4 `NoPrincipalTestResource`). `PrincipalTestResource` GET gained `@WithoutSchoolContext` (user-level, like /me).
+- api-contract-auditor: contract v1.0.2: `SchoolContext` rules, `BadRequest`/`Forbidden` and `Problem.code` describe the codes (open set, no enum), 400 and 403 added to 61 school-scoped operations, `/me` ignores `X-School-Id`; synced; Dart SDK regenerated (no API surface change).
+- Team Lead: ADR-019, this entry, plan tick, `OPEN_QUESTIONS.md` (Q-SEC-1).
+
+**Acceptance criteria and evidence:**
+| Criterion | Evidence | Result |
+|---|---|---|
+| FR-IDENT-02: no ACTIVE membership in the requested school gives 403 | `SchoolContextRequestFilterTest` + validator probes: unknown, other, SUSPENDED/CLOSED school, SUSPENDED/REMOVED membership, no or unknown roles, platform admin, malformed and 5000-digit ids all give one byte-identical 403 | PASS |
+| Deny by default; only reviewed method-level opt-outs | golden allowlist (empty in production); interface-declared opt-out ignored (validator probe) | PASS |
+| Header handling | missing/empty/repeated (also case-variant duplicates) give 400; `a,b` gives 403; surrounding spaces stripped by Vert.x (documented) | PASS |
+| Order and fail-closed | anonymous 401, LOCKED 403 `ACCOUNT_INACTIVE` before the tenant check; body not read before denial (20 MB invalid JSON gives 403); HEAD and sub-resource paths checked; 400 parallel mixed calls correct | PASS |
+| No ids in bodies, logs or metrics | fixed detail, DEBUG log without ids, counter without tags | PASS |
+| V-D1, V-D4, M0-R-019 | OPTIONS 405 without `Allow` (LOCKED included), CORS preflight still 200; untouched-resource test; `/api`, deep path and POST give 401 | PASS |
+| `Cache-Control: no-store` on every /api response | exactly one header on 200/400/401/403/404/405/500 including `/api;x=1/...`; none outside /api | PASS (note I1) |
+| Contract matches behaviour | `verify-contract-sync.sh`; validator scan of 61 operations | PASS |
+
+**Commands (real exit codes):** `cd backend && ./mvnw -B -ntp clean package`: exit 0, 260 tests, 0 failures/errors/skips (Team Lead final run; also build-diagnostics at 254 and validator at 259/260). `scripts/verify-contract-sync.sh`: exit 0. Frontend `dart format --output=none --set-exit-if-changed lib test`, `flutter analyze`, `flutter test`: exit 0, 7 tests (build-diagnostics). Dev mode against Compose MySQL/Keycloak: Flyway up to date, Hibernate validate clean, started; CORS preflight 200.
+
+**Verdicts:** build-diagnostics PASS; independent-validator round 1 PASS WITH NOTES (D1, D2 LOW fixed; D3, D4 INFO fixed), round 2 FAIL (N1 LOW: matrix path escaped no-store; fixed), round 3 PASS WITH NOTES.
+
+**Follow-ups:**
+- I1 (INFO): an encoded semicolon (`/api%3Bx=1/...`) gives 401/404 without `Cache-Control` (no handler runs, no data). Optional: case-insensitive pattern covering `%3B`.
+- Q-SEC-1: per-user rate limit on `SCHOOL_ACCESS_DENIED` (ids are sequential, ADR-018) in M1-05 or infrastructure.
+- M1-05: `/me` gets `@WithoutSchoolContext` and joins the golden allowlist; it must reveal nothing about schools the caller is not in.
+- `/devices` has no `SchoolContext` in the contract; decide opt-out or contract change in its slice. M0-R-020 stays conditional on Q-OPS-1.
+- The D4 guard does not see a root path set through environment variables or profile files.
+- P3 (build-diagnostics): deprecation notes in `TokenRedactingLogFilter` and `PlatformEndpointsTest`.
+
+## Prerequisite overrides
+
+| Date | Target | What was missing | Owner's reason |
+|---|---|---|---|
+| 2026-12-17 | M1-07 (before M1-02..M1-06) | M1-02..M1-06 not ticked (plan order) | Owner chose "skip the review and continue" with M1-07 next, because M1-02 needs the `users` table that M1-07 creates. Not a milestone-gate override: M0 is complete and tagged. |
 

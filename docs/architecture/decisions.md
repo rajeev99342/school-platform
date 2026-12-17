@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-Rules for adding, accepting and superseding ADRs are in `docs/development/AGENT_WORKFLOW.md` ("ADR rules"). The next free number is **ADR-014**.
+Rules for adding, accepting and superseding ADRs are in `docs/development/AGENT_WORKFLOW.md` ("ADR rules"). The next free number is **ADR-018**.
 
 ## ADR-001 — Quarkus modular monolith
 
@@ -73,23 +73,23 @@ Kept in its own file: [`ADR-010-openapi-3.0.3-for-dart-codegen.md`](ADR-010-open
 
 ## ADR-011 — Identity, roles and permissions
 
-**Status:** PROPOSED (pending owner decisions Q-ID-1 and Q-ID-6 in `docs/product/OPEN_QUESTIONS.md`). Schema and contract changes are deferred to the M1 V1 migration.
+**Status:** ACCEPTED (owner decisions Q-ID-1 and Q-ID-6, 2026-12-17). Implemented by the M1-07 V1 migration and M1-02..M1-05. Sign-in method (phone + SMS OTP at the IdP) does not change this ADR: the phone is an IdP credential, not an application identity key.
 
-**Decision (proposed):**
+**Decision:**
 - `(issuer, subject)` from the OIDC provider is the only identity key. Email and phone are contact attributes: not unique, and never used to auto-link a login to an existing record.
 - Roles are fixed system roles. Each role's permission set is defined in code and versioned. `role_permissions` tables can be added later without breaking this design.
 - `GET /me` is callable before a school is chosen. It returns the caller's ACTIVE memberships of ACTIVE schools in the `Membership` shape (`schoolId`, `schoolName`, `roles`, `status`).
 - Any permissions or roles returned to the client are for UX only. Backend authorization is authoritative on every request.
 
-**Not modelled yet:** a permission-customisation schema (school-defined roles or `role_permissions` tables) is not modelled, pending Q-ID-1.
+**Not modelled yet:** a permission-customisation schema (school-defined roles or `role_permissions` tables). Q-ID-1 decided fixed roles for M1 and the pilot; it can be added later as an additive change. The `users` table stores no email or phone (ADR-015).
 
 **Reason:** Email-based identity breaks for shared guardian contacts and for IdP changes, and school-customisable roles are a policy decision the owner has not made.
 
 ## ADR-012 — Invitation and membership lifecycle
 
-**Status:** PROPOSED (pending Q-ID-2).
+**Status:** ACCEPTED (owner decision Q-ID-2, 2026-12-17: invitation-only linking, single use, 7-day expiry, re-issue revokes the previous invitation in the same transaction; Q-ID-7 relink reuses this flow).
 
-**Decision (proposed):**
+**Decision:**
 - A `school_invitations` table records invitations for a school, a target record (staff or guardian) and a role.
 - The token has 256 bits of entropy, is shown once and only its SHA-256 is stored. It expires after 7 days by default and is single use. Resending revokes the previous invitation.
 - A membership is created only inside an authenticated acceptance transaction. There is no auto-match on email or phone.
@@ -106,7 +106,7 @@ Kept in its own file: [`ADR-010-openapi-3.0.3-for-dart-codegen.md`](ADR-010-open
 
 ## ADR-013 — Schema baseline for Flyway
 
-**Status:** ACCEPTED for the M0.1 parts. PROPOSED for the M1 parts.
+**Status:** ACCEPTED (M0.1 parts 2026-12-16; M1 parts 2026-12-17 by the Team Lead in M1-07, with the refinements recorded in ADR-015).
 
 **Accepted (M0.1):**
 - Server-generated identifiers and keys, such as `file_assets.object_key`, use `CHARACTER SET ascii COLLATE ascii_bin`. This keeps unique keys under the InnoDB 3072-byte limit.
@@ -143,3 +143,84 @@ Kept in its own file: [`ADR-010-openapi-3.0.3-for-dart-codegen.md`](ADR-010-open
 
 **Consequences:** Local development now needs the Compose Keycloak running. Production self-hosting of Keycloak (TLS, its own database, backups, upgrades) needs its own plan item before deployment. The `com.acme.schoolplatform` redirect scheme is a placeholder to rename before release.
 
+## ADR-015 — V1 migration scope and identity data minimisation
+
+**Status:** ACCEPTED (Team Lead, M1-07, 2026-12-17; reversible by later additive migrations). The role-list bullet is SUPERSEDED by ADR-017 (adds `NON_TEACHING_STAFF`); the rest stands.
+
+**Decision:**
+- `V1__m1_identity_tenancy.sql` creates only `schools`, `users`, `platform_admins`, `school_memberships`, `membership_roles` and `audit_events`. `school_invitations` is created in the M2 migration together with `staff` and `guardians` (M2-03), because its composite FKs target those tables and no M1 item accepts invitations. `school_roles` and `user_devices` are not created.
+- Roles are stored as `membership_roles.role_code` with a CHECK on the fixed code list (`SCHOOL_ADMIN`, `PRINCIPAL`, `TEACHER`, `STUDENT`, `PARENT`); several roles per membership (Q-ID-3). `PLATFORM_SUPER_ADMIN` is never a school role: platform administrators are listed in the app-owned `platform_admins` table (Q-ID-4; ADR-014 forbids IdP roles for authorization).
+- `users` holds identity and a display name only: `(oidc_issuer, oidc_subject)` unique with `ascii_bin` collation (OIDC values are case-sensitive), nullable `display_name`, status (`ACTIVE`/`LOCKED`/`DISABLED`, no `INVITED`) and `last_login_at`. **No email or phone columns**: the phone is the IdP login credential (sign-in decision 2026-12-17), and contact details belong to school records (staff/guardian, M2). This refines ADR-011's "contact attributes" wording.
+- Membership status is `ACTIVE`/`SUSPENDED`/`REMOVED`; school status `ACTIVE`/`SUSPENDED`/`CLOSED`. Composite FKs prove existence only; active status is checked per request (M1-04).
+- `audit_events` has nullable `school_id` (platform events), `acting_for_type`/`acting_for_id` (a parent using a child's student view), `reason` and `outcome`. Payloads must never contain tokens, token hashes, contact details or answers (application allowlist). In production the runtime DB user gets INSERT/SELECT only on this table.
+- ADR-013 M1 refinements: per-table `utf8mb4`/`utf8mb4_0900_ai_ci`, with identifiers, statuses and role codes in `ascii_bin` (exception: `schools.code` stays `utf8mb4_0900_ai_ci` on purpose so school codes are unique regardless of case). `ascii_bin` is a PAD SPACE collation, so the application must reject leading or trailing whitespace in OIDC subjects and codes and never trim them (M1-02); `DATETIME(6)` in UTC everywhere, enforced with `connectionTimeZone=UTC`, `forceConnectionTimeZoneToSession=true` and `quarkus.hibernate-orm.jdbc.timezone=UTC` for every profile.
+- Flyway runs at start in `dev` and `test`; production stays behind `FLYWAY_MIGRATE_AT_START` until a deployment plan exists (separate migration DB user with DDL rights; runtime user without DDL). `clean-disabled=true` in all profiles. Synthetic dev seed data lives in `db/dev-seed` and is on the Flyway path only in `dev`; tests insert their own fixtures.
+- JPA entities are added by the slices that use them (M1-02 users, M1-03 memberships and roles). Hibernate `validate` is configured in `dev`/`test` now but is inert until the first entity exists; M1-02 and M1-03 must show it passing.
+
+**Reason:** Keep V1 small, honest and tenant-safe, avoid unused tables and speculative code, and minimise personal data about children and guardians (DPDP).
+
+## ADR-016 — Just-in-time user provisioning and per-request account status
+
+**Status:** ACCEPTED (Team Lead, M1-02, 2026-12-17; reversible).
+
+**Decision:**
+- A `users` row is created on the first authenticated `/api` request whose token has a valid issuer and subject (ADR-012: rows only after an authenticated login). The new user has no membership and is not a platform admin, so it has no privileges.
+- Identity is the token's `iss` and raw `sub` claim, compared exactly. Both must be 1–255 printable ASCII characters (0x21–0x7E); values are never trimmed. Anything else gets the same 401 as an invalid token. `getName()`/`preferred_username` are never used, and `display_name` stays NULL.
+- The issuer is pinned with `quarkus.oidc.token.issuer` (`OIDC_ISSUER`, https outside dev/test). Changing it creates new, unlinked users; a relink follows Q-ID-7.
+- Provisioning runs in its own transaction with `INSERT ... ON DUPLICATE KEY UPDATE id = id`, then a re-read, so concurrent first logins produce one row without a duplicate-key error being logged.
+- Account status is read from the database on every `/api` request by `ActiveUserRequestFilter` (before any tenant logic); LOCKED and DISABLED both get 403 problem+json `ACCOUNT_INACTIVE`. No cross-request cache.
+- `last_login_at` is updated by a targeted UPDATE at most once per 15 minutes, without bumping `version` or touching `status`.
+- No audit event on provisioning for now; `users.created_at` records it.
+
+**Reason:** Users must exist before invitations or join requests can attach memberships, locked accounts must lose access immediately (Q-ID-5), and the OIDC subject is pseudonymous personal data that must never reach logs.
+
+## ADR-017 — Role catalogue v1, NON_TEACHING_STAFF and role-assignment policy
+
+**Status:** ACCEPTED (Team Lead with owner decisions Q-ONB-6 and Q-ROLE-1, M1-03, 2026-12-17). Supersedes the role-list bullet of ADR-015.
+
+**Decision:**
+- School role codes are `SCHOOL_ADMIN`, `PRINCIPAL`, `TEACHER`, `NON_TEACHING_STAFF`, `STUDENT`, `PARENT`. V3 replaces the CHECK with a byte-exact `CAST(role_code AS BINARY) IN (...)`, so PAD SPACE and case variants are rejected. `PLATFORM_SUPER_ADMIN` is still never a school role.
+- Permissions are defined in code (`RolePermissions`, `VERSION = 1`), pinned by a golden-matrix test. Modules check permissions, never role codes. School permissions (`Permission`) and platform permissions (`PlatformPermission`) are separate types; a platform admin can never satisfy a school permission. Platform permissions never read student or guardian data (Q-ONB-1).
+- A permission only says what a role may attempt. Names ending `_ASSIGNED`, `_LINKED` or `_OWN` always need an object-level check in the slice that uses them (teaching assignment, active guardian link, own record). `TEACHER` and `NON_TEACHING_STAFF` have no school-wide student or guardian read.
+- Access is the union of the roles of one ACTIVE membership in one ACTIVE school, read per request with no cross-request cache. A membership with no roles, or only unknown role codes, has no access. Unknown codes are ignored with a warning and never grant anything.
+- Role-assignment policy (pure domain rule; enforced by M2-03 use cases):
+  - `PRINCIPAL`: granted and revoked only by the Platform Admin (Q-ROLE-1).
+  - `SCHOOL_ADMIN`: granted by the Platform Admin or an ACTIVE `PRINCIPAL` of the same school; revoked by the same.
+  - `TEACHER`, `NON_TEACHING_STAFF`: granted by the Platform Admin, `PRINCIPAL`, `SCHOOL_ADMIN`, or a `TEACHER` (only on a new staff membership, never on an existing one; Q-ONB-6). Revoked by `PRINCIPAL` or `SCHOOL_ADMIN`.
+  - `STUDENT`: only by approving a join request (class teacher, with the M2 object check) or by `PRINCIPAL`/`SCHOOL_ADMIN`. `PARENT`: only through the code or invitation acceptance flow, never granted by an actor.
+  - Nobody changes their own roles. Actor and target must be in the same school. No change may leave an ACTIVE school without an ACTIVE `PRINCIPAL` or `SCHOOL_ADMIN` (role revoke, suspension or removal); M2-03 enforces this under a school-row lock.
+  - A user listed in `platform_admins` is refused school roles (owner decision Q-ROLE-2; limits damage from a compromised master account).
+- Reactivating a REMOVED membership restores no roles: M2-03 clears role rows on removal, and the resolver ignores roles of non-ACTIVE memberships.
+- M1-03 writes no audit rows (it changes nothing). It defines the action codes `MEMBERSHIP_ROLE_GRANTED`, `MEMBERSHIP_ROLE_REVOKED`, `MEMBERSHIP_STATUS_CHANGED`; M2-03 writes them in the same transaction as the change, including denied attempts, with ids and role codes only.
+
+**Reason:** Owner decisions allow teachers to add staff, so escalation must be impossible by construction, and child data must stay behind object-level checks.
+
+## ADR-018 — BIGINT (Java long) ids instead of UUID strings
+
+**Status:** ACCEPTED (owner decision, 2026-12-17; Team Lead). Replaces the UUID-string id convention of the reference schema (PRD §19) and of ADR-013/ADR-015's V1 tables.
+
+**Decision:**
+- Every primary key is `BIGINT NOT NULL AUTO_INCREMENT` and every foreign key is `BIGINT`, in the Flyway migrations and in `database/reference/schema.sql`. Join tables keep their composite keys (`membership_roles`, `platform_admins`), now made of BIGINT columns. `audit_events.entity_id` and `acting_for_id` are BIGINT too.
+- MySQL assigns ids; the application never generates them. JPA entities use `Long` with `@GeneratedValue(strategy = IDENTITY)`; domain and auth records (`User`, `SchoolAccess`, `PlatformAccess`, `ResolvedPrincipal`, `RoleAssignmentPolicy`) use `Long`.
+- Just-in-time user provisioning (ADR-016) becomes `INSERT ... SELECT ... WHERE NOT EXISTS (same identity) ON DUPLICATE KEY UPDATE id = users.id`: one row means this call created the user, a concurrent duplicate is still a no-op without a logged error, and CHECK violations are still raised.
+- The API exposes the same numbers: schema `Id` is `integer`/`int64`, minimum 1, maximum 2^53 - 1 (9007199254740991), so values stay exact in JavaScript and Flutter web (Dart `int`). `X-School-Id` and id path parameters are parsed strictly: plain decimal, no sign, leading zero or whitespace, at most 2^53 - 1; anything else gets the same answer as an unknown school.
+- Ids are sequential and therefore guessable and countable. They are never a secret or an authorization input: every request still checks membership, permission and object ownership (IDOR tests per `.claude/rules/security.md`). Anything shared outside the app (invitation tokens, join codes, file URLs) stays random and non-sequential.
+- Timestamp- or random-based 64-bit ids (Snowflake, TSID) are not used: they exceed 2^53 and would be corrupted on Flutter web unless sent as strings.
+- `V1__m1_identity_tenancy.sql` was edited in place, once, because it was never committed or deployed; only local dev databases had applied it and must be recreated. From now on the forward-only rule applies again.
+
+**Reason:** Owner preference for long ids; BIGINT keys are smaller and faster to index and join than CHAR(36), and ordered inserts suit InnoDB clustered indexes. The enumeration risk is covered by the authorization rules that already apply to every request.
+
+## ADR-019 — Tenant context filter (X-School-Id), deny by default
+
+**Status:** ACCEPTED (Team Lead, M1-04, 2026-12-17, after architecture and security review; reversible).
+
+**Decision:**
+- Every JAX-RS resource method under `/api` requires a school context unless the method itself carries `@WithoutSchoolContext` (method level only; class-level opt-out is not possible). Opt-outs are for user-level (`/me`) and platform endpoints and are pinned by a golden allowlist test. Platform endpoints use the opt-out plus `PlatformAccess.require`.
+- `SchoolContextRequestFilter` (`shared.auth`, post-matching, priority `ActiveUserRequestFilter.PRIORITY + 100`) runs after the active-user check. It fails closed: anonymous callers and a missing resource method are rejected. It reads `X-School-Id` as a header list, passes the single raw value to `SchoolAccessResolver`, and stores the result in the request-scoped `CurrentSchool`, whose `get()` never returns null and throws (500) when no context was resolved.
+- Absent, empty or repeated header: 400 `SCHOOL_CONTEXT_REQUIRED`. Anything else that fails (malformed id, unknown, suspended or closed school, no or inactive membership, no known roles, platform admin): one 403 `SCHOOL_ACCESS_DENIED` with a byte-identical body, so responses never reveal whether a school exists (ids are sequential, ADR-018).
+- Automatic `OPTIONS` on `/api` is rejected with 405 `METHOD_NOT_ALLOWED` before matching (closes M1-02 V-D1). Every `/api` response carries `Cache-Control: no-store`.
+- Denials increment `tenant.school_context.denied` (no tags, because `/q/metrics` is unauthenticated until Q-OPS-1) and log at DEBUG without ids. No audit row per denial (row growth and DoS); a per-user rate limit on denials is an open item.
+- Sub-resource locators and non-blocking reactive resource methods are not allowed under `/api` (architecture tests), so the filter always sees the final method and the blocking database read never runs on the event loop.
+- A suspension or removal takes effect on the next request (the check commits before the use case runs). Any future path or body `schoolId` must equal the resolved context and is never used for data access (ADR-003).
+
+**Reason:** Tenant isolation must not depend on each module remembering to check; forgetting must fail closed.

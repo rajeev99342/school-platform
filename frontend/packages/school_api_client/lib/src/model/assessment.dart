@@ -13,7 +13,7 @@ part 'assessment.g.dart';
 /// Assessment
 ///
 /// Properties:
-/// * [teachingAssignmentId] 
+/// * [teachingAssignmentId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [title] 
 /// * [instructions] 
 /// * [assessmentType] 
@@ -22,7 +22,7 @@ part 'assessment.g.dart';
 /// * [durationMinutes] 
 /// * [totalMarks] 
 /// * [questionIds] 
-/// * [id] 
+/// * [id] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [status] 
 /// * [publishedAt] 
 @BuiltValue()
@@ -30,8 +30,9 @@ abstract class Assessment implements AssessmentCreate, Built<Assessment, Assessm
   @BuiltValueField(wireName: r'publishedAt')
   DateTime? get publishedAt;
 
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'id')
-  String? get id;
+  int? get id;
 
   @BuiltValueField(wireName: r'status')
   String? get status;
@@ -98,13 +99,13 @@ class _$AssessmentSerializer implements PrimitiveSerializer<Assessment> {
       yield r'id';
       yield serializers.serialize(
         object.id,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(int),
       );
     }
     yield r'questionIds';
     yield serializers.serialize(
       object.questionIds,
-      specifiedType: const FullType(BuiltList, [FullType(String)]),
+      specifiedType: const FullType(BuiltList, [FullType(int)]),
     );
     yield r'title';
     yield serializers.serialize(
@@ -133,7 +134,7 @@ class _$AssessmentSerializer implements PrimitiveSerializer<Assessment> {
     yield r'teachingAssignmentId';
     yield serializers.serialize(
       object.teachingAssignmentId,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(int),
     );
   }
 
@@ -201,16 +202,16 @@ class _$AssessmentSerializer implements PrimitiveSerializer<Assessment> {
         case r'id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.id = valueDes;
           break;
         case r'questionIds':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+            specifiedType: const FullType(BuiltList, [FullType(int)]),
+          ) as BuiltList<int>;
           result.questionIds.replace(valueDes);
           break;
         case r'title':
@@ -246,8 +247,8 @@ class _$AssessmentSerializer implements PrimitiveSerializer<Assessment> {
         case r'teachingAssignmentId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(int),
+          ) as int;
           result.teachingAssignmentId = valueDes;
           break;
         default:

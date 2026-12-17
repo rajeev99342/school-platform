@@ -11,23 +11,26 @@ part 'assignment_submission.g.dart';
 /// AssignmentSubmission
 ///
 /// Properties:
-/// * [id] 
-/// * [assignmentId] 
-/// * [studentId] 
+/// * [id] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
+/// * [assignmentId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
+/// * [studentId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [status] 
 /// * [submittedAt] 
 /// * [marksAwarded] 
 /// * [teacherFeedback] 
 @BuiltValue()
 abstract class AssignmentSubmission implements Built<AssignmentSubmission, AssignmentSubmissionBuilder> {
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'id')
-  String? get id;
+  int? get id;
 
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'assignmentId')
-  String? get assignmentId;
+  int? get assignmentId;
 
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'studentId')
-  String? get studentId;
+  int? get studentId;
 
   @BuiltValueField(wireName: r'status')
   String? get status;
@@ -68,21 +71,21 @@ class _$AssignmentSubmissionSerializer implements PrimitiveSerializer<Assignment
       yield r'id';
       yield serializers.serialize(
         object.id,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(int),
       );
     }
     if (object.assignmentId != null) {
       yield r'assignmentId';
       yield serializers.serialize(
         object.assignmentId,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(int),
       );
     }
     if (object.studentId != null) {
       yield r'studentId';
       yield serializers.serialize(
         object.studentId,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(int),
       );
     }
     if (object.status != null) {
@@ -139,24 +142,24 @@ class _$AssignmentSubmissionSerializer implements PrimitiveSerializer<Assignment
         case r'id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.id = valueDes;
           break;
         case r'assignmentId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.assignmentId = valueDes;
           break;
         case r'studentId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.studentId = valueDes;
           break;

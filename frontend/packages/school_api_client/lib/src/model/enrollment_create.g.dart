@@ -9,14 +9,14 @@ part of 'enrollment_create.dart';
 abstract class EnrollmentCreateBuilder {
   void replace(EnrollmentCreate other);
   void update(void Function(EnrollmentCreateBuilder) updates);
-  String? get studentId;
-  set studentId(String? studentId);
+  int? get studentId;
+  set studentId(int? studentId);
 
-  String? get academicYearId;
-  set academicYearId(String? academicYearId);
+  int? get academicYearId;
+  set academicYearId(int? academicYearId);
 
-  String? get sectionId;
-  set sectionId(String? sectionId);
+  int? get sectionId;
+  set sectionId(int? sectionId);
 
   String? get rollNumber;
   set rollNumber(String? rollNumber);
@@ -27,11 +27,11 @@ abstract class EnrollmentCreateBuilder {
 
 class _$$EnrollmentCreate extends $EnrollmentCreate {
   @override
-  final String studentId;
+  final int studentId;
   @override
-  final String academicYearId;
+  final int academicYearId;
   @override
-  final String sectionId;
+  final int sectionId;
   @override
   final String? rollNumber;
   @override
@@ -97,18 +97,18 @@ class $EnrollmentCreateBuilder
         EnrollmentCreateBuilder {
   _$$EnrollmentCreate? _$v;
 
-  String? _studentId;
-  String? get studentId => _$this._studentId;
-  set studentId(covariant String? studentId) => _$this._studentId = studentId;
+  int? _studentId;
+  int? get studentId => _$this._studentId;
+  set studentId(covariant int? studentId) => _$this._studentId = studentId;
 
-  String? _academicYearId;
-  String? get academicYearId => _$this._academicYearId;
-  set academicYearId(covariant String? academicYearId) =>
+  int? _academicYearId;
+  int? get academicYearId => _$this._academicYearId;
+  set academicYearId(covariant int? academicYearId) =>
       _$this._academicYearId = academicYearId;
 
-  String? _sectionId;
-  String? get sectionId => _$this._sectionId;
-  set sectionId(covariant String? sectionId) => _$this._sectionId = sectionId;
+  int? _sectionId;
+  int? get sectionId => _$this._sectionId;
+  set sectionId(covariant int? sectionId) => _$this._sectionId = sectionId;
 
   String? _rollNumber;
   String? get rollNumber => _$this._rollNumber;

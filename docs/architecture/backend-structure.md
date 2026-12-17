@@ -13,7 +13,7 @@ school-platform/
     │   │   ├── api/             # Problem details, pagination, request IDs, API filters
     │   │   ├── auth/            # CurrentPrincipal, claims mapping, permission evaluator
     │   │   ├── tenancy/         # TenantContext, SchoolContextResolver, tenant guards
-    │   │   ├── persistence/     # UUID converter, base audited entity, query helpers
+    │   │   ├── persistence/     # base audited entity, query helpers (ids are Long, ADR-018)
     │   │   ├── files/           # Object storage port, signed URL service, file validation
     │   │   ├── messaging/       # Outbox, event envelope, retry policy
     │   │   ├── observability/   # Metrics, tracing, structured logging

@@ -77,17 +77,17 @@ class _$AttendanceSession extends AttendanceSession {
   @override
   final int totalStudents;
   @override
-  final String id;
+  final int id;
   @override
   final int? absentCount;
   @override
   final AttendanceSessionStatusEnum status;
   @override
-  final String academicYearId;
+  final int academicYearId;
   @override
-  final String sectionId;
+  final int sectionId;
   @override
-  final String? teachingAssignmentId;
+  final int? teachingAssignmentId;
   @override
   final Date attendanceDate;
   @override
@@ -192,9 +192,9 @@ class AttendanceSessionBuilder
   set totalStudents(covariant int? totalStudents) =>
       _$this._totalStudents = totalStudents;
 
-  String? _id;
-  String? get id => _$this._id;
-  set id(covariant String? id) => _$this._id = id;
+  int? _id;
+  int? get id => _$this._id;
+  set id(covariant int? id) => _$this._id = id;
 
   int? _absentCount;
   int? get absentCount => _$this._absentCount;
@@ -206,18 +206,18 @@ class AttendanceSessionBuilder
   set status(covariant AttendanceSessionStatusEnum? status) =>
       _$this._status = status;
 
-  String? _academicYearId;
-  String? get academicYearId => _$this._academicYearId;
-  set academicYearId(covariant String? academicYearId) =>
+  int? _academicYearId;
+  int? get academicYearId => _$this._academicYearId;
+  set academicYearId(covariant int? academicYearId) =>
       _$this._academicYearId = academicYearId;
 
-  String? _sectionId;
-  String? get sectionId => _$this._sectionId;
-  set sectionId(covariant String? sectionId) => _$this._sectionId = sectionId;
+  int? _sectionId;
+  int? get sectionId => _$this._sectionId;
+  set sectionId(covariant int? sectionId) => _$this._sectionId = sectionId;
 
-  String? _teachingAssignmentId;
-  String? get teachingAssignmentId => _$this._teachingAssignmentId;
-  set teachingAssignmentId(covariant String? teachingAssignmentId) =>
+  int? _teachingAssignmentId;
+  int? get teachingAssignmentId => _$this._teachingAssignmentId;
+  set teachingAssignmentId(covariant int? teachingAssignmentId) =>
       _$this._teachingAssignmentId = teachingAssignmentId;
 
   Date? _attendanceDate;

@@ -19,12 +19,13 @@ part 'announcement.g.dart';
 /// * [targetSectionIds] 
 /// * [publishAt] 
 /// * [expiresAt] 
-/// * [id] 
+/// * [id] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [status] 
 @BuiltValue()
 abstract class Announcement implements AnnouncementCreate, Built<Announcement, AnnouncementBuilder> {
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'id')
-  String? get id;
+  int? get id;
 
   @BuiltValueField(wireName: r'status')
   String? get status;
@@ -56,7 +57,7 @@ class _$AnnouncementSerializer implements PrimitiveSerializer<Announcement> {
       yield r'targetSectionIds';
       yield serializers.serialize(
         object.targetSectionIds,
-        specifiedType: const FullType(BuiltList, [FullType(String)]),
+        specifiedType: const FullType(BuiltList, [FullType(int)]),
       );
     }
     if (object.publishAt != null) {
@@ -70,7 +71,7 @@ class _$AnnouncementSerializer implements PrimitiveSerializer<Announcement> {
       yield r'id';
       yield serializers.serialize(
         object.id,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(int),
       );
     }
     yield r'title';
@@ -128,8 +129,8 @@ class _$AnnouncementSerializer implements PrimitiveSerializer<Announcement> {
         case r'targetSectionIds':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>?;
+            specifiedType: const FullType.nullable(BuiltList, [FullType(int)]),
+          ) as BuiltList<int>?;
           if (valueDes == null) continue;
           result.targetSectionIds.replace(valueDes);
           break;
@@ -144,8 +145,8 @@ class _$AnnouncementSerializer implements PrimitiveSerializer<Announcement> {
         case r'id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.id = valueDes;
           break;

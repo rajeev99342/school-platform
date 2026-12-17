@@ -147,11 +147,11 @@ class _$QuestionCreateDifficultyEnumSerializer
 abstract class QuestionCreateBuilder {
   void replace(QuestionCreate other);
   void update(void Function(QuestionCreateBuilder) updates);
-  String? get subjectId;
-  set subjectId(String? subjectId);
+  int? get subjectId;
+  set subjectId(int? subjectId);
 
-  String? get sourceResourceId;
-  set sourceResourceId(String? sourceResourceId);
+  int? get sourceResourceId;
+  set sourceResourceId(int? sourceResourceId);
 
   QuestionCreateQuestionTypeEnum? get questionType;
   set questionType(QuestionCreateQuestionTypeEnum? questionType);
@@ -180,9 +180,9 @@ abstract class QuestionCreateBuilder {
 
 class _$$QuestionCreate extends $QuestionCreate {
   @override
-  final String subjectId;
+  final int subjectId;
   @override
-  final String? sourceResourceId;
+  final int? sourceResourceId;
   @override
   final QuestionCreateQuestionTypeEnum questionType;
   @override
@@ -278,13 +278,13 @@ class $QuestionCreateBuilder
         QuestionCreateBuilder {
   _$$QuestionCreate? _$v;
 
-  String? _subjectId;
-  String? get subjectId => _$this._subjectId;
-  set subjectId(covariant String? subjectId) => _$this._subjectId = subjectId;
+  int? _subjectId;
+  int? get subjectId => _$this._subjectId;
+  set subjectId(covariant int? subjectId) => _$this._subjectId = subjectId;
 
-  String? _sourceResourceId;
-  String? get sourceResourceId => _$this._sourceResourceId;
-  set sourceResourceId(covariant String? sourceResourceId) =>
+  int? _sourceResourceId;
+  int? get sourceResourceId => _$this._sourceResourceId;
+  set sourceResourceId(covariant int? sourceResourceId) =>
       _$this._sourceResourceId = sourceResourceId;
 
   QuestionCreateQuestionTypeEnum? _questionType;

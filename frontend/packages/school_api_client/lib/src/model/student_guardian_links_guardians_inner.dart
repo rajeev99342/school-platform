@@ -11,7 +11,7 @@ part 'student_guardian_links_guardians_inner.g.dart';
 /// StudentGuardianLinksGuardiansInner
 ///
 /// Properties:
-/// * [guardianId] 
+/// * [guardianId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [relationship] 
 /// * [isPrimary] 
 /// * [canReceiveAcademicUpdates] 
@@ -19,8 +19,9 @@ part 'student_guardian_links_guardians_inner.g.dart';
 /// * [canPickUp] 
 @BuiltValue()
 abstract class StudentGuardianLinksGuardiansInner implements Built<StudentGuardianLinksGuardiansInner, StudentGuardianLinksGuardiansInnerBuilder> {
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'guardianId')
-  String get guardianId;
+  int get guardianId;
 
   @BuiltValueField(wireName: r'relationship')
   String get relationship;
@@ -63,7 +64,7 @@ class _$StudentGuardianLinksGuardiansInnerSerializer implements PrimitiveSeriali
     yield r'guardianId';
     yield serializers.serialize(
       object.guardianId,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(int),
     );
     yield r'relationship';
     yield serializers.serialize(
@@ -124,8 +125,8 @@ class _$StudentGuardianLinksGuardiansInnerSerializer implements PrimitiveSeriali
         case r'guardianId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(int),
+          ) as int;
           result.guardianId = valueDes;
           break;
         case r'relationship':

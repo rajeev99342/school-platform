@@ -11,7 +11,7 @@ Name | Type | Description | Notes
 **title** | **String** |  | 
 **body** | **String** |  | 
 **audienceType** | **String** |  | 
-**targetSectionIds** | **BuiltList&lt;String&gt;** |  | [optional] 
+**targetSectionIds** | **BuiltList&lt;int&gt;** |  | [optional] 
 **publishAt** | [**DateTime**](DateTime.md) |  | [optional] 
 **expiresAt** | [**DateTime**](DateTime.md) |  | [optional] 
 

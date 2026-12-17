@@ -7,12 +7,14 @@ void main() {
   // TODO add properties to the builder and call build()
 
   group(AssessmentAttemptSubmitAnswersInner, () {
-    // String questionId
+    // Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
+    // int questionId
     test('to test the property `questionId`', () async {
       // TODO
     });
 
-    // String selectedOptionId
+    // Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
+    // int selectedOptionId
     test('to test the property `selectedOptionId`', () async {
       // TODO
     });

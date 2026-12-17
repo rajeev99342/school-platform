@@ -814,7 +814,7 @@ Flutter Web is the initial cross-platform choice, but prove the admin experience
 
 # 19. MySQL data model
 
-The complete reference DDL is in `database/reference/schema.sql`. It uses a shared schema with `schools` as the tenant root and mandatory `school_id` on school-owned tables. IDs are application-generated UUID strings for clarity; BINARY(16) can be considered later if measurements justify the conversion.
+The complete reference DDL is in `database/reference/schema.sql`. It uses a shared schema with `schools` as the tenant root and mandatory `school_id` on school-owned tables. IDs are `BIGINT AUTO_INCREMENT` (Java `long`) assigned by MySQL, and foreign keys are `BIGINT` (ADR-018).
 
 
 ## 19.1 Entity catalogue
@@ -901,7 +901,7 @@ SCHOOLS (tenant root)
 
 ## 19.4 Important database design notes
 
-- The reference SQL uses `CHAR(36)` UUID keys for portability/readability. If moving to `BINARY(16)`, introduce a tested UUID converter and migration strategy rather than changing key type ad hoc.
+- The reference SQL uses `BIGINT AUTO_INCREMENT` primary keys and `BIGINT` foreign keys (ADR-018). API ids are `int64` limited to 2^53 - 1 so they stay exact on Flutter web. Ids are guessable, so authorization never relies on an id being unknown.
 
 - The `schools` row is the tenant. A future enterprise deployment may add database-per-tenant routing, but the application contracts should not expose storage topology.
 
@@ -926,7 +926,7 @@ SCHOOLS (tenant root)
 
 | Authentication | `Authorization: Bearer <OIDC access token>`; Flutter uses PKCE. No application-managed password endpoint. |
 
-| School context | `X-School-Id: <uuid>` selects context; server confirms active membership and permission on every request. |
+| School context | `X-School-Id: <school id>` (positive integer) selects context; server confirms active membership and permission on every request. |
 
 | Request tracing | `X-Request-Id` accepted or generated; returned in response and logs. |
 

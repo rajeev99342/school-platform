@@ -11,29 +11,33 @@ part 'teaching_assignment.g.dart';
 /// TeachingAssignment
 ///
 /// Properties:
-/// * [id] 
-/// * [academicYearId] 
-/// * [sectionId] 
+/// * [id] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
+/// * [academicYearId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
+/// * [sectionId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [sectionName] 
-/// * [subjectId] 
+/// * [subjectId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [subjectName] 
 /// * [isClassTeacher] 
 @BuiltValue()
 abstract class TeachingAssignment implements Built<TeachingAssignment, TeachingAssignmentBuilder> {
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'id')
-  String get id;
+  int get id;
 
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'academicYearId')
-  String get academicYearId;
+  int get academicYearId;
 
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'sectionId')
-  String get sectionId;
+  int get sectionId;
 
   @BuiltValueField(wireName: r'sectionName')
   String get sectionName;
 
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'subjectId')
-  String get subjectId;
+  int get subjectId;
 
   @BuiltValueField(wireName: r'subjectName')
   String get subjectName;
@@ -67,17 +71,17 @@ class _$TeachingAssignmentSerializer implements PrimitiveSerializer<TeachingAssi
     yield r'id';
     yield serializers.serialize(
       object.id,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(int),
     );
     yield r'academicYearId';
     yield serializers.serialize(
       object.academicYearId,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(int),
     );
     yield r'sectionId';
     yield serializers.serialize(
       object.sectionId,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(int),
     );
     yield r'sectionName';
     yield serializers.serialize(
@@ -87,7 +91,7 @@ class _$TeachingAssignmentSerializer implements PrimitiveSerializer<TeachingAssi
     yield r'subjectId';
     yield serializers.serialize(
       object.subjectId,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(int),
     );
     yield r'subjectName';
     yield serializers.serialize(
@@ -127,22 +131,22 @@ class _$TeachingAssignmentSerializer implements PrimitiveSerializer<TeachingAssi
         case r'id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(int),
+          ) as int;
           result.id = valueDes;
           break;
         case r'academicYearId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(int),
+          ) as int;
           result.academicYearId = valueDes;
           break;
         case r'sectionId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(int),
+          ) as int;
           result.sectionId = valueDes;
           break;
         case r'sectionName':
@@ -155,8 +159,8 @@ class _$TeachingAssignmentSerializer implements PrimitiveSerializer<TeachingAssi
         case r'subjectId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(int),
+          ) as int;
           result.subjectId = valueDes;
           break;
         case r'subjectName':

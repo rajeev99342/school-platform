@@ -1,15 +1,19 @@
 -- School Management Platform - MySQL 8 reference schema
 -- Version: 1.0 | Scope: MVP + academic AI foundations
--- IDs are application-generated UUID strings. Consider BINARY(16) only after measuring storage/index impact.
+-- IDs are BIGINT (Java long). Primary keys use AUTO_INCREMENT; foreign keys are BIGINT (ADR-018).
 -- All school-owned rows carry school_id. Composite foreign keys prevent cross-school references.
 -- REFERENCE ONLY: this file is NOT a Flyway migration and is not applied by the application.
 -- It will be split into ordered per-milestone Flyway migrations (V1 identity in M1) per ADR-013.
+-- SUPERSEDED for identity/tenancy: schools, users, school_memberships and audit_events are defined by
+-- backend/src/main/resources/db/migration/V1__m1_identity_tenancy.sql (ADR-015). V1 differs from this file:
+-- users has no email/phone (display_name only), no INVITED statuses, school_roles is replaced by
+-- membership_roles.role_code, platform_admins is added, audit_events.school_id is nullable, DATETIME(6) UTC.
 -- Do not use Hibernate schema generation in production.
 
 SET NAMES utf8mb4;
 
 CREATE TABLE schools (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
   code VARCHAR(40) NOT NULL,
   name VARCHAR(200) NOT NULL,
   board VARCHAR(40) NULL,
@@ -24,7 +28,7 @@ CREATE TABLE schools (
 ) ENGINE=InnoDB;
 
 CREATE TABLE users (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
   oidc_issuer VARCHAR(255) NOT NULL,
   oidc_subject VARCHAR(255) NOT NULL,
   email VARCHAR(254) NULL,
@@ -42,9 +46,9 @@ CREATE TABLE users (
 ) ENGINE=InnoDB;
 
 CREATE TABLE school_memberships (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  user_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  school_id BIGINT NOT NULL,
+  user_id BIGINT NOT NULL,
   status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
   joined_at DATETIME(6) NULL,
   created_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
@@ -58,8 +62,8 @@ CREATE TABLE school_memberships (
 ) ENGINE=InnoDB;
 
 CREATE TABLE school_roles (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  school_id BIGINT NOT NULL,
   role_code VARCHAR(40) NOT NULL,
   display_name VARCHAR(80) NOT NULL,
   is_system_role BOOLEAN NOT NULL DEFAULT TRUE,
@@ -71,10 +75,10 @@ CREATE TABLE school_roles (
 ) ENGINE=InnoDB;
 
 CREATE TABLE membership_roles (
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  membership_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  role_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  assigned_by_membership_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  school_id BIGINT NOT NULL,
+  membership_id BIGINT NOT NULL,
+  role_id BIGINT NOT NULL,
+  assigned_by_membership_id BIGINT NULL,
   assigned_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   PRIMARY KEY (school_id,membership_id,role_id),
   CONSTRAINT fk_mr_membership FOREIGN KEY (school_id,membership_id) REFERENCES school_memberships(school_id,id),
@@ -83,8 +87,8 @@ CREATE TABLE membership_roles (
 ) ENGINE=InnoDB;
 
 CREATE TABLE campuses (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  school_id BIGINT NOT NULL,
   code VARCHAR(40) NOT NULL,
   name VARCHAR(160) NOT NULL,
   address_json JSON NULL,
@@ -97,8 +101,8 @@ CREATE TABLE campuses (
 ) ENGINE=InnoDB;
 
 CREATE TABLE academic_years (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  school_id BIGINT NOT NULL,
   name VARCHAR(80) NOT NULL,
   starts_on DATE NOT NULL,
   ends_on DATE NOT NULL,
@@ -112,8 +116,8 @@ CREATE TABLE academic_years (
 ) ENGINE=InnoDB;
 
 CREATE TABLE grade_levels (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  school_id BIGINT NOT NULL,
   code VARCHAR(30) NOT NULL,
   name VARCHAR(80) NOT NULL,
   display_order INT NOT NULL,
@@ -124,10 +128,10 @@ CREATE TABLE grade_levels (
 ) ENGINE=InnoDB;
 
 CREATE TABLE sections (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  campus_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  grade_level_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  school_id BIGINT NOT NULL,
+  campus_id BIGINT NOT NULL,
+  grade_level_id BIGINT NOT NULL,
   name VARCHAR(40) NOT NULL,
   capacity INT NULL,
   status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
@@ -140,8 +144,8 @@ CREATE TABLE sections (
 ) ENGINE=InnoDB;
 
 CREATE TABLE subjects (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  school_id BIGINT NOT NULL,
   code VARCHAR(40) NOT NULL,
   name VARCHAR(120) NOT NULL,
   description VARCHAR(500) NULL,
@@ -153,10 +157,10 @@ CREATE TABLE subjects (
 ) ENGINE=InnoDB;
 
 CREATE TABLE students (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  campus_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  user_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  school_id BIGINT NOT NULL,
+  campus_id BIGINT NOT NULL,
+  user_id BIGINT NULL,
   admission_number VARCHAR(50) NOT NULL,
   first_name VARCHAR(100) NOT NULL,
   middle_name VARCHAR(100) NULL,
@@ -179,9 +183,9 @@ CREATE TABLE students (
 ) ENGINE=InnoDB;
 
 CREATE TABLE guardians (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  user_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  school_id BIGINT NOT NULL,
+  user_id BIGINT NULL,
   full_name VARCHAR(180) NOT NULL,
   email VARCHAR(254) NULL,
   phone_e164 VARCHAR(20) NULL,
@@ -194,9 +198,9 @@ CREATE TABLE guardians (
 ) ENGINE=InnoDB;
 
 CREATE TABLE student_guardians (
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  student_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  guardian_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  school_id BIGINT NOT NULL,
+  student_id BIGINT NOT NULL,
+  guardian_id BIGINT NOT NULL,
   relationship VARCHAR(30) NOT NULL,
   is_primary BOOLEAN NOT NULL DEFAULT FALSE,
   can_receive_academic_updates BOOLEAN NOT NULL DEFAULT TRUE,
@@ -208,10 +212,10 @@ CREATE TABLE student_guardians (
 ) ENGINE=InnoDB;
 
 CREATE TABLE staff (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  campus_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  user_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  school_id BIGINT NOT NULL,
+  campus_id BIGINT NOT NULL,
+  user_id BIGINT NULL,
   employee_number VARCHAR(50) NOT NULL,
   first_name VARCHAR(100) NOT NULL,
   last_name VARCHAR(100) NULL,
@@ -227,11 +231,11 @@ CREATE TABLE staff (
 ) ENGINE=InnoDB;
 
 CREATE TABLE student_enrollments (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  student_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  academic_year_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  section_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  school_id BIGINT NOT NULL,
+  student_id BIGINT NOT NULL,
+  academic_year_id BIGINT NOT NULL,
+  section_id BIGINT NOT NULL,
   roll_number VARCHAR(30) NULL,
   starts_on DATE NOT NULL,
   ends_on DATE NULL,
@@ -247,12 +251,12 @@ CREATE TABLE student_enrollments (
 ) ENGINE=InnoDB;
 
 CREATE TABLE teaching_assignments (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  academic_year_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  section_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  subject_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  staff_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  school_id BIGINT NOT NULL,
+  academic_year_id BIGINT NOT NULL,
+  section_id BIGINT NOT NULL,
+  subject_id BIGINT NOT NULL,
+  staff_id BIGINT NOT NULL,
   is_class_teacher BOOLEAN NOT NULL DEFAULT FALSE,
   status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
   PRIMARY KEY (id),
@@ -267,10 +271,10 @@ CREATE TABLE teaching_assignments (
 ) ENGINE=InnoDB;
 
 CREATE TABLE timetable_entries (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  academic_year_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  teaching_assignment_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  school_id BIGINT NOT NULL,
+  academic_year_id BIGINT NOT NULL,
+  teaching_assignment_id BIGINT NOT NULL,
   weekday TINYINT NOT NULL,
   period_number TINYINT NOT NULL,
   starts_at TIME NOT NULL,
@@ -286,9 +290,9 @@ CREATE TABLE timetable_entries (
 ) ENGINE=InnoDB;
 
 CREATE TABLE file_assets (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  uploaded_by_user_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  school_id BIGINT NOT NULL,
+  uploaded_by_user_id BIGINT NOT NULL,
   storage_provider VARCHAR(30) NOT NULL,
   bucket_name VARCHAR(120) NOT NULL,
   object_key VARCHAR(700) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
@@ -309,15 +313,15 @@ CREATE TABLE file_assets (
 ) ENGINE=InnoDB;
 
 CREATE TABLE learning_resources (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  academic_year_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  subject_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  uploaded_by_staff_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  school_id BIGINT NOT NULL,
+  academic_year_id BIGINT NOT NULL,
+  subject_id BIGINT NOT NULL,
+  uploaded_by_staff_id BIGINT NOT NULL,
   title VARCHAR(200) NOT NULL,
   description TEXT NULL,
   resource_type VARCHAR(30) NOT NULL,
-  file_asset_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  file_asset_id BIGINT NULL,
   external_url VARCHAR(1000) NULL,
   chapter_label VARCHAR(120) NULL,
   status VARCHAR(20) NOT NULL DEFAULT 'DRAFT',
@@ -334,25 +338,25 @@ CREATE TABLE learning_resources (
 ) ENGINE=InnoDB;
 
 CREATE TABLE resource_targets (
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  resource_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  section_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  school_id BIGINT NOT NULL,
+  resource_id BIGINT NOT NULL,
+  section_id BIGINT NOT NULL,
   PRIMARY KEY (school_id,resource_id,section_id),
   CONSTRAINT fk_rt_resource FOREIGN KEY (school_id,resource_id) REFERENCES learning_resources(school_id,id),
   CONSTRAINT fk_rt_section FOREIGN KEY (school_id,section_id) REFERENCES sections(school_id,id)
 ) ENGINE=InnoDB;
 
 CREATE TABLE attendance_sessions (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  academic_year_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  section_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  teaching_assignment_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  school_id BIGINT NOT NULL,
+  academic_year_id BIGINT NOT NULL,
+  section_id BIGINT NOT NULL,
+  teaching_assignment_id BIGINT NULL,
   attendance_date DATE NOT NULL,
   period_label VARCHAR(40) NOT NULL DEFAULT 'DAILY',
   status VARCHAR(20) NOT NULL DEFAULT 'DRAFT',
-  marked_by_staff_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  finalized_by_staff_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  marked_by_staff_id BIGINT NOT NULL,
+  finalized_by_staff_id BIGINT NULL,
   finalized_at DATETIME(6) NULL,
   created_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   PRIMARY KEY (id),
@@ -368,10 +372,10 @@ CREATE TABLE attendance_sessions (
 ) ENGINE=InnoDB;
 
 CREATE TABLE attendance_records (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  attendance_session_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  student_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  school_id BIGINT NOT NULL,
+  attendance_session_id BIGINT NOT NULL,
+  student_id BIGINT NOT NULL,
   attendance_status VARCHAR(20) NOT NULL,
   note VARCHAR(500) NULL,
   marked_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
@@ -386,15 +390,15 @@ CREATE TABLE attendance_records (
 ) ENGINE=InnoDB;
 
 CREATE TABLE leave_requests (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  student_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  requested_by_user_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  school_id BIGINT NOT NULL,
+  student_id BIGINT NOT NULL,
+  requested_by_user_id BIGINT NOT NULL,
   starts_on DATE NOT NULL,
   ends_on DATE NOT NULL,
   reason VARCHAR(1000) NOT NULL,
   status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
-  reviewed_by_user_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  reviewed_by_user_id BIGINT NULL,
   reviewed_at DATETIME(6) NULL,
   reviewer_note VARCHAR(500) NULL,
   PRIMARY KEY (id),
@@ -409,10 +413,10 @@ CREATE TABLE leave_requests (
 ) ENGINE=InnoDB;
 
 CREATE TABLE assignments (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  teaching_assignment_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  created_by_staff_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  school_id BIGINT NOT NULL,
+  teaching_assignment_id BIGINT NOT NULL,
+  created_by_staff_id BIGINT NOT NULL,
   title VARCHAR(200) NOT NULL,
   instructions TEXT NULL,
   assigned_at DATETIME(6) NOT NULL,
@@ -428,16 +432,16 @@ CREATE TABLE assignments (
 ) ENGINE=InnoDB;
 
 CREATE TABLE assignment_submissions (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  assignment_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  student_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  school_id BIGINT NOT NULL,
+  assignment_id BIGINT NOT NULL,
+  student_id BIGINT NOT NULL,
   submitted_at DATETIME(6) NULL,
   text_response LONGTEXT NULL,
   status VARCHAR(20) NOT NULL DEFAULT 'NOT_SUBMITTED',
   marks_awarded DECIMAL(8,2) NULL,
   teacher_feedback TEXT NULL,
-  reviewed_by_staff_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  reviewed_by_staff_id BIGINT NULL,
   reviewed_at DATETIME(6) NULL,
   PRIMARY KEY (id),
   UNIQUE KEY uq_submission_student (school_id,assignment_id,student_id),
@@ -449,10 +453,10 @@ CREATE TABLE assignment_submissions (
 ) ENGINE=InnoDB;
 
 CREATE TABLE ai_jobs (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  requested_by_user_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  source_resource_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  school_id BIGINT NOT NULL,
+  requested_by_user_id BIGINT NOT NULL,
+  source_resource_id BIGINT NULL,
   job_type VARCHAR(40) NOT NULL,
   status VARCHAR(20) NOT NULL DEFAULT 'QUEUED',
   provider VARCHAR(50) NULL,
@@ -470,7 +474,7 @@ CREATE TABLE ai_jobs (
   started_at DATETIME(6) NULL,
   completed_at DATETIME(6) NULL,
   reviewed_at DATETIME(6) NULL,
-  reviewed_by_user_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  reviewed_by_user_id BIGINT NULL,
   PRIMARY KEY (id),
   UNIQUE KEY uq_ai_job_school_id (school_id,id),
   KEY ix_ai_job_school_status (school_id,status,created_at),
@@ -481,12 +485,12 @@ CREATE TABLE ai_jobs (
 ) ENGINE=InnoDB;
 
 CREATE TABLE question_bank_items (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  subject_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  created_by_staff_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  source_resource_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
-  ai_job_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  school_id BIGINT NOT NULL,
+  subject_id BIGINT NOT NULL,
+  created_by_staff_id BIGINT NOT NULL,
+  source_resource_id BIGINT NULL,
+  ai_job_id BIGINT NULL,
   question_type VARCHAR(20) NOT NULL,
   prompt LONGTEXT NOT NULL,
   expected_answer LONGTEXT NULL,
@@ -510,9 +514,9 @@ CREATE TABLE question_bank_items (
 ) ENGINE=InnoDB;
 
 CREATE TABLE question_options (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  question_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  school_id BIGINT NOT NULL,
+  question_id BIGINT NOT NULL,
   option_key VARCHAR(10) NOT NULL,
   option_text TEXT NOT NULL,
   is_correct BOOLEAN NOT NULL DEFAULT FALSE,
@@ -525,10 +529,10 @@ CREATE TABLE question_options (
 ) ENGINE=InnoDB;
 
 CREATE TABLE assessments (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  teaching_assignment_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  created_by_staff_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  school_id BIGINT NOT NULL,
+  teaching_assignment_id BIGINT NOT NULL,
+  created_by_staff_id BIGINT NOT NULL,
   title VARCHAR(200) NOT NULL,
   instructions TEXT NULL,
   assessment_type VARCHAR(30) NOT NULL DEFAULT 'QUIZ',
@@ -549,9 +553,9 @@ CREATE TABLE assessments (
 ) ENGINE=InnoDB;
 
 CREATE TABLE assessment_questions (
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  assessment_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  question_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  school_id BIGINT NOT NULL,
+  assessment_id BIGINT NOT NULL,
+  question_id BIGINT NOT NULL,
   display_order SMALLINT NOT NULL,
   marks DECIMAL(8,2) NOT NULL,
   PRIMARY KEY (school_id,assessment_id,question_id),
@@ -561,16 +565,16 @@ CREATE TABLE assessment_questions (
 ) ENGINE=InnoDB;
 
 CREATE TABLE assessment_attempts (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  assessment_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  student_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  school_id BIGINT NOT NULL,
+  assessment_id BIGINT NOT NULL,
+  student_id BIGINT NOT NULL,
   attempt_number SMALLINT NOT NULL DEFAULT 1,
   started_at DATETIME(6) NOT NULL,
   submitted_at DATETIME(6) NULL,
   status VARCHAR(20) NOT NULL DEFAULT 'IN_PROGRESS',
   score DECIMAL(8,2) NULL,
-  reviewed_by_staff_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  reviewed_by_staff_id BIGINT NULL,
   reviewed_at DATETIME(6) NULL,
   PRIMARY KEY (id),
   UNIQUE KEY uq_attempt_school_id (school_id,id),
@@ -583,11 +587,11 @@ CREATE TABLE assessment_attempts (
 ) ENGINE=InnoDB;
 
 CREATE TABLE attempt_answers (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  attempt_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  question_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  selected_option_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  school_id BIGINT NOT NULL,
+  attempt_id BIGINT NOT NULL,
+  question_id BIGINT NOT NULL,
+  selected_option_id BIGINT NULL,
   answer_text LONGTEXT NULL,
   marks_awarded DECIMAL(8,2) NULL,
   is_correct BOOLEAN NULL,
@@ -601,9 +605,9 @@ CREATE TABLE attempt_answers (
 ) ENGINE=InnoDB;
 
 CREATE TABLE announcements (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  created_by_user_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  school_id BIGINT NOT NULL,
+  created_by_user_id BIGINT NOT NULL,
   title VARCHAR(200) NOT NULL,
   body TEXT NOT NULL,
   audience_type VARCHAR(30) NOT NULL,
@@ -619,24 +623,24 @@ CREATE TABLE announcements (
 ) ENGINE=InnoDB;
 
 CREATE TABLE announcement_targets (
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  announcement_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  section_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  school_id BIGINT NOT NULL,
+  announcement_id BIGINT NOT NULL,
+  section_id BIGINT NOT NULL,
   PRIMARY KEY (school_id,announcement_id,section_id),
   CONSTRAINT fk_announcement_target_announcement FOREIGN KEY (school_id,announcement_id) REFERENCES announcements(school_id,id),
   CONSTRAINT fk_announcement_target_section FOREIGN KEY (school_id,section_id) REFERENCES sections(school_id,id)
 ) ENGINE=InnoDB;
 
 CREATE TABLE notifications (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  recipient_user_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  school_id BIGINT NOT NULL,
+  recipient_user_id BIGINT NOT NULL,
   notification_type VARCHAR(40) NOT NULL,
   title VARCHAR(180) NOT NULL,
   body VARCHAR(1000) NOT NULL,
   deep_link VARCHAR(500) NULL,
   source_type VARCHAR(40) NULL,
-  source_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  source_id BIGINT NULL,
   created_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   read_at DATETIME(6) NULL,
   PRIMARY KEY (id),
@@ -647,9 +651,9 @@ CREATE TABLE notifications (
 ) ENGINE=InnoDB;
 
 CREATE TABLE notification_deliveries (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  notification_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  school_id BIGINT NOT NULL,
+  notification_id BIGINT NOT NULL,
   channel VARCHAR(20) NOT NULL,
   status VARCHAR(20) NOT NULL DEFAULT 'QUEUED',
   provider_message_id VARCHAR(255) NULL,
@@ -663,8 +667,8 @@ CREATE TABLE notification_deliveries (
 ) ENGINE=InnoDB;
 
 CREATE TABLE user_devices (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  user_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  user_id BIGINT NOT NULL,
   platform VARCHAR(20) NOT NULL,
   fcm_token VARCHAR(500) NOT NULL,
   device_label VARCHAR(120) NULL,
@@ -678,10 +682,10 @@ CREATE TABLE user_devices (
 ) ENGINE=InnoDB;
 
 CREATE TABLE consent_records (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  student_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  guardian_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  school_id BIGINT NOT NULL,
+  student_id BIGINT NOT NULL,
+  guardian_id BIGINT NOT NULL,
   purpose_code VARCHAR(60) NOT NULL,
   notice_version VARCHAR(40) NOT NULL,
   status VARCHAR(20) NOT NULL,
@@ -697,12 +701,12 @@ CREATE TABLE consent_records (
 ) ENGINE=InnoDB;
 
 CREATE TABLE audit_events (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  actor_user_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  school_id BIGINT NOT NULL,
+  actor_user_id BIGINT NULL,
   action_code VARCHAR(100) NOT NULL,
   entity_type VARCHAR(80) NOT NULL,
-  entity_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  entity_id BIGINT NULL,
   request_id VARCHAR(80) NULL,
   before_json JSON NULL,
   after_json JSON NULL,
@@ -717,7 +721,9 @@ CREATE TABLE audit_events (
 ) ENGINE=InnoDB;
 
 
--- Seed role codes per school: SCHOOL_ADMIN, PRINCIPAL, TEACHER, STUDENT, PARENT.
+-- Role codes per school: SCHOOL_ADMIN, PRINCIPAL, TEACHER, NON_TEACHING_STAFF, STUDENT, PARENT.
+-- Authoritative: membership_roles.role_code CHECK ck_membership_roles_role_code in V1, replaced by
+-- V3__m1_non_teaching_staff_role.sql (M1-03, ADR-017, Q-ONB-6) with a byte-exact CAST(... AS BINARY) IN (...).
 -- PLATFORM_SUPER_ADMIN is global and should live in the identity provider/platform-admin registry,
 -- not in a school role row.
 -- For production: add a dedicated outbox table for reliable async event delivery and job retries,
@@ -725,10 +731,10 @@ CREATE TABLE audit_events (
 
 -- Policy, notifications and reliability support tables added after the core entities.
 CREATE TABLE attendance_policies (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  academic_year_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  grade_level_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  school_id BIGINT NOT NULL,
+  academic_year_id BIGINT NOT NULL,
+  grade_level_id BIGINT NULL,
   policy_code VARCHAR(60) NOT NULL,
   minimum_percentage DECIMAL(5,2) NOT NULL,
   warning_percentage DECIMAL(5,2) NOT NULL,
@@ -745,14 +751,14 @@ CREATE TABLE attendance_policies (
 ) ENGINE=InnoDB;
 
 CREATE TABLE attendance_alert_events (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  student_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  policy_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  school_id BIGINT NOT NULL,
+  student_id BIGINT NOT NULL,
+  policy_id BIGINT NOT NULL,
   alert_type VARCHAR(30) NOT NULL,
   attendance_percentage_snapshot DECIMAL(5,2) NOT NULL,
   generated_at DATETIME(6) NOT NULL,
-  notification_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  notification_id BIGINT NULL,
   delivery_status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
   PRIMARY KEY (id),
   UNIQUE KEY uq_att_alert_school_id (school_id,id),
@@ -764,28 +770,28 @@ CREATE TABLE attendance_alert_events (
 ) ENGINE=InnoDB;
 
 CREATE TABLE assignment_files (
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  assignment_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  file_asset_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  school_id BIGINT NOT NULL,
+  assignment_id BIGINT NOT NULL,
+  file_asset_id BIGINT NOT NULL,
   PRIMARY KEY (school_id,assignment_id,file_asset_id),
   CONSTRAINT fk_assignment_file_assignment FOREIGN KEY (school_id,assignment_id) REFERENCES assignments(school_id,id),
   CONSTRAINT fk_assignment_file_asset FOREIGN KEY (school_id,file_asset_id) REFERENCES file_assets(school_id,id)
 ) ENGINE=InnoDB;
 
 CREATE TABLE submission_files (
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  submission_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  file_asset_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  school_id BIGINT NOT NULL,
+  submission_id BIGINT NOT NULL,
+  file_asset_id BIGINT NOT NULL,
   PRIMARY KEY (school_id,submission_id,file_asset_id),
   CONSTRAINT fk_submission_file_submission FOREIGN KEY (school_id,submission_id) REFERENCES assignment_submissions(school_id,id),
   CONSTRAINT fk_submission_file_asset FOREIGN KEY (school_id,file_asset_id) REFERENCES file_assets(school_id,id)
 ) ENGINE=InnoDB;
 
 CREATE TABLE outbox_events (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  school_id BIGINT NOT NULL,
   aggregate_type VARCHAR(80) NOT NULL,
-  aggregate_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  aggregate_id BIGINT NOT NULL,
   event_type VARCHAR(120) NOT NULL,
   payload_json JSON NOT NULL,
   status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
@@ -802,9 +808,9 @@ CREATE TABLE outbox_events (
 ) ENGINE=InnoDB;
 
 CREATE TABLE idempotency_records (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  user_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  school_id BIGINT NOT NULL,
+  user_id BIGINT NOT NULL,
   idempotency_key VARCHAR(120) NOT NULL,
   operation_code VARCHAR(120) NOT NULL,
   request_hash CHAR(64) NOT NULL,
@@ -822,10 +828,10 @@ CREATE TABLE idempotency_records (
 
 -- Data retention and privacy request lifecycle should be configured with counsel and each school's policy.
 CREATE TABLE privacy_requests (
-  id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  school_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  requester_user_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  student_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  school_id BIGINT NOT NULL,
+  requester_user_id BIGINT NOT NULL,
+  student_id BIGINT NULL,
   request_type VARCHAR(40) NOT NULL,
   status VARCHAR(20) NOT NULL DEFAULT 'OPEN',
   description VARCHAR(1000) NULL,

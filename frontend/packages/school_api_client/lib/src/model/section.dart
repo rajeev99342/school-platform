@@ -12,16 +12,17 @@ part 'section.g.dart';
 /// Section
 ///
 /// Properties:
-/// * [campusId] 
-/// * [gradeLevelId] 
+/// * [campusId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
+/// * [gradeLevelId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [name] 
 /// * [capacity] 
-/// * [id] 
+/// * [id] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [status] 
 @BuiltValue()
 abstract class Section implements SectionCreate, Built<Section, SectionBuilder> {
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'id')
-  String? get id;
+  int? get id;
 
   @BuiltValueField(wireName: r'status')
   String? get status;
@@ -52,12 +53,12 @@ class _$SectionSerializer implements PrimitiveSerializer<Section> {
     yield r'gradeLevelId';
     yield serializers.serialize(
       object.gradeLevelId,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(int),
     );
     yield r'campusId';
     yield serializers.serialize(
       object.campusId,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(int),
     );
     yield r'name';
     yield serializers.serialize(
@@ -68,7 +69,7 @@ class _$SectionSerializer implements PrimitiveSerializer<Section> {
       yield r'id';
       yield serializers.serialize(
         object.id,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(int),
       );
     }
     if (object.status != null) {
@@ -111,15 +112,15 @@ class _$SectionSerializer implements PrimitiveSerializer<Section> {
         case r'gradeLevelId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(int),
+          ) as int;
           result.gradeLevelId = valueDes;
           break;
         case r'campusId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(int),
+          ) as int;
           result.campusId = valueDes;
           break;
         case r'name':
@@ -132,8 +133,8 @@ class _$SectionSerializer implements PrimitiveSerializer<Section> {
         case r'id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.id = valueDes;
           break;

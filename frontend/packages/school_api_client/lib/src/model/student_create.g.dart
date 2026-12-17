@@ -9,8 +9,8 @@ part of 'student_create.dart';
 abstract class StudentCreateBuilder {
   void replace(StudentCreate other);
   void update(void Function(StudentCreateBuilder) updates);
-  String? get campusId;
-  set campusId(String? campusId);
+  int? get campusId;
+  set campusId(int? campusId);
 
   String? get admissionNumber;
   set admissionNumber(String? admissionNumber);
@@ -33,19 +33,19 @@ abstract class StudentCreateBuilder {
   Date? get admissionDate;
   set admissionDate(Date? admissionDate);
 
-  String? get sectionId;
-  set sectionId(String? sectionId);
+  int? get sectionId;
+  set sectionId(int? sectionId);
 
-  String? get academicYearId;
-  set academicYearId(String? academicYearId);
+  int? get academicYearId;
+  set academicYearId(int? academicYearId);
 
-  ListBuilder<String> get guardianIds;
-  set guardianIds(ListBuilder<String>? guardianIds);
+  ListBuilder<int> get guardianIds;
+  set guardianIds(ListBuilder<int>? guardianIds);
 }
 
 class _$$StudentCreate extends $StudentCreate {
   @override
-  final String campusId;
+  final int campusId;
   @override
   final String admissionNumber;
   @override
@@ -61,11 +61,11 @@ class _$$StudentCreate extends $StudentCreate {
   @override
   final Date admissionDate;
   @override
-  final String? sectionId;
+  final int? sectionId;
   @override
-  final String? academicYearId;
+  final int? academicYearId;
   @override
-  final BuiltList<String>? guardianIds;
+  final BuiltList<int>? guardianIds;
 
   factory _$$StudentCreate([void Function($StudentCreateBuilder)? updates]) =>
       ($StudentCreateBuilder()..update(updates))._build();
@@ -149,9 +149,9 @@ class $StudentCreateBuilder
         StudentCreateBuilder {
   _$$StudentCreate? _$v;
 
-  String? _campusId;
-  String? get campusId => _$this._campusId;
-  set campusId(covariant String? campusId) => _$this._campusId = campusId;
+  int? _campusId;
+  int? get campusId => _$this._campusId;
+  set campusId(covariant int? campusId) => _$this._campusId = campusId;
 
   String? _admissionNumber;
   String? get admissionNumber => _$this._admissionNumber;
@@ -185,19 +185,19 @@ class $StudentCreateBuilder
   set admissionDate(covariant Date? admissionDate) =>
       _$this._admissionDate = admissionDate;
 
-  String? _sectionId;
-  String? get sectionId => _$this._sectionId;
-  set sectionId(covariant String? sectionId) => _$this._sectionId = sectionId;
+  int? _sectionId;
+  int? get sectionId => _$this._sectionId;
+  set sectionId(covariant int? sectionId) => _$this._sectionId = sectionId;
 
-  String? _academicYearId;
-  String? get academicYearId => _$this._academicYearId;
-  set academicYearId(covariant String? academicYearId) =>
+  int? _academicYearId;
+  int? get academicYearId => _$this._academicYearId;
+  set academicYearId(covariant int? academicYearId) =>
       _$this._academicYearId = academicYearId;
 
-  ListBuilder<String>? _guardianIds;
-  ListBuilder<String> get guardianIds =>
-      _$this._guardianIds ??= ListBuilder<String>();
-  set guardianIds(covariant ListBuilder<String>? guardianIds) =>
+  ListBuilder<int>? _guardianIds;
+  ListBuilder<int> get guardianIds =>
+      _$this._guardianIds ??= ListBuilder<int>();
+  set guardianIds(covariant ListBuilder<int>? guardianIds) =>
       _$this._guardianIds = guardianIds;
 
   $StudentCreateBuilder() {

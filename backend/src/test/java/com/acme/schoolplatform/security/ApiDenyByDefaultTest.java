@@ -21,6 +21,16 @@ class ApiDenyByDefaultTest {
     }
 
     @Test
+    void everyApiDepthAndMethodIsRejectedWithoutAToken() {
+        // M0-R-019: the root itself, a deep path and a non-GET method.
+        given().when().get("/api").then().statusCode(401).header("WWW-Authenticate", startsWith("Bearer"));
+        given().when().get("/api/v1/schools/1/students/2/guardians/3").then().statusCode(401)
+                .header("WWW-Authenticate", startsWith("Bearer"));
+        given().contentType("application/json").body("{}").when().post("/api/v1/students").then().statusCode(401)
+                .header("WWW-Authenticate", startsWith("Bearer"));
+    }
+
+    @Test
     void operationalEndpointsStayReachableInTestProfile() {
         given().when().get("/q/health").then().statusCode(200);
         given().when().get("/q/openapi").then().statusCode(200);

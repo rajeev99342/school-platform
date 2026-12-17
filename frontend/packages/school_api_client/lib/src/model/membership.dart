@@ -12,14 +12,15 @@ part 'membership.g.dart';
 /// Membership
 ///
 /// Properties:
-/// * [schoolId] 
+/// * [schoolId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [schoolName] 
 /// * [roles] - System role codes, e.g. SCHOOL_ADMIN, TEACHER; informational for UX, never authorization.
 /// * [status] - Membership status; /me returns only ACTIVE memberships.
 @BuiltValue()
 abstract class Membership implements Built<Membership, MembershipBuilder> {
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'schoolId')
-  String get schoolId;
+  int get schoolId;
 
   @BuiltValueField(wireName: r'schoolName')
   String get schoolName;
@@ -58,7 +59,7 @@ class _$MembershipSerializer implements PrimitiveSerializer<Membership> {
     yield r'schoolId';
     yield serializers.serialize(
       object.schoolId,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(int),
     );
     yield r'schoolName';
     yield serializers.serialize(
@@ -101,8 +102,8 @@ class _$MembershipSerializer implements PrimitiveSerializer<Membership> {
         case r'schoolId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(int),
+          ) as int;
           result.schoolId = valueDes;
           break;
         case r'schoolName':

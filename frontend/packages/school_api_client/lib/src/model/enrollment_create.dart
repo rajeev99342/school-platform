@@ -12,21 +12,24 @@ part 'enrollment_create.g.dart';
 /// EnrollmentCreate
 ///
 /// Properties:
-/// * [studentId] 
-/// * [academicYearId] 
-/// * [sectionId] 
+/// * [studentId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
+/// * [academicYearId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
+/// * [sectionId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [rollNumber] 
 /// * [startsOn] 
 @BuiltValue(instantiable: false)
 abstract class EnrollmentCreate  {
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'studentId')
-  String get studentId;
+  int get studentId;
 
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'academicYearId')
-  String get academicYearId;
+  int get academicYearId;
 
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'sectionId')
-  String get sectionId;
+  int get sectionId;
 
   @BuiltValueField(wireName: r'rollNumber')
   String? get rollNumber;
@@ -53,17 +56,17 @@ class _$EnrollmentCreateSerializer implements PrimitiveSerializer<EnrollmentCrea
     yield r'studentId';
     yield serializers.serialize(
       object.studentId,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(int),
     );
     yield r'academicYearId';
     yield serializers.serialize(
       object.academicYearId,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(int),
     );
     yield r'sectionId';
     yield serializers.serialize(
       object.sectionId,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(int),
     );
     if (object.rollNumber != null) {
       yield r'rollNumber';
@@ -144,22 +147,22 @@ class _$$EnrollmentCreateSerializer implements PrimitiveSerializer<$EnrollmentCr
         case r'studentId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(int),
+          ) as int;
           result.studentId = valueDes;
           break;
         case r'academicYearId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(int),
+          ) as int;
           result.academicYearId = valueDes;
           break;
         case r'sectionId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(int),
+          ) as int;
           result.sectionId = valueDes;
           break;
         case r'rollNumber':

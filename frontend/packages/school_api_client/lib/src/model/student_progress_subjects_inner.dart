@@ -13,14 +13,15 @@ part 'student_progress_subjects_inner.g.dart';
 /// StudentProgressSubjectsInner
 ///
 /// Properties:
-/// * [subjectId] 
+/// * [subjectId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [subjectName] 
 /// * [averageScorePercent] 
 /// * [topics] 
 @BuiltValue()
 abstract class StudentProgressSubjectsInner implements Built<StudentProgressSubjectsInner, StudentProgressSubjectsInnerBuilder> {
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'subjectId')
-  String? get subjectId;
+  int? get subjectId;
 
   @BuiltValueField(wireName: r'subjectName')
   String? get subjectName;
@@ -58,7 +59,7 @@ class _$StudentProgressSubjectsInnerSerializer implements PrimitiveSerializer<St
       yield r'subjectId';
       yield serializers.serialize(
         object.subjectId,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(int),
       );
     }
     if (object.subjectName != null) {
@@ -108,8 +109,8 @@ class _$StudentProgressSubjectsInnerSerializer implements PrimitiveSerializer<St
         case r'subjectId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.subjectId = valueDes;
           break;

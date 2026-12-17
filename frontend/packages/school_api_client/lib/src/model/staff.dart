@@ -13,7 +13,7 @@ part 'staff.g.dart';
 /// Staff
 ///
 /// Properties:
-/// * [campusId] 
+/// * [campusId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [employeeNumber] 
 /// * [firstName] 
 /// * [lastName] 
@@ -22,12 +22,13 @@ part 'staff.g.dart';
 /// * [phone] 
 /// * [inviteUser] 
 /// * [roleCodes] 
-/// * [id] 
+/// * [id] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [employmentStatus] 
 @BuiltValue()
 abstract class Staff implements StaffCreate, Built<Staff, StaffBuilder> {
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'id')
-  String? get id;
+  int? get id;
 
   @BuiltValueField(wireName: r'employmentStatus')
   String? get employmentStatus;
@@ -78,7 +79,7 @@ class _$StaffSerializer implements PrimitiveSerializer<Staff> {
     yield r'campusId';
     yield serializers.serialize(
       object.campusId,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(int),
     );
     if (object.roleCodes != null) {
       yield r'roleCodes';
@@ -91,7 +92,7 @@ class _$StaffSerializer implements PrimitiveSerializer<Staff> {
       yield r'id';
       yield serializers.serialize(
         object.id,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(int),
       );
     }
     if (object.designation != null) {
@@ -176,8 +177,8 @@ class _$StaffSerializer implements PrimitiveSerializer<Staff> {
         case r'campusId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(int),
+          ) as int;
           result.campusId = valueDes;
           break;
         case r'roleCodes':
@@ -191,8 +192,8 @@ class _$StaffSerializer implements PrimitiveSerializer<Staff> {
         case r'id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.id = valueDes;
           break;

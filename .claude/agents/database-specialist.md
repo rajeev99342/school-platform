@@ -25,7 +25,7 @@ Do not edit Java, Dart, OpenAPI or generated files. If an entity or repository n
 - Foreign keys do not replace authorization. Both are required.
 - Identity uniqueness is `(issuer, subject)`. Never make email a uniqueness key.
 - Never store raw invitation tokens, credentials or secrets. Store hashes.
-- Use UUID identifiers consistent with the reference schema, UTC instants for timestamps, and school-timezone dates for school days.
+- Use BIGINT AUTO_INCREMENT primary keys and BIGINT foreign keys (ADR-018) consistent with the reference schema, UTC instants for timestamps, and school-timezone dates for school days.
 - Mind MySQL 8.4 limits: the 3072-byte index key limit with utf8mb4 (the M0 `ERROR 1071` case), the FK index requirements, and the restrictions on CHECK constraints.
 - Avoid oversized JSON columns for anything used in filtering or joins. Add indexes for real query patterns.
 

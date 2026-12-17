@@ -9,7 +9,7 @@ part of 'student_guardian_links_guardians_inner.dart';
 class _$StudentGuardianLinksGuardiansInner
     extends StudentGuardianLinksGuardiansInner {
   @override
-  final String guardianId;
+  final int guardianId;
   @override
   final String relationship;
   @override
@@ -87,9 +87,9 @@ class StudentGuardianLinksGuardiansInnerBuilder
             StudentGuardianLinksGuardiansInnerBuilder> {
   _$StudentGuardianLinksGuardiansInner? _$v;
 
-  String? _guardianId;
-  String? get guardianId => _$this._guardianId;
-  set guardianId(String? guardianId) => _$this._guardianId = guardianId;
+  int? _guardianId;
+  int? get guardianId => _$this._guardianId;
+  set guardianId(int? guardianId) => _$this._guardianId = guardianId;
 
   String? _relationship;
   String? get relationship => _$this._relationship;

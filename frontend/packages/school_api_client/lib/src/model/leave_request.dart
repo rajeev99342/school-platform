@@ -13,11 +13,11 @@ part 'leave_request.g.dart';
 /// LeaveRequest
 ///
 /// Properties:
-/// * [studentId] 
+/// * [studentId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [startsOn] 
 /// * [endsOn] 
 /// * [reason] 
-/// * [id] 
+/// * [id] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [status] 
 /// * [reviewedAt] 
 /// * [reviewerNote] 
@@ -29,8 +29,9 @@ abstract class LeaveRequest implements LeaveRequestCreate, Built<LeaveRequest, L
   @BuiltValueField(wireName: r'reviewedAt')
   DateTime? get reviewedAt;
 
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'id')
-  String? get id;
+  int? get id;
 
   @BuiltValueField(wireName: r'status')
   String? get status;
@@ -61,7 +62,7 @@ class _$LeaveRequestSerializer implements PrimitiveSerializer<LeaveRequest> {
     yield r'studentId';
     yield serializers.serialize(
       object.studentId,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(int),
     );
     yield r'endsOn';
     yield serializers.serialize(
@@ -91,7 +92,7 @@ class _$LeaveRequestSerializer implements PrimitiveSerializer<LeaveRequest> {
       yield r'id';
       yield serializers.serialize(
         object.id,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(int),
       );
     }
     yield r'startsOn';
@@ -132,8 +133,8 @@ class _$LeaveRequestSerializer implements PrimitiveSerializer<LeaveRequest> {
         case r'studentId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(int),
+          ) as int;
           result.studentId = valueDes;
           break;
         case r'endsOn':
@@ -169,8 +170,8 @@ class _$LeaveRequestSerializer implements PrimitiveSerializer<LeaveRequest> {
         case r'id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.id = valueDes;
           break;

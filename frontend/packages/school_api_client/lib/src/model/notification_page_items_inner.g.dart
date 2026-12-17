@@ -8,7 +8,7 @@ part of 'notification_page_items_inner.dart';
 
 class _$NotificationPageItemsInner extends NotificationPageItemsInner {
   @override
-  final String? id;
+  final int? id;
   @override
   final String? title;
   @override
@@ -84,9 +84,9 @@ class NotificationPageItemsInnerBuilder
         Builder<NotificationPageItemsInner, NotificationPageItemsInnerBuilder> {
   _$NotificationPageItemsInner? _$v;
 
-  String? _id;
-  String? get id => _$this._id;
-  set id(String? id) => _$this._id = id;
+  int? _id;
+  int? get id => _$this._id;
+  set id(int? id) => _$this._id = id;
 
   String? _title;
   String? get title => _$this._title;

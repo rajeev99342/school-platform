@@ -9,14 +9,14 @@ part of 'attendance_session_create.dart';
 abstract class AttendanceSessionCreateBuilder {
   void replace(AttendanceSessionCreate other);
   void update(void Function(AttendanceSessionCreateBuilder) updates);
-  String? get academicYearId;
-  set academicYearId(String? academicYearId);
+  int? get academicYearId;
+  set academicYearId(int? academicYearId);
 
-  String? get sectionId;
-  set sectionId(String? sectionId);
+  int? get sectionId;
+  set sectionId(int? sectionId);
 
-  String? get teachingAssignmentId;
-  set teachingAssignmentId(String? teachingAssignmentId);
+  int? get teachingAssignmentId;
+  set teachingAssignmentId(int? teachingAssignmentId);
 
   Date? get attendanceDate;
   set attendanceDate(Date? attendanceDate);
@@ -27,11 +27,11 @@ abstract class AttendanceSessionCreateBuilder {
 
 class _$$AttendanceSessionCreate extends $AttendanceSessionCreate {
   @override
-  final String academicYearId;
+  final int academicYearId;
   @override
-  final String sectionId;
+  final int sectionId;
   @override
-  final String? teachingAssignmentId;
+  final int? teachingAssignmentId;
   @override
   final Date attendanceDate;
   @override
@@ -98,18 +98,18 @@ class $AttendanceSessionCreateBuilder
         AttendanceSessionCreateBuilder {
   _$$AttendanceSessionCreate? _$v;
 
-  String? _academicYearId;
-  String? get academicYearId => _$this._academicYearId;
-  set academicYearId(covariant String? academicYearId) =>
+  int? _academicYearId;
+  int? get academicYearId => _$this._academicYearId;
+  set academicYearId(covariant int? academicYearId) =>
       _$this._academicYearId = academicYearId;
 
-  String? _sectionId;
-  String? get sectionId => _$this._sectionId;
-  set sectionId(covariant String? sectionId) => _$this._sectionId = sectionId;
+  int? _sectionId;
+  int? get sectionId => _$this._sectionId;
+  set sectionId(covariant int? sectionId) => _$this._sectionId = sectionId;
 
-  String? _teachingAssignmentId;
-  String? get teachingAssignmentId => _$this._teachingAssignmentId;
-  set teachingAssignmentId(covariant String? teachingAssignmentId) =>
+  int? _teachingAssignmentId;
+  int? get teachingAssignmentId => _$this._teachingAssignmentId;
+  set teachingAssignmentId(covariant int? teachingAssignmentId) =>
       _$this._teachingAssignmentId = teachingAssignmentId;
 
   Date? _attendanceDate;

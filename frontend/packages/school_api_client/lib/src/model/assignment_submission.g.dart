@@ -8,11 +8,11 @@ part of 'assignment_submission.dart';
 
 class _$AssignmentSubmission extends AssignmentSubmission {
   @override
-  final String? id;
+  final int? id;
   @override
-  final String? assignmentId;
+  final int? assignmentId;
   @override
-  final String? studentId;
+  final int? studentId;
   @override
   final String? status;
   @override
@@ -89,17 +89,17 @@ class AssignmentSubmissionBuilder
     implements Builder<AssignmentSubmission, AssignmentSubmissionBuilder> {
   _$AssignmentSubmission? _$v;
 
-  String? _id;
-  String? get id => _$this._id;
-  set id(String? id) => _$this._id = id;
+  int? _id;
+  int? get id => _$this._id;
+  set id(int? id) => _$this._id = id;
 
-  String? _assignmentId;
-  String? get assignmentId => _$this._assignmentId;
-  set assignmentId(String? assignmentId) => _$this._assignmentId = assignmentId;
+  int? _assignmentId;
+  int? get assignmentId => _$this._assignmentId;
+  set assignmentId(int? assignmentId) => _$this._assignmentId = assignmentId;
 
-  String? _studentId;
-  String? get studentId => _$this._studentId;
-  set studentId(String? studentId) => _$this._studentId = studentId;
+  int? _studentId;
+  int? get studentId => _$this._studentId;
+  set studentId(int? studentId) => _$this._studentId = studentId;
 
   String? _status;
   String? get status => _$this._status;

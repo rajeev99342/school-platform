@@ -7,7 +7,8 @@ void main() {
   // TODO add properties to the builder and call build()
 
   group(Student, () {
-    // String campusId
+    // Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
+    // int campusId
     test('to test the property `campusId`', () async {
       // TODO
     });
@@ -47,22 +48,25 @@ void main() {
       // TODO
     });
 
-    // String sectionId
+    // Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
+    // int sectionId
     test('to test the property `sectionId`', () async {
       // TODO
     });
 
-    // String academicYearId
+    // Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
+    // int academicYearId
     test('to test the property `academicYearId`', () async {
       // TODO
     });
 
-    // BuiltList<String> guardianIds
+    // BuiltList<int> guardianIds
     test('to test the property `guardianIds`', () async {
       // TODO
     });
 
-    // String id
+    // Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
+    // int id
     test('to test the property `id`', () async {
       // TODO
     });

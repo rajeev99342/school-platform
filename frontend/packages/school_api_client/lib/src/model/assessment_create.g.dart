@@ -85,8 +85,8 @@ class _$AssessmentCreateAssessmentTypeEnumSerializer
 abstract class AssessmentCreateBuilder {
   void replace(AssessmentCreate other);
   void update(void Function(AssessmentCreateBuilder) updates);
-  String? get teachingAssignmentId;
-  set teachingAssignmentId(String? teachingAssignmentId);
+  int? get teachingAssignmentId;
+  set teachingAssignmentId(int? teachingAssignmentId);
 
   String? get title;
   set title(String? title);
@@ -109,13 +109,13 @@ abstract class AssessmentCreateBuilder {
   num? get totalMarks;
   set totalMarks(num? totalMarks);
 
-  ListBuilder<String> get questionIds;
-  set questionIds(ListBuilder<String>? questionIds);
+  ListBuilder<int> get questionIds;
+  set questionIds(ListBuilder<int>? questionIds);
 }
 
 class _$$AssessmentCreate extends $AssessmentCreate {
   @override
-  final String teachingAssignmentId;
+  final int teachingAssignmentId;
   @override
   final String title;
   @override
@@ -131,7 +131,7 @@ class _$$AssessmentCreate extends $AssessmentCreate {
   @override
   final num totalMarks;
   @override
-  final BuiltList<String> questionIds;
+  final BuiltList<int> questionIds;
 
   factory _$$AssessmentCreate(
           [void Function($AssessmentCreateBuilder)? updates]) =>
@@ -209,9 +209,9 @@ class $AssessmentCreateBuilder
         AssessmentCreateBuilder {
   _$$AssessmentCreate? _$v;
 
-  String? _teachingAssignmentId;
-  String? get teachingAssignmentId => _$this._teachingAssignmentId;
-  set teachingAssignmentId(covariant String? teachingAssignmentId) =>
+  int? _teachingAssignmentId;
+  int? get teachingAssignmentId => _$this._teachingAssignmentId;
+  set teachingAssignmentId(covariant int? teachingAssignmentId) =>
       _$this._teachingAssignmentId = teachingAssignmentId;
 
   String? _title;
@@ -247,10 +247,10 @@ class $AssessmentCreateBuilder
   num? get totalMarks => _$this._totalMarks;
   set totalMarks(covariant num? totalMarks) => _$this._totalMarks = totalMarks;
 
-  ListBuilder<String>? _questionIds;
-  ListBuilder<String> get questionIds =>
-      _$this._questionIds ??= ListBuilder<String>();
-  set questionIds(covariant ListBuilder<String>? questionIds) =>
+  ListBuilder<int>? _questionIds;
+  ListBuilder<int> get questionIds =>
+      _$this._questionIds ??= ListBuilder<int>();
+  set questionIds(covariant ListBuilder<int>? questionIds) =>
       _$this._questionIds = questionIds;
 
   $AssessmentCreateBuilder() {

@@ -12,13 +12,14 @@ part 'attendance_bulk_upsert_records_inner.g.dart';
 /// AttendanceBulkUpsertRecordsInner
 ///
 /// Properties:
-/// * [studentId] 
+/// * [studentId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [status] 
 /// * [note] 
 @BuiltValue()
 abstract class AttendanceBulkUpsertRecordsInner implements Built<AttendanceBulkUpsertRecordsInner, AttendanceBulkUpsertRecordsInnerBuilder> {
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'studentId')
-  String get studentId;
+  int get studentId;
 
   @BuiltValueField(wireName: r'status')
   AttendanceBulkUpsertRecordsInnerStatusEnum get status;
@@ -53,7 +54,7 @@ class _$AttendanceBulkUpsertRecordsInnerSerializer implements PrimitiveSerialize
     yield r'studentId';
     yield serializers.serialize(
       object.studentId,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(int),
     );
     yield r'status';
     yield serializers.serialize(
@@ -93,8 +94,8 @@ class _$AttendanceBulkUpsertRecordsInnerSerializer implements PrimitiveSerialize
         case r'studentId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(int),
+          ) as int;
           result.studentId = valueDes;
           break;
         case r'status':

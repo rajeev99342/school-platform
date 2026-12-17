@@ -8,7 +8,7 @@ part of 'grade_level.dart';
 
 class _$GradeLevel extends GradeLevel {
   @override
-  final String? id;
+  final int? id;
   @override
   final String code;
   @override
@@ -68,9 +68,9 @@ class GradeLevelBuilder
     implements Builder<GradeLevel, GradeLevelBuilder>, GradeLevelCreateBuilder {
   _$GradeLevel? _$v;
 
-  String? _id;
-  String? get id => _$this._id;
-  set id(covariant String? id) => _$this._id = id;
+  int? _id;
+  int? get id => _$this._id;
+  set id(covariant int? id) => _$this._id = id;
 
   String? _code;
   String? get code => _$this._code;

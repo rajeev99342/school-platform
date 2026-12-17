@@ -8,9 +8,9 @@ part of 'student_progress.dart';
 
 class _$StudentProgress extends StudentProgress {
   @override
-  final String? studentId;
+  final int? studentId;
   @override
-  final String? academicYearId;
+  final int? academicYearId;
   @override
   final BuiltList<StudentProgressSubjectsInner>? subjects;
 
@@ -59,13 +59,13 @@ class StudentProgressBuilder
     implements Builder<StudentProgress, StudentProgressBuilder> {
   _$StudentProgress? _$v;
 
-  String? _studentId;
-  String? get studentId => _$this._studentId;
-  set studentId(String? studentId) => _$this._studentId = studentId;
+  int? _studentId;
+  int? get studentId => _$this._studentId;
+  set studentId(int? studentId) => _$this._studentId = studentId;
 
-  String? _academicYearId;
-  String? get academicYearId => _$this._academicYearId;
-  set academicYearId(String? academicYearId) =>
+  int? _academicYearId;
+  int? get academicYearId => _$this._academicYearId;
+  set academicYearId(int? academicYearId) =>
       _$this._academicYearId = academicYearId;
 
   ListBuilder<StudentProgressSubjectsInner>? _subjects;

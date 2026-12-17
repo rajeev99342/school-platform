@@ -8,7 +8,7 @@ part of 'subject.dart';
 
 class _$Subject extends Subject {
   @override
-  final String? id;
+  final int? id;
   @override
   final bool? isActive;
   @override
@@ -74,9 +74,9 @@ class SubjectBuilder
     implements Builder<Subject, SubjectBuilder>, SubjectCreateBuilder {
   _$Subject? _$v;
 
-  String? _id;
-  String? get id => _$this._id;
-  set id(covariant String? id) => _$this._id = id;
+  int? _id;
+  int? get id => _$this._id;
+  set id(covariant int? id) => _$this._id = id;
 
   bool? _isActive;
   bool? get isActive => _$this._isActive;

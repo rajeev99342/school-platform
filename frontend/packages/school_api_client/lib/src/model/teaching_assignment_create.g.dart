@@ -8,13 +8,13 @@ part of 'teaching_assignment_create.dart';
 
 class _$TeachingAssignmentCreate extends TeachingAssignmentCreate {
   @override
-  final String academicYearId;
+  final int academicYearId;
   @override
-  final String sectionId;
+  final int sectionId;
   @override
-  final String subjectId;
+  final int subjectId;
   @override
-  final String staffId;
+  final int staffId;
   @override
   final bool? isClassTeacher;
 
@@ -78,22 +78,22 @@ class TeachingAssignmentCreateBuilder
         Builder<TeachingAssignmentCreate, TeachingAssignmentCreateBuilder> {
   _$TeachingAssignmentCreate? _$v;
 
-  String? _academicYearId;
-  String? get academicYearId => _$this._academicYearId;
-  set academicYearId(String? academicYearId) =>
+  int? _academicYearId;
+  int? get academicYearId => _$this._academicYearId;
+  set academicYearId(int? academicYearId) =>
       _$this._academicYearId = academicYearId;
 
-  String? _sectionId;
-  String? get sectionId => _$this._sectionId;
-  set sectionId(String? sectionId) => _$this._sectionId = sectionId;
+  int? _sectionId;
+  int? get sectionId => _$this._sectionId;
+  set sectionId(int? sectionId) => _$this._sectionId = sectionId;
 
-  String? _subjectId;
-  String? get subjectId => _$this._subjectId;
-  set subjectId(String? subjectId) => _$this._subjectId = subjectId;
+  int? _subjectId;
+  int? get subjectId => _$this._subjectId;
+  set subjectId(int? subjectId) => _$this._subjectId = subjectId;
 
-  String? _staffId;
-  String? get staffId => _$this._staffId;
-  set staffId(String? staffId) => _$this._staffId = staffId;
+  int? _staffId;
+  int? get staffId => _$this._staffId;
+  set staffId(int? staffId) => _$this._staffId = staffId;
 
   bool? _isClassTeacher;
   bool? get isClassTeacher => _$this._isClassTeacher;

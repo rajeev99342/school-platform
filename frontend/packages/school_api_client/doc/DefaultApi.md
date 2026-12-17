@@ -86,8 +86,8 @@ Confirm upload and initiate malware/content checks
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
-final String fileId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+final int fileId = 789; // int | 
 
 try {
     final response = api.completeFileUpload(xSchoolId, fileId);
@@ -101,8 +101,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
- **fileId** | **String**|  | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
+ **fileId** | **int**|  | 
 
 ### Return type
 
@@ -115,7 +115,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -129,7 +129,7 @@ Create an academic year
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
 final AcademicYearCreate academicYearCreate = ; // AcademicYearCreate | 
 
 try {
@@ -144,7 +144,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
  **academicYearCreate** | [**AcademicYearCreate**](AcademicYearCreate.md)|  | 
 
 ### Return type
@@ -172,7 +172,7 @@ Create a school or section announcement
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
 final AnnouncementCreate announcementCreate = ; // AnnouncementCreate | 
 
 try {
@@ -187,7 +187,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
  **announcementCreate** | [**AnnouncementCreate**](AnnouncementCreate.md)|  | 
 
 ### Return type
@@ -201,7 +201,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: application/json
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -215,7 +215,7 @@ Create a draft assessment from approved question-bank items
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
 final AssessmentCreate assessmentCreate = ; // AssessmentCreate | 
 
 try {
@@ -230,7 +230,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
  **assessmentCreate** | [**AssessmentCreate**](AssessmentCreate.md)|  | 
 
 ### Return type
@@ -244,7 +244,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: application/json
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -258,7 +258,7 @@ Create an assignment for an assigned class and subject
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
 final AssignmentCreate assignmentCreate = ; // AssignmentCreate | 
 
 try {
@@ -273,7 +273,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
  **assignmentCreate** | [**AssignmentCreate**](AssignmentCreate.md)|  | 
 
 ### Return type
@@ -287,7 +287,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: application/json
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -301,7 +301,7 @@ Open a draft attendance session
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
 final AttendanceSessionCreate attendanceSessionCreate = ; // AttendanceSessionCreate | 
 final String idempotencyKey = idempotencyKey_example; // String | Recommended for retries of bulk or create operations.
 
@@ -317,7 +317,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
  **attendanceSessionCreate** | [**AttendanceSessionCreate**](AttendanceSessionCreate.md)|  | 
  **idempotencyKey** | **String**| Recommended for retries of bulk or create operations. | [optional] 
 
@@ -346,7 +346,7 @@ Create a campus
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
 final CampusCreate campusCreate = ; // CampusCreate | 
 
 try {
@@ -361,7 +361,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
  **campusCreate** | [**CampusCreate**](CampusCreate.md)|  | 
 
 ### Return type
@@ -375,7 +375,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: application/json
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -389,7 +389,7 @@ Create a short-lived signed upload URL for an allowed file
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
 final FileUploadIntentRequest fileUploadIntentRequest = ; // FileUploadIntentRequest | 
 
 try {
@@ -404,7 +404,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
  **fileUploadIntentRequest** | [**FileUploadIntentRequest**](FileUploadIntentRequest.md)|  | 
 
 ### Return type
@@ -418,7 +418,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: application/json
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -432,7 +432,7 @@ Create a grade level
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
 final GradeLevelCreate gradeLevelCreate = ; // GradeLevelCreate | 
 
 try {
@@ -447,7 +447,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
  **gradeLevelCreate** | [**GradeLevelCreate**](GradeLevelCreate.md)|  | 
 
 ### Return type
@@ -461,7 +461,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: application/json
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -475,7 +475,7 @@ Create guardian contact record
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
 final GuardianCreate guardianCreate = ; // GuardianCreate | 
 
 try {
@@ -490,7 +490,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
  **guardianCreate** | [**GuardianCreate**](GuardianCreate.md)|  | 
 
 ### Return type
@@ -504,7 +504,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: application/json
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -518,7 +518,7 @@ Create a resource referencing an uploaded file or approved URL
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
 final LearningResourceCreate learningResourceCreate = ; // LearningResourceCreate | 
 
 try {
@@ -533,7 +533,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
  **learningResourceCreate** | [**LearningResourceCreate**](LearningResourceCreate.md)|  | 
 
 ### Return type
@@ -547,7 +547,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: application/json
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -561,7 +561,7 @@ Parent or authorized student requests leave
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
 final LeaveRequestCreate leaveRequestCreate = ; // LeaveRequestCreate | 
 
 try {
@@ -576,7 +576,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
  **leaveRequestCreate** | [**LeaveRequestCreate**](LeaveRequestCreate.md)|  | 
 
 ### Return type
@@ -590,7 +590,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: application/json
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -604,7 +604,7 @@ Create a teacher-authored question-bank item
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
 final QuestionCreate questionCreate = ; // QuestionCreate | 
 
 try {
@@ -619,7 +619,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
  **questionCreate** | [**QuestionCreate**](QuestionCreate.md)|  | 
 
 ### Return type
@@ -633,7 +633,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: application/json
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -647,7 +647,7 @@ Queue AI question generation from a teacher-approved resource
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
 final QuestionGenerationRequest questionGenerationRequest = ; // QuestionGenerationRequest | 
 final String idempotencyKey = idempotencyKey_example; // String | Recommended for retries of bulk or create operations.
 
@@ -663,7 +663,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
  **questionGenerationRequest** | [**QuestionGenerationRequest**](QuestionGenerationRequest.md)|  | 
  **idempotencyKey** | **String**| Recommended for retries of bulk or create operations. | [optional] 
 
@@ -678,7 +678,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: application/json
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -692,7 +692,7 @@ Create a class section
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
 final SectionCreate sectionCreate = ; // SectionCreate | 
 
 try {
@@ -707,7 +707,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
  **sectionCreate** | [**SectionCreate**](SectionCreate.md)|  | 
 
 ### Return type
@@ -721,7 +721,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: application/json
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -735,7 +735,7 @@ Create staff profile and optional user invitation
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
 final StaffCreate staffCreate = ; // StaffCreate | 
 
 try {
@@ -750,7 +750,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
  **staffCreate** | [**StaffCreate**](StaffCreate.md)|  | 
 
 ### Return type
@@ -764,7 +764,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: application/json
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -778,7 +778,7 @@ Register a student
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
 final StudentCreate studentCreate = ; // StudentCreate | 
 final String idempotencyKey = idempotencyKey_example; // String | Recommended for retries of bulk or create operations.
 
@@ -794,7 +794,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
  **studentCreate** | [**StudentCreate**](StudentCreate.md)|  | 
  **idempotencyKey** | **String**| Recommended for retries of bulk or create operations. | [optional] 
 
@@ -823,7 +823,7 @@ Create a subject
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
 final SubjectCreate subjectCreate = ; // SubjectCreate | 
 
 try {
@@ -838,7 +838,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
  **subjectCreate** | [**SubjectCreate**](SubjectCreate.md)|  | 
 
 ### Return type
@@ -852,7 +852,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: application/json
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -866,7 +866,7 @@ Assign a teacher to a section and subject
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
 final TeachingAssignmentCreate teachingAssignmentCreate = ; // TeachingAssignmentCreate | 
 
 try {
@@ -881,7 +881,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
  **teachingAssignmentCreate** | [**TeachingAssignmentCreate**](TeachingAssignmentCreate.md)|  | 
 
 ### Return type
@@ -895,7 +895,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: application/json
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -909,8 +909,8 @@ Approve or reject a leave request
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
-final String leaveRequestId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+final int leaveRequestId = 789; // int | 
 final LeaveDecision leaveDecision = ; // LeaveDecision | 
 
 try {
@@ -925,8 +925,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
- **leaveRequestId** | **String**|  | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
+ **leaveRequestId** | **int**|  | 
  **leaveDecision** | [**LeaveDecision**](LeaveDecision.md)|  | 
 
 ### Return type
@@ -940,7 +940,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: application/json
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -954,7 +954,7 @@ Enroll or promote a student into a section for an academic year
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
 final EnrollmentCreate enrollmentCreate = ; // EnrollmentCreate | 
 
 try {
@@ -969,7 +969,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
  **enrollmentCreate** | [**EnrollmentCreate**](EnrollmentCreate.md)|  | 
 
 ### Return type
@@ -983,7 +983,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: application/json
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -997,8 +997,8 @@ Finalize a teacher-reviewed attendance session
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
-final String sessionId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+final int sessionId = 789; // int | 
 
 try {
     final response = api.finalizeAttendance(xSchoolId, sessionId);
@@ -1012,8 +1012,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
- **sessionId** | **String**|  | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
+ **sessionId** | **int**|  | 
 
 ### Return type
 
@@ -1040,8 +1040,8 @@ Get AI job progress and generated draft candidates
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
-final String jobId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+final int jobId = 789; // int | 
 
 try {
     final response = api.getAiJob(xSchoolId, jobId);
@@ -1055,8 +1055,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
- **jobId** | **String**|  | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
+ **jobId** | **int**|  | 
 
 ### Return type
 
@@ -1069,7 +1069,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -1078,7 +1078,7 @@ Name | Type | Description  | Notes
 
 Get authenticated user and active school memberships
 
-Callable before a school is chosen: this endpoint does not accept X-School-Id. Returns only the caller's ACTIVE memberships of ACTIVE schools. Clients use the list to pick a school context for subsequent requests. Role codes in the response are informational for UX only; the backend remains authoritative for authorization.
+Callable before a school is chosen: this endpoint does not use school context and ignores X-School-Id if sent. Returns only the caller's ACTIVE memberships of ACTIVE schools. Clients use the list to pick a school context for subsequent requests. Role codes in the response are informational for UX only; the backend remains authoritative for authorization.
 
 ### Example
 ```dart
@@ -1122,7 +1122,7 @@ Get role-aware dashboard summary
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
 
 try {
     final response = api.getDashboard(xSchoolId);
@@ -1136,7 +1136,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
 
 ### Return type
 
@@ -1163,7 +1163,7 @@ Get school profile and settings visible to the current user
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
 
 try {
     final response = api.getSchoolProfile(xSchoolId);
@@ -1177,7 +1177,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
 
 ### Return type
 
@@ -1190,7 +1190,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -1204,8 +1204,8 @@ Get section-level assessment and topic performance aggregates
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
-final String sectionId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+final int sectionId = 789; // int | 
 final Date from = 2013-10-20; // Date | 
 final Date to = 2013-10-20; // Date | 
 
@@ -1221,8 +1221,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
- **sectionId** | **String**|  | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
+ **sectionId** | **int**|  | 
  **from** | **Date**|  | [optional] 
  **to** | **Date**|  | [optional] 
 
@@ -1237,7 +1237,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -1251,8 +1251,8 @@ Get student profile and current enrollment
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
-final String studentId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+final int studentId = 789; // int | 
 
 try {
     final response = api.getStudent(xSchoolId, studentId);
@@ -1266,8 +1266,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
- **studentId** | **String**|  | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
+ **studentId** | **int**|  | 
 
 ### Return type
 
@@ -1294,9 +1294,9 @@ Get attendance percentage and date-wise history
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
-final String studentId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
-final String academicYearId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+final int studentId = 789; // int | 
+final int academicYearId = 789; // int | 
 
 try {
     final response = api.getStudentAttendanceSummary(xSchoolId, studentId, academicYearId);
@@ -1310,9 +1310,9 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
- **studentId** | **String**|  | 
- **academicYearId** | **String**|  | [optional] 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
+ **studentId** | **int**|  | 
+ **academicYearId** | **int**|  | [optional] 
 
 ### Return type
 
@@ -1325,7 +1325,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -1339,9 +1339,9 @@ Get student subject and topic progress from reviewed assessment data
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
-final String studentId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
-final String academicYearId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+final int studentId = 789; // int | 
+final int academicYearId = 789; // int | 
 
 try {
     final response = api.getStudentProgress(xSchoolId, studentId, academicYearId);
@@ -1355,9 +1355,9 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
- **studentId** | **String**|  | 
- **academicYearId** | **String**|  | [optional] 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
+ **studentId** | **int**|  | 
+ **academicYearId** | **int**|  | [optional] 
 
 ### Return type
 
@@ -1370,7 +1370,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -1384,7 +1384,7 @@ List academic years
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
 final int page = 56; // int | 
 final int size = 56; // int | 
 
@@ -1400,7 +1400,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
  **page** | **int**|  | [optional] [default to 0]
  **size** | **int**|  | [optional] [default to 20]
 
@@ -1415,7 +1415,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -1429,7 +1429,7 @@ List announcements visible to the authenticated user
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
 final int page = 56; // int | 
 final int size = 56; // int | 
 
@@ -1445,7 +1445,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
  **page** | **int**|  | [optional] [default to 0]
  **size** | **int**|  | [optional] [default to 20]
 
@@ -1460,7 +1460,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -1474,8 +1474,8 @@ List assessments visible to the current user
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
-final String sectionId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+final int sectionId = 789; // int | 
 final String status = status_example; // String | 
 
 try {
@@ -1490,8 +1490,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
- **sectionId** | **String**|  | [optional] 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
+ **sectionId** | **int**|  | [optional] 
  **status** | **String**|  | [optional] 
 
 ### Return type
@@ -1505,7 +1505,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -1519,8 +1519,8 @@ Teacher views submissions for an assignment; students see only their own
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
-final String assignmentId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+final int assignmentId = 789; // int | 
 final String status = status_example; // String | 
 
 try {
@@ -1535,8 +1535,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
- **assignmentId** | **String**|  | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
+ **assignmentId** | **int**|  | 
  **status** | **String**|  | [optional] 
 
 ### Return type
@@ -1550,7 +1550,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -1564,8 +1564,8 @@ List assignments visible to the current user
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
-final String sectionId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+final int sectionId = 789; // int | 
 final String status = status_example; // String | 
 final int page = 56; // int | 
 final int size = 56; // int | 
@@ -1582,8 +1582,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
- **sectionId** | **String**|  | [optional] 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
+ **sectionId** | **int**|  | [optional] 
  **status** | **String**|  | [optional] 
  **page** | **int**|  | [optional] [default to 0]
  **size** | **int**|  | [optional] [default to 20]
@@ -1599,7 +1599,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -1613,8 +1613,8 @@ List attendance sessions by date and section
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
-final String sectionId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+final int sectionId = 789; // int | 
 final Date date = 2013-10-20; // Date | 
 final Date from = 2013-10-20; // Date | 
 final Date to = 2013-10-20; // Date | 
@@ -1631,8 +1631,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
- **sectionId** | **String**|  | [optional] 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
+ **sectionId** | **int**|  | [optional] 
  **date** | **Date**|  | [optional] 
  **from** | **Date**|  | [optional] 
  **to** | **Date**|  | [optional] 
@@ -1648,7 +1648,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -1662,7 +1662,7 @@ List school campuses
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
 
 try {
     final response = api.listCampuses(xSchoolId);
@@ -1676,7 +1676,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
 
 ### Return type
 
@@ -1689,7 +1689,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -1703,7 +1703,7 @@ List configured grades
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
 
 try {
     final response = api.listGradeLevels(xSchoolId);
@@ -1717,7 +1717,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
 
 ### Return type
 
@@ -1730,7 +1730,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -1744,9 +1744,9 @@ List published learning resources visible to the user
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
-final String subjectId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
-final String sectionId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+final int subjectId = 789; // int | 
+final int sectionId = 789; // int | 
 final int page = 56; // int | 
 final int size = 56; // int | 
 
@@ -1762,9 +1762,9 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
- **subjectId** | **String**|  | [optional] 
- **sectionId** | **String**|  | [optional] 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
+ **subjectId** | **int**|  | [optional] 
+ **sectionId** | **int**|  | [optional] 
  **page** | **int**|  | [optional] [default to 0]
  **size** | **int**|  | [optional] [default to 20]
 
@@ -1779,7 +1779,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -1793,7 +1793,7 @@ List leave requests visible to the current user or authorized staff
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
 final String status = status_example; // String | 
 
 try {
@@ -1808,7 +1808,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
  **status** | **String**|  | [optional] 
 
 ### Return type
@@ -1822,7 +1822,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -1836,8 +1836,8 @@ Get teaching assignments for the current teacher
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
-final String academicYearId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+final int academicYearId = 789; // int | 
 
 try {
     final response = api.listMyTeachingAssignments(xSchoolId, academicYearId);
@@ -1851,8 +1851,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
- **academicYearId** | **String**|  | [optional] 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
+ **academicYearId** | **int**|  | [optional] 
 
 ### Return type
 
@@ -1865,7 +1865,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -1879,7 +1879,7 @@ Get current user's notification inbox
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
 final bool unreadOnly = true; // bool | 
 final int page = 56; // int | 
 final int size = 56; // int | 
@@ -1896,7 +1896,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
  **unreadOnly** | **bool**|  | [optional] [default to false]
  **page** | **int**|  | [optional] [default to 0]
  **size** | **int**|  | [optional] [default to 20]
@@ -1912,7 +1912,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -1926,8 +1926,8 @@ Search approved and draft question-bank items
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
-final String subjectId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+final int subjectId = 789; // int | 
 final String questionType = questionType_example; // String | 
 final String difficulty = difficulty_example; // String | 
 final int page = 56; // int | 
@@ -1945,8 +1945,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
- **subjectId** | **String**|  | [optional] 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
+ **subjectId** | **int**|  | [optional] 
  **questionType** | **String**|  | [optional] 
  **difficulty** | **String**|  | [optional] 
  **page** | **int**|  | [optional] [default to 0]
@@ -1963,7 +1963,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -1977,7 +1977,7 @@ List AI generation jobs requested by the current teacher
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
 final String status = status_example; // String | 
 
 try {
@@ -1992,7 +1992,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
  **status** | **String**|  | [optional] 
 
 ### Return type
@@ -2006,7 +2006,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -2020,8 +2020,8 @@ List active students in a section for teacher workflows
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
-final String sectionId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+final int sectionId = 789; // int | 
 final int page = 56; // int | 
 final int size = 56; // int | 
 
@@ -2037,8 +2037,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
- **sectionId** | **String**|  | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
+ **sectionId** | **int**|  | 
  **page** | **int**|  | [optional] [default to 0]
  **size** | **int**|  | [optional] [default to 20]
 
@@ -2053,7 +2053,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -2067,9 +2067,9 @@ List sections, optionally by grade or campus
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
-final String gradeLevelId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
-final String campusId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+final int gradeLevelId = 789; // int | 
+final int campusId = 789; // int | 
 
 try {
     final response = api.listSections(xSchoolId, gradeLevelId, campusId);
@@ -2083,9 +2083,9 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
- **gradeLevelId** | **String**|  | [optional] 
- **campusId** | **String**|  | [optional] 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
+ **gradeLevelId** | **int**|  | [optional] 
+ **campusId** | **int**|  | [optional] 
 
 ### Return type
 
@@ -2098,7 +2098,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -2112,7 +2112,7 @@ Search staff members
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
 final String q = q_example; // String | 
 final int page = 56; // int | 
 final int size = 56; // int | 
@@ -2129,7 +2129,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
  **q** | **String**|  | [optional] 
  **page** | **int**|  | [optional] [default to 0]
  **size** | **int**|  | [optional] [default to 20]
@@ -2145,7 +2145,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -2159,8 +2159,8 @@ List guardians linked to a student; visible only to authorized staff and linked 
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
-final String studentId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+final int studentId = 789; // int | 
 
 try {
     final response = api.listStudentGuardians(xSchoolId, studentId);
@@ -2174,8 +2174,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
- **studentId** | **String**|  | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
+ **studentId** | **int**|  | 
 
 ### Return type
 
@@ -2188,7 +2188,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -2202,9 +2202,9 @@ Search and list students
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
 final String q = q_example; // String | 
-final String sectionId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final int sectionId = 789; // int | 
 final String status = status_example; // String | 
 final int page = 56; // int | 
 final int size = 56; // int | 
@@ -2221,9 +2221,9 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
  **q** | **String**|  | [optional] 
- **sectionId** | **String**|  | [optional] 
+ **sectionId** | **int**|  | [optional] 
  **status** | **String**|  | [optional] 
  **page** | **int**|  | [optional] [default to 0]
  **size** | **int**|  | [optional] [default to 20]
@@ -2239,7 +2239,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -2253,7 +2253,7 @@ List subjects
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
 
 try {
     final response = api.listSubjects(xSchoolId);
@@ -2267,7 +2267,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
 
 ### Return type
 
@@ -2280,7 +2280,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -2294,9 +2294,9 @@ List school teaching assignments
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
-final String academicYearId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
-final String sectionId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+final int academicYearId = 789; // int | 
+final int sectionId = 789; // int | 
 
 try {
     final response = api.listTeachingAssignments(xSchoolId, academicYearId, sectionId);
@@ -2310,9 +2310,9 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
- **academicYearId** | **String**|  | [optional] 
- **sectionId** | **String**|  | [optional] 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
+ **academicYearId** | **int**|  | [optional] 
+ **sectionId** | **int**|  | [optional] 
 
 ### Return type
 
@@ -2325,7 +2325,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -2339,8 +2339,8 @@ Mark one notification as read
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
-final String notificationId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+final int notificationId = 789; // int | 
 
 try {
     api.markNotificationRead(xSchoolId, notificationId);
@@ -2353,8 +2353,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
- **notificationId** | **String**|  | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
+ **notificationId** | **int**|  | 
 
 ### Return type
 
@@ -2367,7 +2367,7 @@ void (empty response body)
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: Not defined
+ - **Accept**: application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -2381,8 +2381,8 @@ Publish and schedule an assessment
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
-final String assessmentId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+final int assessmentId = 789; // int | 
 
 try {
     final response = api.publishAssessment(xSchoolId, assessmentId);
@@ -2396,8 +2396,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
- **assessmentId** | **String**|  | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
+ **assessmentId** | **int**|  | 
 
 ### Return type
 
@@ -2410,7 +2410,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: Not defined
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -2464,8 +2464,8 @@ Replace guardian links and communication permissions
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
-final String studentId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+final int studentId = 789; // int | 
 final StudentGuardianLinks studentGuardianLinks = ; // StudentGuardianLinks | 
 
 try {
@@ -2479,8 +2479,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
- **studentId** | **String**|  | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
+ **studentId** | **int**|  | 
  **studentGuardianLinks** | [**StudentGuardianLinks**](StudentGuardianLinks.md)|  | 
 
 ### Return type
@@ -2494,7 +2494,7 @@ void (empty response body)
 ### HTTP request headers
 
  - **Content-Type**: application/json
- - **Accept**: Not defined
+ - **Accept**: application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -2508,8 +2508,8 @@ Approve, edit or reject generated question candidates
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
-final String jobId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+final int jobId = 789; // int | 
 final AiQuestionReview aiQuestionReview = ; // AiQuestionReview | 
 
 try {
@@ -2524,8 +2524,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
- **jobId** | **String**|  | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
+ **jobId** | **int**|  | 
  **aiQuestionReview** | [**AiQuestionReview**](AiQuestionReview.md)|  | 
 
 ### Return type
@@ -2539,7 +2539,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: application/json
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -2553,9 +2553,9 @@ Teacher grades and provides feedback on a submission
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
-final String assignmentId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
-final String submissionId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+final int assignmentId = 789; // int | 
+final int submissionId = 789; // int | 
 final SubmissionReview submissionReview = ; // SubmissionReview | 
 
 try {
@@ -2570,9 +2570,9 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
- **assignmentId** | **String**|  | 
- **submissionId** | **String**|  | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
+ **assignmentId** | **int**|  | 
+ **submissionId** | **int**|  | 
  **submissionReview** | [**SubmissionReview**](SubmissionReview.md)|  | 
 
 ### Return type
@@ -2586,7 +2586,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: application/json
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -2640,8 +2640,8 @@ Start an assessment attempt for the authenticated student
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
-final String assessmentId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+final int assessmentId = 789; // int | 
 final String idempotencyKey = idempotencyKey_example; // String | Recommended for retries of bulk or create operations.
 
 try {
@@ -2656,8 +2656,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
- **assessmentId** | **String**|  | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
+ **assessmentId** | **int**|  | 
  **idempotencyKey** | **String**| Recommended for retries of bulk or create operations. | [optional] 
 
 ### Return type
@@ -2685,8 +2685,8 @@ Submit answers and finalize a student assessment attempt
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
-final String attemptId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+final int attemptId = 789; // int | 
 final AssessmentAttemptSubmit assessmentAttemptSubmit = ; // AssessmentAttemptSubmit | 
 final String idempotencyKey = idempotencyKey_example; // String | Recommended for retries of bulk or create operations.
 
@@ -2702,8 +2702,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
- **attemptId** | **String**|  | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
+ **attemptId** | **int**|  | 
  **assessmentAttemptSubmit** | [**AssessmentAttemptSubmit**](AssessmentAttemptSubmit.md)|  | 
  **idempotencyKey** | **String**| Recommended for retries of bulk or create operations. | [optional] 
 
@@ -2732,8 +2732,8 @@ Submit or resubmit assignment work as the authenticated student
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
-final String assignmentId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+final int assignmentId = 789; // int | 
 final AssignmentSubmissionCreate assignmentSubmissionCreate = ; // AssignmentSubmissionCreate | 
 final String idempotencyKey = idempotencyKey_example; // String | Recommended for retries of bulk or create operations.
 
@@ -2749,8 +2749,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
- **assignmentId** | **String**|  | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
+ **assignmentId** | **int**|  | 
  **assignmentSubmissionCreate** | [**AssignmentSubmissionCreate**](AssignmentSubmissionCreate.md)|  | 
  **idempotencyKey** | **String**| Recommended for retries of bulk or create operations. | [optional] 
 
@@ -2779,8 +2779,8 @@ Edit a question-bank item owned by the school
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
-final String questionId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+final int questionId = 789; // int | 
 final QuestionPatch questionPatch = ; // QuestionPatch | 
 
 try {
@@ -2795,8 +2795,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
- **questionId** | **String**|  | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
+ **questionId** | **int**|  | 
  **questionPatch** | [**QuestionPatch**](QuestionPatch.md)|  | 
 
 ### Return type
@@ -2810,7 +2810,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: application/merge-patch+json
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -2824,7 +2824,7 @@ Update school profile and configurable policy settings
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
 final SchoolProfilePatch schoolProfilePatch = ; // SchoolProfilePatch | 
 
 try {
@@ -2839,7 +2839,7 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
  **schoolProfilePatch** | [**SchoolProfilePatch**](SchoolProfilePatch.md)|  | 
 
 ### Return type
@@ -2853,7 +2853,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: application/merge-patch+json
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -2867,8 +2867,8 @@ Update editable student profile fields
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
-final String studentId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+final int studentId = 789; // int | 
 final StudentPatch studentPatch = ; // StudentPatch | 
 
 try {
@@ -2883,8 +2883,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
- **studentId** | **String**|  | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
+ **studentId** | **int**|  | 
  **studentPatch** | [**StudentPatch**](StudentPatch.md)|  | 
 
 ### Return type
@@ -2898,7 +2898,7 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: application/merge-patch+json
- - **Accept**: application/json
+ - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
@@ -2912,8 +2912,8 @@ Bulk save attendance records; safe to retry with the same idempotency key
 import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
-final String xSchoolId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | School context selector. Server validates active membership and permissions.
-final String sessionId = 38400000-8cf0-11bd-b23e-10b96e4ef00d; // String | 
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+final int sessionId = 789; // int | 
 final AttendanceBulkUpsert attendanceBulkUpsert = ; // AttendanceBulkUpsert | 
 final String idempotencyKey = idempotencyKey_example; // String | Recommended for retries of bulk or create operations.
 
@@ -2929,8 +2929,8 @@ try {
 
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
- **xSchoolId** | **String**| School context selector. Server validates active membership and permissions. | 
- **sessionId** | **String**|  | 
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
+ **sessionId** | **int**|  | 
  **attendanceBulkUpsert** | [**AttendanceBulkUpsert**](AttendanceBulkUpsert.md)|  | 
  **idempotencyKey** | **String**| Recommended for retries of bulk or create operations. | [optional] 
 

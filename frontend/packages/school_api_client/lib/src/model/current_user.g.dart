@@ -8,7 +8,7 @@ part of 'current_user.dart';
 
 class _$CurrentUser extends CurrentUser {
   @override
-  final String userId;
+  final int userId;
   @override
   final String fullName;
   @override
@@ -73,9 +73,9 @@ class _$CurrentUser extends CurrentUser {
 class CurrentUserBuilder implements Builder<CurrentUser, CurrentUserBuilder> {
   _$CurrentUser? _$v;
 
-  String? _userId;
-  String? get userId => _$this._userId;
-  set userId(String? userId) => _$this._userId = userId;
+  int? _userId;
+  int? get userId => _$this._userId;
+  set userId(int? userId) => _$this._userId = userId;
 
   String? _fullName;
   String? get fullName => _$this._fullName;

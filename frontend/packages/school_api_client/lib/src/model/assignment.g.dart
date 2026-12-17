@@ -10,11 +10,11 @@ class _$Assignment extends Assignment {
   @override
   final AssignmentAllOfSubmissionSummary? submissionSummary;
   @override
-  final String? id;
+  final int? id;
   @override
   final String? status;
   @override
-  final String teachingAssignmentId;
+  final int teachingAssignmentId;
   @override
   final String title;
   @override
@@ -26,7 +26,7 @@ class _$Assignment extends Assignment {
   @override
   final num? maxMarks;
   @override
-  final BuiltList<String>? attachmentFileIds;
+  final BuiltList<int>? attachmentFileIds;
 
   factory _$Assignment([void Function(AssignmentBuilder)? updates]) =>
       (AssignmentBuilder()..update(updates))._build();
@@ -112,17 +112,17 @@ class AssignmentBuilder
               submissionSummary) =>
       _$this._submissionSummary = submissionSummary;
 
-  String? _id;
-  String? get id => _$this._id;
-  set id(covariant String? id) => _$this._id = id;
+  int? _id;
+  int? get id => _$this._id;
+  set id(covariant int? id) => _$this._id = id;
 
   String? _status;
   String? get status => _$this._status;
   set status(covariant String? status) => _$this._status = status;
 
-  String? _teachingAssignmentId;
-  String? get teachingAssignmentId => _$this._teachingAssignmentId;
-  set teachingAssignmentId(covariant String? teachingAssignmentId) =>
+  int? _teachingAssignmentId;
+  int? get teachingAssignmentId => _$this._teachingAssignmentId;
+  set teachingAssignmentId(covariant int? teachingAssignmentId) =>
       _$this._teachingAssignmentId = teachingAssignmentId;
 
   String? _title;
@@ -147,10 +147,10 @@ class AssignmentBuilder
   num? get maxMarks => _$this._maxMarks;
   set maxMarks(covariant num? maxMarks) => _$this._maxMarks = maxMarks;
 
-  ListBuilder<String>? _attachmentFileIds;
-  ListBuilder<String> get attachmentFileIds =>
-      _$this._attachmentFileIds ??= ListBuilder<String>();
-  set attachmentFileIds(covariant ListBuilder<String>? attachmentFileIds) =>
+  ListBuilder<int>? _attachmentFileIds;
+  ListBuilder<int> get attachmentFileIds =>
+      _$this._attachmentFileIds ??= ListBuilder<int>();
+  set attachmentFileIds(covariant ListBuilder<int>? attachmentFileIds) =>
       _$this._attachmentFileIds = attachmentFileIds;
 
   AssignmentBuilder() {

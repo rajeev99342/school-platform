@@ -14,8 +14,8 @@ part 'question.g.dart';
 /// Question
 ///
 /// Properties:
-/// * [subjectId] 
-/// * [sourceResourceId] 
+/// * [subjectId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
+/// * [sourceResourceId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [questionType] 
 /// * [prompt] 
 /// * [options] 
@@ -24,7 +24,7 @@ part 'question.g.dart';
 /// * [difficulty] 
 /// * [bloomLevel] 
 /// * [marks] 
-/// * [id] 
+/// * [id] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [status] 
 /// * [aiGenerated] 
 @BuiltValue()
@@ -32,8 +32,9 @@ abstract class Question implements QuestionCreate, Built<Question, QuestionBuild
   @BuiltValueField(wireName: r'aiGenerated')
   bool? get aiGenerated;
 
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'id')
-  String? get id;
+  int? get id;
 
   @BuiltValueField(wireName: r'status')
   String? get status;
@@ -83,13 +84,13 @@ class _$QuestionSerializer implements PrimitiveSerializer<Question> {
     yield r'subjectId';
     yield serializers.serialize(
       object.subjectId,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(int),
     );
     if (object.sourceResourceId != null) {
       yield r'sourceResourceId';
       yield serializers.serialize(
         object.sourceResourceId,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(int),
       );
     }
     yield r'difficulty';
@@ -122,7 +123,7 @@ class _$QuestionSerializer implements PrimitiveSerializer<Question> {
       yield r'id';
       yield serializers.serialize(
         object.id,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(int),
       );
     }
     yield r'questionType';
@@ -191,15 +192,15 @@ class _$QuestionSerializer implements PrimitiveSerializer<Question> {
         case r'subjectId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(int),
+          ) as int;
           result.subjectId = valueDes;
           break;
         case r'sourceResourceId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.sourceResourceId = valueDes;
           break;
@@ -237,8 +238,8 @@ class _$QuestionSerializer implements PrimitiveSerializer<Question> {
         case r'id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.id = valueDes;
           break;

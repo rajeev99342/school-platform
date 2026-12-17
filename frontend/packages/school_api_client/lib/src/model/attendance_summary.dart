@@ -12,7 +12,7 @@ part 'attendance_summary.g.dart';
 /// AttendanceSummary
 ///
 /// Properties:
-/// * [studentId] 
+/// * [studentId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [workingDays] 
 /// * [presentDays] 
 /// * [absentDays] 
@@ -22,8 +22,9 @@ part 'attendance_summary.g.dart';
 /// * [riskStatus] 
 @BuiltValue()
 abstract class AttendanceSummary implements Built<AttendanceSummary, AttendanceSummaryBuilder> {
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'studentId')
-  String? get studentId;
+  int? get studentId;
 
   @BuiltValueField(wireName: r'workingDays')
   int? get workingDays;
@@ -75,7 +76,7 @@ class _$AttendanceSummarySerializer implements PrimitiveSerializer<AttendanceSum
       yield r'studentId';
       yield serializers.serialize(
         object.studentId,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(int),
       );
     }
     if (object.workingDays != null) {
@@ -153,8 +154,8 @@ class _$AttendanceSummarySerializer implements PrimitiveSerializer<AttendanceSum
         case r'studentId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.studentId = valueDes;
           break;

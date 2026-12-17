@@ -14,12 +14,12 @@ part 'attendance_session.g.dart';
 /// AttendanceSession
 ///
 /// Properties:
-/// * [academicYearId] 
-/// * [sectionId] 
-/// * [teachingAssignmentId] 
+/// * [academicYearId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
+/// * [sectionId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
+/// * [teachingAssignmentId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [attendanceDate] 
 /// * [periodLabel] 
-/// * [id] 
+/// * [id] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [status] 
 /// * [totalStudents] 
 /// * [presentCount] 
@@ -36,8 +36,9 @@ abstract class AttendanceSession implements AttendanceSessionCreate, Built<Atten
   @BuiltValueField(wireName: r'totalStudents')
   int get totalStudents;
 
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'id')
-  String get id;
+  int get id;
 
   @BuiltValueField(wireName: r'absentCount')
   int? get absentCount;
@@ -92,7 +93,7 @@ class _$AttendanceSessionSerializer implements PrimitiveSerializer<AttendanceSes
     yield r'academicYearId';
     yield serializers.serialize(
       object.academicYearId,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(int),
     );
     yield r'totalStudents';
     yield serializers.serialize(
@@ -102,7 +103,7 @@ class _$AttendanceSessionSerializer implements PrimitiveSerializer<AttendanceSes
     yield r'id';
     yield serializers.serialize(
       object.id,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(int),
     );
     if (object.absentCount != null) {
       yield r'absentCount';
@@ -114,7 +115,7 @@ class _$AttendanceSessionSerializer implements PrimitiveSerializer<AttendanceSes
     yield r'sectionId';
     yield serializers.serialize(
       object.sectionId,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(int),
     );
     yield r'attendanceDate';
     yield serializers.serialize(
@@ -130,7 +131,7 @@ class _$AttendanceSessionSerializer implements PrimitiveSerializer<AttendanceSes
       yield r'teachingAssignmentId';
       yield serializers.serialize(
         object.teachingAssignmentId,
-        specifiedType: const FullType.nullable(String),
+        specifiedType: const FullType.nullable(int),
       );
     }
   }
@@ -182,8 +183,8 @@ class _$AttendanceSessionSerializer implements PrimitiveSerializer<AttendanceSes
         case r'academicYearId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(int),
+          ) as int;
           result.academicYearId = valueDes;
           break;
         case r'totalStudents':
@@ -196,8 +197,8 @@ class _$AttendanceSessionSerializer implements PrimitiveSerializer<AttendanceSes
         case r'id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(int),
+          ) as int;
           result.id = valueDes;
           break;
         case r'absentCount':
@@ -211,8 +212,8 @@ class _$AttendanceSessionSerializer implements PrimitiveSerializer<AttendanceSes
         case r'sectionId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(int),
+          ) as int;
           result.sectionId = valueDes;
           break;
         case r'attendanceDate':
@@ -232,8 +233,8 @@ class _$AttendanceSessionSerializer implements PrimitiveSerializer<AttendanceSes
         case r'teachingAssignmentId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.teachingAssignmentId = valueDes;
           break;

@@ -17,12 +17,13 @@ part 'academic_year.g.dart';
 /// * [startsOn] 
 /// * [endsOn] 
 /// * [isCurrent] 
-/// * [id] 
+/// * [id] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [status] 
 @BuiltValue()
 abstract class AcademicYear implements AcademicYearCreate, Built<AcademicYear, AcademicYearBuilder> {
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'id')
-  String get id;
+  int get id;
 
   @BuiltValueField(wireName: r'status')
   String get status;
@@ -71,7 +72,7 @@ class _$AcademicYearSerializer implements PrimitiveSerializer<AcademicYear> {
     yield r'id';
     yield serializers.serialize(
       object.id,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(int),
     );
     yield r'startsOn';
     yield serializers.serialize(
@@ -131,8 +132,8 @@ class _$AcademicYearSerializer implements PrimitiveSerializer<AcademicYear> {
         case r'id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(int),
+          ) as int;
           result.id = valueDes;
           break;
         case r'startsOn':

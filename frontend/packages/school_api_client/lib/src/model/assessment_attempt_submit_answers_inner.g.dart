@@ -9,9 +9,9 @@ part of 'assessment_attempt_submit_answers_inner.dart';
 class _$AssessmentAttemptSubmitAnswersInner
     extends AssessmentAttemptSubmitAnswersInner {
   @override
-  final String questionId;
+  final int questionId;
   @override
-  final String? selectedOptionId;
+  final int? selectedOptionId;
   @override
   final String? answerText;
 
@@ -67,13 +67,13 @@ class AssessmentAttemptSubmitAnswersInnerBuilder
             AssessmentAttemptSubmitAnswersInnerBuilder> {
   _$AssessmentAttemptSubmitAnswersInner? _$v;
 
-  String? _questionId;
-  String? get questionId => _$this._questionId;
-  set questionId(String? questionId) => _$this._questionId = questionId;
+  int? _questionId;
+  int? get questionId => _$this._questionId;
+  set questionId(int? questionId) => _$this._questionId = questionId;
 
-  String? _selectedOptionId;
-  String? get selectedOptionId => _$this._selectedOptionId;
-  set selectedOptionId(String? selectedOptionId) =>
+  int? _selectedOptionId;
+  int? get selectedOptionId => _$this._selectedOptionId;
+  set selectedOptionId(int? selectedOptionId) =>
       _$this._selectedOptionId = selectedOptionId;
 
   String? _answerText;

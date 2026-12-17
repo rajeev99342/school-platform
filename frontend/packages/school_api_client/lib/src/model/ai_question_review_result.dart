@@ -17,7 +17,7 @@ part 'ai_question_review_result.g.dart';
 @BuiltValue()
 abstract class AiQuestionReviewResult implements Built<AiQuestionReviewResult, AiQuestionReviewResultBuilder> {
   @BuiltValueField(wireName: r'approvedQuestionIds')
-  BuiltList<String>? get approvedQuestionIds;
+  BuiltList<int>? get approvedQuestionIds;
 
   @BuiltValueField(wireName: r'rejectedCount')
   int? get rejectedCount;
@@ -49,7 +49,7 @@ class _$AiQuestionReviewResultSerializer implements PrimitiveSerializer<AiQuesti
       yield r'approvedQuestionIds';
       yield serializers.serialize(
         object.approvedQuestionIds,
-        specifiedType: const FullType(BuiltList, [FullType(String)]),
+        specifiedType: const FullType(BuiltList, [FullType(int)]),
       );
     }
     if (object.rejectedCount != null) {
@@ -85,8 +85,8 @@ class _$AiQuestionReviewResultSerializer implements PrimitiveSerializer<AiQuesti
         case r'approvedQuestionIds':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>?;
+            specifiedType: const FullType.nullable(BuiltList, [FullType(int)]),
+          ) as BuiltList<int>?;
           if (valueDes == null) continue;
           result.approvedQuestionIds.replace(valueDes);
           break;

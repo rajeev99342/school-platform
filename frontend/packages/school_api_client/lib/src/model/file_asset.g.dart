@@ -69,7 +69,7 @@ class _$FileAssetScanStatusEnumSerializer
 
 class _$FileAsset extends FileAsset {
   @override
-  final String? id;
+  final int? id;
   @override
   final String? filename;
   @override
@@ -140,9 +140,9 @@ class _$FileAsset extends FileAsset {
 class FileAssetBuilder implements Builder<FileAsset, FileAssetBuilder> {
   _$FileAsset? _$v;
 
-  String? _id;
-  String? get id => _$this._id;
-  set id(String? id) => _$this._id = id;
+  int? _id;
+  int? get id => _$this._id;
+  set id(int? id) => _$this._id = id;
 
   String? _filename;
   String? get filename => _$this._filename;

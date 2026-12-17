@@ -10,7 +10,7 @@ class _$AssignmentSubmissionCreate extends AssignmentSubmissionCreate {
   @override
   final String? textResponse;
   @override
-  final BuiltList<String>? fileIds;
+  final BuiltList<int>? fileIds;
 
   factory _$AssignmentSubmissionCreate(
           [void Function(AssignmentSubmissionCreateBuilder)? updates]) =>
@@ -61,9 +61,9 @@ class AssignmentSubmissionCreateBuilder
   String? get textResponse => _$this._textResponse;
   set textResponse(String? textResponse) => _$this._textResponse = textResponse;
 
-  ListBuilder<String>? _fileIds;
-  ListBuilder<String> get fileIds => _$this._fileIds ??= ListBuilder<String>();
-  set fileIds(ListBuilder<String>? fileIds) => _$this._fileIds = fileIds;
+  ListBuilder<int>? _fileIds;
+  ListBuilder<int> get fileIds => _$this._fileIds ??= ListBuilder<int>();
+  set fileIds(ListBuilder<int>? fileIds) => _$this._fileIds = fileIds;
 
   AssignmentSubmissionCreateBuilder() {
     AssignmentSubmissionCreate._defaults(this);

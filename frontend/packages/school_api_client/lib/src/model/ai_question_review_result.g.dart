@@ -8,7 +8,7 @@ part of 'ai_question_review_result.dart';
 
 class _$AiQuestionReviewResult extends AiQuestionReviewResult {
   @override
-  final BuiltList<String>? approvedQuestionIds;
+  final BuiltList<int>? approvedQuestionIds;
   @override
   final int? rejectedCount;
 
@@ -57,10 +57,10 @@ class AiQuestionReviewResultBuilder
     implements Builder<AiQuestionReviewResult, AiQuestionReviewResultBuilder> {
   _$AiQuestionReviewResult? _$v;
 
-  ListBuilder<String>? _approvedQuestionIds;
-  ListBuilder<String> get approvedQuestionIds =>
-      _$this._approvedQuestionIds ??= ListBuilder<String>();
-  set approvedQuestionIds(ListBuilder<String>? approvedQuestionIds) =>
+  ListBuilder<int>? _approvedQuestionIds;
+  ListBuilder<int> get approvedQuestionIds =>
+      _$this._approvedQuestionIds ??= ListBuilder<int>();
+  set approvedQuestionIds(ListBuilder<int>? approvedQuestionIds) =>
       _$this._approvedQuestionIds = approvedQuestionIds;
 
   int? _rejectedCount;

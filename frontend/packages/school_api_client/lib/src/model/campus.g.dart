@@ -8,7 +8,7 @@ part of 'campus.dart';
 
 class _$Campus extends Campus {
   @override
-  final String? id;
+  final int? id;
   @override
   final String? status;
   @override
@@ -80,9 +80,9 @@ class CampusBuilder
     implements Builder<Campus, CampusBuilder>, CampusCreateBuilder {
   _$Campus? _$v;
 
-  String? _id;
-  String? get id => _$this._id;
-  set id(covariant String? id) => _$this._id = id;
+  int? _id;
+  int? get id => _$this._id;
+  set id(covariant int? id) => _$this._id = id;
 
   String? _status;
   String? get status => _$this._status;

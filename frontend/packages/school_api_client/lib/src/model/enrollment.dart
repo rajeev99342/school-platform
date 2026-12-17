@@ -13,17 +13,18 @@ part 'enrollment.g.dart';
 /// Enrollment
 ///
 /// Properties:
-/// * [studentId] 
-/// * [academicYearId] 
-/// * [sectionId] 
+/// * [studentId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
+/// * [academicYearId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
+/// * [sectionId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [rollNumber] 
 /// * [startsOn] 
-/// * [id] 
+/// * [id] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [status] 
 @BuiltValue()
 abstract class Enrollment implements EnrollmentCreate, Built<Enrollment, EnrollmentBuilder> {
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'id')
-  String? get id;
+  int? get id;
 
   @BuiltValueField(wireName: r'status')
   String? get status;
@@ -54,12 +55,12 @@ class _$EnrollmentSerializer implements PrimitiveSerializer<Enrollment> {
     yield r'studentId';
     yield serializers.serialize(
       object.studentId,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(int),
     );
     yield r'academicYearId';
     yield serializers.serialize(
       object.academicYearId,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(int),
     );
     if (object.rollNumber != null) {
       yield r'rollNumber';
@@ -72,13 +73,13 @@ class _$EnrollmentSerializer implements PrimitiveSerializer<Enrollment> {
       yield r'id';
       yield serializers.serialize(
         object.id,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(int),
       );
     }
     yield r'sectionId';
     yield serializers.serialize(
       object.sectionId,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(int),
     );
     yield r'startsOn';
     yield serializers.serialize(
@@ -118,15 +119,15 @@ class _$EnrollmentSerializer implements PrimitiveSerializer<Enrollment> {
         case r'studentId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(int),
+          ) as int;
           result.studentId = valueDes;
           break;
         case r'academicYearId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(int),
+          ) as int;
           result.academicYearId = valueDes;
           break;
         case r'rollNumber':
@@ -140,16 +141,16 @@ class _$EnrollmentSerializer implements PrimitiveSerializer<Enrollment> {
         case r'id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.id = valueDes;
           break;
         case r'sectionId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(int),
+          ) as int;
           result.sectionId = valueDes;
           break;
         case r'startsOn':

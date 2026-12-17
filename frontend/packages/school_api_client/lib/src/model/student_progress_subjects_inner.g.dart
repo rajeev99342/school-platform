@@ -8,7 +8,7 @@ part of 'student_progress_subjects_inner.dart';
 
 class _$StudentProgressSubjectsInner extends StudentProgressSubjectsInner {
   @override
-  final String? subjectId;
+  final int? subjectId;
   @override
   final String? subjectName;
   @override
@@ -70,9 +70,9 @@ class StudentProgressSubjectsInnerBuilder
             StudentProgressSubjectsInnerBuilder> {
   _$StudentProgressSubjectsInner? _$v;
 
-  String? _subjectId;
-  String? get subjectId => _$this._subjectId;
-  set subjectId(String? subjectId) => _$this._subjectId = subjectId;
+  int? _subjectId;
+  int? get subjectId => _$this._subjectId;
+  set subjectId(int? subjectId) => _$this._subjectId = subjectId;
 
   String? _subjectName;
   String? get subjectName => _$this._subjectName;

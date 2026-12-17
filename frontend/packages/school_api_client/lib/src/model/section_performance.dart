@@ -13,15 +13,16 @@ part 'section_performance.g.dart';
 /// SectionPerformance
 ///
 /// Properties:
-/// * [sectionId] 
+/// * [sectionId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [studentCount] 
 /// * [averageScorePercent] 
 /// * [topicBreakdown] 
 /// * [generatedAt] 
 @BuiltValue()
 abstract class SectionPerformance implements Built<SectionPerformance, SectionPerformanceBuilder> {
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'sectionId')
-  String? get sectionId;
+  int? get sectionId;
 
   @BuiltValueField(wireName: r'studentCount')
   int? get studentCount;
@@ -62,7 +63,7 @@ class _$SectionPerformanceSerializer implements PrimitiveSerializer<SectionPerfo
       yield r'sectionId';
       yield serializers.serialize(
         object.sectionId,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(int),
       );
     }
     if (object.studentCount != null) {
@@ -119,8 +120,8 @@ class _$SectionPerformanceSerializer implements PrimitiveSerializer<SectionPerfo
         case r'sectionId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
+            specifiedType: const FullType.nullable(int),
+          ) as int?;
           if (valueDes == null) continue;
           result.sectionId = valueDes;
           break;

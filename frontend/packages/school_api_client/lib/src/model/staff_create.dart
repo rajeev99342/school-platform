@@ -12,7 +12,7 @@ part 'staff_create.g.dart';
 /// StaffCreate
 ///
 /// Properties:
-/// * [campusId] 
+/// * [campusId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [employeeNumber] 
 /// * [firstName] 
 /// * [lastName] 
@@ -23,8 +23,9 @@ part 'staff_create.g.dart';
 /// * [roleCodes] 
 @BuiltValue(instantiable: false)
 abstract class StaffCreate  {
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'campusId')
-  String get campusId;
+  int get campusId;
 
   @BuiltValueField(wireName: r'employeeNumber')
   String get employeeNumber;
@@ -69,7 +70,7 @@ class _$StaffCreateSerializer implements PrimitiveSerializer<StaffCreate> {
     yield r'campusId';
     yield serializers.serialize(
       object.campusId,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(int),
     );
     yield r'employeeNumber';
     yield serializers.serialize(
@@ -190,8 +191,8 @@ class _$$StaffCreateSerializer implements PrimitiveSerializer<$StaffCreate> {
         case r'campusId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(int),
+          ) as int;
           result.campusId = valueDes;
           break;
         case r'employeeNumber':

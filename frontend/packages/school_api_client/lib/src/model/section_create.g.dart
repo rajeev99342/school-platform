@@ -9,11 +9,11 @@ part of 'section_create.dart';
 abstract class SectionCreateBuilder {
   void replace(SectionCreate other);
   void update(void Function(SectionCreateBuilder) updates);
-  String? get campusId;
-  set campusId(String? campusId);
+  int? get campusId;
+  set campusId(int? campusId);
 
-  String? get gradeLevelId;
-  set gradeLevelId(String? gradeLevelId);
+  int? get gradeLevelId;
+  set gradeLevelId(int? gradeLevelId);
 
   String? get name;
   set name(String? name);
@@ -24,9 +24,9 @@ abstract class SectionCreateBuilder {
 
 class _$$SectionCreate extends $SectionCreate {
   @override
-  final String campusId;
+  final int campusId;
   @override
-  final String gradeLevelId;
+  final int gradeLevelId;
   @override
   final String name;
   @override
@@ -86,13 +86,13 @@ class $SectionCreateBuilder
         SectionCreateBuilder {
   _$$SectionCreate? _$v;
 
-  String? _campusId;
-  String? get campusId => _$this._campusId;
-  set campusId(covariant String? campusId) => _$this._campusId = campusId;
+  int? _campusId;
+  int? get campusId => _$this._campusId;
+  set campusId(covariant int? campusId) => _$this._campusId = campusId;
 
-  String? _gradeLevelId;
-  String? get gradeLevelId => _$this._gradeLevelId;
-  set gradeLevelId(covariant String? gradeLevelId) =>
+  int? _gradeLevelId;
+  int? get gradeLevelId => _$this._gradeLevelId;
+  set gradeLevelId(covariant int? gradeLevelId) =>
       _$this._gradeLevelId = gradeLevelId;
 
   String? _name;

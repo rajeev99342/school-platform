@@ -14,9 +14,9 @@ part 'question_generation_request.g.dart';
 /// QuestionGenerationRequest
 ///
 /// Properties:
-/// * [resourceId] 
-/// * [subjectId] 
-/// * [targetSectionId] 
+/// * [resourceId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
+/// * [subjectId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
+/// * [targetSectionId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [chapterLabel] 
 /// * [questionCounts] 
 /// * [difficultyMix] 
@@ -25,14 +25,17 @@ part 'question_generation_request.g.dart';
 /// * [maxSourcePages] 
 @BuiltValue()
 abstract class QuestionGenerationRequest implements Built<QuestionGenerationRequest, QuestionGenerationRequestBuilder> {
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'resourceId')
-  String get resourceId;
+  int get resourceId;
 
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'subjectId')
-  String get subjectId;
+  int get subjectId;
 
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'targetSectionId')
-  String get targetSectionId;
+  int get targetSectionId;
 
   @BuiltValueField(wireName: r'chapterLabel')
   String? get chapterLabel;
@@ -79,17 +82,17 @@ class _$QuestionGenerationRequestSerializer implements PrimitiveSerializer<Quest
     yield r'resourceId';
     yield serializers.serialize(
       object.resourceId,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(int),
     );
     yield r'subjectId';
     yield serializers.serialize(
       object.subjectId,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(int),
     );
     yield r'targetSectionId';
     yield serializers.serialize(
       object.targetSectionId,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(int),
     );
     if (object.chapterLabel != null) {
       yield r'chapterLabel';
@@ -157,22 +160,22 @@ class _$QuestionGenerationRequestSerializer implements PrimitiveSerializer<Quest
         case r'resourceId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(int),
+          ) as int;
           result.resourceId = valueDes;
           break;
         case r'subjectId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(int),
+          ) as int;
           result.subjectId = valueDes;
           break;
         case r'targetSectionId':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
+            specifiedType: const FullType(int),
+          ) as int;
           result.targetSectionId = valueDes;
           break;
         case r'chapterLabel':

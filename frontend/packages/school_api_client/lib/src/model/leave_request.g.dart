@@ -12,11 +12,11 @@ class _$LeaveRequest extends LeaveRequest {
   @override
   final DateTime? reviewedAt;
   @override
-  final String? id;
+  final int? id;
   @override
   final String? status;
   @override
-  final String studentId;
+  final int studentId;
   @override
   final Date startsOn;
   @override
@@ -104,17 +104,17 @@ class LeaveRequestBuilder
   set reviewedAt(covariant DateTime? reviewedAt) =>
       _$this._reviewedAt = reviewedAt;
 
-  String? _id;
-  String? get id => _$this._id;
-  set id(covariant String? id) => _$this._id = id;
+  int? _id;
+  int? get id => _$this._id;
+  set id(covariant int? id) => _$this._id = id;
 
   String? _status;
   String? get status => _$this._status;
   set status(covariant String? status) => _$this._status = status;
 
-  String? _studentId;
-  String? get studentId => _$this._studentId;
-  set studentId(covariant String? studentId) => _$this._studentId = studentId;
+  int? _studentId;
+  int? get studentId => _$this._studentId;
+  set studentId(covariant int? studentId) => _$this._studentId = studentId;
 
   Date? _startsOn;
   Date? get startsOn => _$this._startsOn;

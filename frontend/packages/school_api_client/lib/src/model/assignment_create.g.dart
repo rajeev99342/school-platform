@@ -9,8 +9,8 @@ part of 'assignment_create.dart';
 abstract class AssignmentCreateBuilder {
   void replace(AssignmentCreate other);
   void update(void Function(AssignmentCreateBuilder) updates);
-  String? get teachingAssignmentId;
-  set teachingAssignmentId(String? teachingAssignmentId);
+  int? get teachingAssignmentId;
+  set teachingAssignmentId(int? teachingAssignmentId);
 
   String? get title;
   set title(String? title);
@@ -27,13 +27,13 @@ abstract class AssignmentCreateBuilder {
   num? get maxMarks;
   set maxMarks(num? maxMarks);
 
-  ListBuilder<String> get attachmentFileIds;
-  set attachmentFileIds(ListBuilder<String>? attachmentFileIds);
+  ListBuilder<int> get attachmentFileIds;
+  set attachmentFileIds(ListBuilder<int>? attachmentFileIds);
 }
 
 class _$$AssignmentCreate extends $AssignmentCreate {
   @override
-  final String teachingAssignmentId;
+  final int teachingAssignmentId;
   @override
   final String title;
   @override
@@ -45,7 +45,7 @@ class _$$AssignmentCreate extends $AssignmentCreate {
   @override
   final num? maxMarks;
   @override
-  final BuiltList<String>? attachmentFileIds;
+  final BuiltList<int>? attachmentFileIds;
 
   factory _$$AssignmentCreate(
           [void Function($AssignmentCreateBuilder)? updates]) =>
@@ -115,9 +115,9 @@ class $AssignmentCreateBuilder
         AssignmentCreateBuilder {
   _$$AssignmentCreate? _$v;
 
-  String? _teachingAssignmentId;
-  String? get teachingAssignmentId => _$this._teachingAssignmentId;
-  set teachingAssignmentId(covariant String? teachingAssignmentId) =>
+  int? _teachingAssignmentId;
+  int? get teachingAssignmentId => _$this._teachingAssignmentId;
+  set teachingAssignmentId(covariant int? teachingAssignmentId) =>
       _$this._teachingAssignmentId = teachingAssignmentId;
 
   String? _title;
@@ -142,10 +142,10 @@ class $AssignmentCreateBuilder
   num? get maxMarks => _$this._maxMarks;
   set maxMarks(covariant num? maxMarks) => _$this._maxMarks = maxMarks;
 
-  ListBuilder<String>? _attachmentFileIds;
-  ListBuilder<String> get attachmentFileIds =>
-      _$this._attachmentFileIds ??= ListBuilder<String>();
-  set attachmentFileIds(covariant ListBuilder<String>? attachmentFileIds) =>
+  ListBuilder<int>? _attachmentFileIds;
+  ListBuilder<int> get attachmentFileIds =>
+      _$this._attachmentFileIds ??= ListBuilder<int>();
+  set attachmentFileIds(covariant ListBuilder<int>? attachmentFileIds) =>
       _$this._attachmentFileIds = attachmentFileIds;
 
   $AssignmentCreateBuilder() {

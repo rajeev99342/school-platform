@@ -8,17 +8,17 @@ import 'package:school_api_client/api.dart';
 ## Properties
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**academicYearId** | **String** |  | 
-**subjectId** | **String** |  | 
+**academicYearId** | **int** | Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership. | 
+**subjectId** | **int** | Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership. | 
 **title** | **String** |  | 
 **description** | **String** |  | [optional] 
 **resourceType** | **String** |  | 
-**fileId** | **String** |  | [optional] 
+**fileId** | **int** | Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership. | [optional] 
 **externalUrl** | **String** |  | [optional] 
 **chapterLabel** | **String** |  | [optional] 
-**targetSectionIds** | **BuiltList&lt;String&gt;** |  | 
+**targetSectionIds** | **BuiltList&lt;int&gt;** |  | 
 **publishNow** | **bool** |  | [optional] [default to false]
-**id** | **String** |  | [optional] 
+**id** | **int** | Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership. | [optional] 
 **status** | **String** |  | [optional] 
 **uploadedBy** | **String** |  | [optional] 
 **createdAt** | [**DateTime**](DateTime.md) |  | [optional] 

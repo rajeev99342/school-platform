@@ -315,6 +315,10 @@ Serializers serializers = (_$serializers.toBuilder()
         () => ListBuilder<DashboardSummaryWidgetsInner>(),
       )
       ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(int)]),
+        () => ListBuilder<int>(),
+      )
+      ..addBuilderFactory(
         const FullType(BuiltList, [FullType(LearningResource)]),
         () => ListBuilder<LearningResource>(),
       )

@@ -40,9 +40,9 @@ docker compose up -d --wait mysql redis keycloak
 docker compose ps
 ```
 
-MySQL listens on `localhost:3306`; Redis listens on `localhost:6379`; Keycloak listens on `localhost:8180` (all bound to `127.0.0.1` only). Credentials are development-only values from `.env.example`. Do not use them outside local development.
+MySQL listens on `localhost:3307` (host port 3307 by default, owner decision 2026-12-17, so it never clashes with a host MySQL on 3306; inside Docker it is still 3306); Redis listens on `localhost:6379`; Keycloak listens on `localhost:8180` (all bound to `127.0.0.1` only). Credentials are development-only values from `.env.example`. Do not use them outside local development.
 
-**Port already in use?** If a host MySQL already owns 3306, set `MYSQL_PORT=3307` in `.env` and point the backend at it, e.g. `export DB_URL='jdbc:mysql://localhost:3307/school_platform?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC'` before `./mvnw quarkus:dev`. If 8080 is taken, add `-Dquarkus.http.port=8081` and pass the matching `API_BASE_URL` to Flutter. Quarkus reads `.env` only from its working directory (`backend/`), not the repository root.
+**Port already in use?** To use a different MySQL host port, set `MYSQL_PORT` and the port in `DB_URL` together in `.env`. If 8080 is taken, add `-Dquarkus.http.port=8081` and pass the matching `API_BASE_URL` to Flutter. Quarkus reads `.env` only from its working directory (`backend/`), not the repository root.
 
 ## 3. One-command setup (optional)
 
@@ -71,7 +71,7 @@ cd backend
 - Static OpenAPI: `http://localhost:8080/q/openapi`
 - Swagger UI: `http://localhost:8080/q/swagger-ui`
 
-Authentication is always on, including in dev (ADR-014). Dev validates bearer tokens against the Compose Keycloak (`http://localhost:8180/realms/school-platform`, audience `school-platform-api`). Every `/api/**` request without a valid access token gets 401. Tests do not need Keycloak: they use the in-JVM OIDC WireMock server. Production and any non-dev/test profile refuse to start unless `OIDC_AUTH_SERVER_URL` (https) and `OIDC_AUDIENCE` are set.
+Authentication is always on, including in dev (ADR-014). Dev validates bearer tokens against the Compose Keycloak (`http://localhost:8180/realms/school-platform`, audience `school-platform-api`). Every `/api/**` request without a valid access token gets 401. Tests do not need Keycloak: they use the in-JVM OIDC WireMock server. Production and any non-dev/test profile refuse to start unless `OIDC_AUTH_SERVER_URL` (https), `OIDC_AUDIENCE` and `OIDC_ISSUER` (https, the exact `iss` value of access tokens) are set. Dev defaults `OIDC_ISSUER` to the Compose realm URL. The issuer is part of each user's identity (`users.oidc_issuer`, M1-02), so changing the Keycloak hostname or `KC_HOSTNAME` would create new, unlinked users: keep it stable.
 
 ### Local Keycloak (ADR-014)
 
