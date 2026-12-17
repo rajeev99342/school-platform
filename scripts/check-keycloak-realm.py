@@ -19,10 +19,16 @@ Policy notes:
   Keycloak creates itself) are explicit and never contain `offline_access`.
 - `offline_access` is allowed only as an OPTIONAL scope of the app client, which phones request
   (ADR-023); offline sessions must have a maximum lifespan of at most 30 days.
+- Sign-in is phone number + SMS OTP only (ADR-025): the realm browser flow is `phone-otp-browser`
+  with the `phone-otp` authenticator and no password, username or email form; no client overrides
+  the flow; no user has credentials; login with email, registration, reset password, remember-me
+  and direct grants are off; the user profile declares an admin-only `phone_number` with the +91
+  pattern; VERIFY_PROFILE and UPDATE_PROFILE are disabled; dev users have unique, valid numbers.
 """
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -31,7 +37,17 @@ DEFAULT_REALM = ROOT / "infra" / "keycloak" / "realm-school-platform.json"
 
 APP_CLIENT = "school-platform-app"
 API_AUDIENCE = "school-platform-api"
-PASSWORD_PLACEHOLDER = "${KC_DEV_USER_PASSWORD}"
+BROWSER_FLOW = "phone-otp-browser"
+PHONE_OTP_PROVIDER = "phone-otp"
+# Built-in authenticators that ask for a password, username or email: never in the browser flow.
+PASSWORD_FORMS = {"auth-username-password-form", "auth-username-form", "auth-password-form",
+                  "auth-spnego", "auth-otp-form", "auth-conditional-otp-form", "identity-provider-redirector",
+                  "auth-x509-client-username-form", "webauthn-authenticator-passwordless",
+                  "auth-username-passkey-form", "idp-username-password-form"}
+PHONE_ATTRIBUTE = "phone_number"
+PHONE_PATTERN = r"^\+91[6-9]\d{9}$"
+DISABLED_REQUIRED_ACTIONS = ("VERIFY_PROFILE", "UPDATE_PROFILE")
+USER_PROFILE_COMPONENT = "org.keycloak.userprofile.UserProfileProvider"
 EXPECTED_REDIRECTS = {"http://localhost:3000/auth/callback", "com.acme.schoolplatform:/oauth2redirect"}
 EXPECTED_ORIGINS = {"http://localhost:3000"}
 # Keys whose values are credentials and must never be committed.
@@ -77,8 +93,7 @@ def check_secrets(realm: dict) -> None:
         is_credential_value = key.lower() == "value" and ".credentials[" in path
         if key.lower() == "value" and not is_credential_value:
             continue  # ordinary "value" fields (for example config entries) are not credentials
-        if value != PASSWORD_PLACEHOLDER:
-            fail(f"{path}: credential/secret value must be absent or {PASSWORD_PLACEHOLDER}")
+        fail(f"{path}: credential/secret values must not be in the realm export")
 
 
 def check_uris(client: dict) -> None:
@@ -165,6 +180,101 @@ def check_access_token_pii(realm: dict) -> None:
                 fail(f"{label}: mapper '{mapper.get('name')}' puts personal data into access tokens")
 
 
+def flow_providers(realm: dict, alias: str, seen: frozenset = frozenset()) -> list[str]:
+    """Every authenticator reachable from a flow, following subflows (cycles are reported)."""
+    flows = {f.get("alias"): f for f in realm.get("authenticationFlows", [])}
+    if alias in seen:
+        fail(f"flow {alias}: subflow cycle")
+        return []
+    flow = flows.get(alias)
+    if flow is None:
+        fail(f"flow {alias}: not defined in the realm export")
+        return []
+    found: list[str] = []
+    for execution in flow.get("authenticationExecutions", []):
+        if execution.get("requirement") == "DISABLED":
+            continue
+        if execution.get("authenticatorFlow") or execution.get("flowAlias"):
+            found += flow_providers(realm, execution.get("flowAlias"), seen | {alias})
+        elif execution.get("authenticator"):
+            found.append(execution["authenticator"])
+    return found
+
+
+def user_profile(realm: dict) -> dict | None:
+    components = realm.get("components", {}).get(USER_PROFILE_COMPONENT, [])
+    for component in components:
+        raw = component.get("config", {}).get("kc.user.profile.config", [])
+        if isinstance(raw, list) and raw:
+            try:
+                return json.loads(raw[0])
+            except json.JSONDecodeError:
+                fail("realm: the user profile config is not valid JSON")
+                return None
+    return None
+
+
+def check_phone_sign_in(realm: dict) -> None:
+    """ADR-025: phone number + SMS OTP is the only way to sign in."""
+    if realm.get("browserFlow") != BROWSER_FLOW:
+        fail(f"realm: browserFlow must be {BROWSER_FLOW} (ADR-025)")
+    else:
+        providers = flow_providers(realm, BROWSER_FLOW)
+        if PHONE_OTP_PROVIDER not in providers:
+            fail(f"flow {BROWSER_FLOW}: must contain the {PHONE_OTP_PROVIDER} authenticator")
+        for provider in sorted(set(providers) & PASSWORD_FORMS):
+            fail(f"flow {BROWSER_FLOW}: password/username form '{provider}' is not allowed (ADR-025)")
+    for flag in ("loginWithEmailAllowed", "resetPasswordAllowed", "rememberMe"):
+        if realm.get(flag) is not False:
+            fail(f"realm: {flag} must be false (ADR-025)")
+    for client in realm.get("clients", []):
+        if client.get("authenticationFlowBindingOverrides"):
+            fail(f"client {client.get('clientId')}: authentication flow overrides are not allowed (ADR-025)")
+        if "phone" in client.get("defaultClientScopes", []) + client.get("optionalClientScopes", []):
+            fail(f"client {client.get('clientId')}: the 'phone' client scope must not be assigned (ADR-025)")
+
+    actions = {a.get("alias"): a for a in realm.get("requiredActions", [])}
+    for alias in DISABLED_REQUIRED_ACTIONS:
+        if alias not in actions or actions[alias].get("enabled") is not False:
+            fail(f"realm: required action {alias} must be listed and disabled (ADR-025)")
+
+    profile = user_profile(realm)
+    if profile is None:
+        fail("realm: the declarative user profile must be in the realm export (ADR-025)")
+    else:
+        if profile.get("unmanagedAttributePolicy") not in (None, "DISABLED"):
+            fail("user profile: unmanaged attributes must be off (ADR-025)")
+        attributes = {a.get("name"): a for a in profile.get("attributes", [])}
+        for name in ("email", "firstName", "lastName"):
+            if attributes.get(name, {}).get("required"):
+                fail(f"user profile: {name} must not be required (ADR-025)")
+        phone = attributes.get(PHONE_ATTRIBUTE)
+        if phone is None:
+            fail(f"user profile: {PHONE_ATTRIBUTE} must be declared (ADR-025)")
+        else:
+            pattern = phone.get("validations", {}).get("pattern", {}).get("pattern")
+            if pattern != PHONE_PATTERN:
+                fail(f"user profile: {PHONE_ATTRIBUTE} must be validated with the pattern {PHONE_PATTERN}")
+            permissions = phone.get("permissions", {})
+            if permissions.get("edit") != ["admin"] or set(permissions.get("view", [])) - {"admin"}:
+                fail(f"user profile: {PHONE_ATTRIBUTE} must be viewable and editable by admins only")
+            if phone.get("multivalued"):
+                fail(f"user profile: {PHONE_ATTRIBUTE} must not be multivalued")
+
+    numbers: dict[str, str] = {}
+    for user in realm.get("users", []):
+        name = user.get("username", "?")
+        if user.get("credentials"):
+            fail(f"user {name}: credentials are not allowed; sign-in is by phone OTP (ADR-025)")
+        values = user.get("attributes", {}).get(PHONE_ATTRIBUTE, [])
+        if len(values) != 1 or not re.fullmatch(PHONE_PATTERN, str(values[0])):
+            fail(f"user {name}: exactly one valid {PHONE_ATTRIBUTE} (+91XXXXXXXXXX) is required")
+            continue
+        if values[0] in numbers:
+            fail(f"user {name}: {PHONE_ATTRIBUTE} duplicates user {numbers[values[0]]}")
+        numbers[values[0]] = name
+
+
 def check_realm(realm: dict) -> None:
     if realm.get("registrationAllowed") is not False:
         fail("realm: registrationAllowed must be false")
@@ -220,6 +330,7 @@ def check_realm(realm: dict) -> None:
 
     check_access_token_pii(realm)
     check_secrets(realm)
+    check_phone_sign_in(realm)
 
 
 def violations(realm: dict) -> list[str]:
@@ -248,7 +359,66 @@ def self_test() -> int:
         change(realm)
         return realm
 
+    def flow(realm: dict, alias: str) -> dict:
+        return next(f for f in realm["authenticationFlows"] if f.get("alias") == alias)
+
+    def profile_change(change):
+        def apply(realm: dict) -> None:
+            component = realm["components"][USER_PROFILE_COMPONENT][0]
+            config = json.loads(component["config"]["kc.user.profile.config"][0])
+            change(config)
+            component["config"]["kc.user.profile.config"] = [json.dumps(config)]
+        return apply
+
+    def phone_attr(config: dict) -> dict:
+        return next(a for a in config["attributes"] if a["name"] == PHONE_ATTRIBUTE)
+
+    def add_password_form(realm: dict) -> None:
+        forms = next(e["flowAlias"] for e in flow(realm, BROWSER_FLOW)["authenticationExecutions"]
+                     if e.get("flowAlias"))
+        flow(realm, forms)["authenticationExecutions"].append(
+            {"authenticator": "auth-username-password-form", "requirement": "ALTERNATIVE"})
+
     cases = {
+        "browser flow not phone-otp": (lambda r: r.update(browserFlow="browser"), "browserFlow must be"),
+        "password form in browser flow": (add_password_form, "auth-username-password-form"),
+        "phone-otp disabled": (
+            lambda r: [e.update(requirement="DISABLED") for f in r["authenticationFlows"]
+                       for e in f["authenticationExecutions"] if e.get("authenticator") == PHONE_OTP_PROVIDER],
+            "must contain the phone-otp"),
+        "client flow override": (
+            lambda r: app(r).update(authenticationFlowBindingOverrides={"browser": "x"}), "flow overrides"),
+        "login with email": (lambda r: r.update(loginWithEmailAllowed=True), "loginWithEmailAllowed"),
+        "reset password": (lambda r: r.update(resetPasswordAllowed=True), "resetPasswordAllowed"),
+        "remember me": (lambda r: r.update(rememberMe=True), "rememberMe"),
+        "phone scope on app": (lambda r: app(r)["optionalClientScopes"].append("phone"), "'phone' client scope"),
+        "verify profile enabled": (
+            lambda r: [a.update(enabled=True) for a in r["requiredActions"] if a["alias"] == "VERIFY_PROFILE"],
+            "VERIFY_PROFILE"),
+        "update profile missing": (
+            lambda r: r.update(requiredActions=[a for a in r["requiredActions"] if a["alias"] != "UPDATE_PROFILE"]),
+            "UPDATE_PROFILE"),
+        "user credentials": (
+            lambda r: r["users"][0].update(credentials=[{"type": "password", "value": "x"}]), "credentials"),
+        "duplicate dev phone": (
+            lambda r: r["users"][1]["attributes"].update(
+                {PHONE_ATTRIBUTE: list(r["users"][0]["attributes"][PHONE_ATTRIBUTE])}), "duplicates user"),
+        "invalid dev phone": (
+            lambda r: r["users"][0]["attributes"].update({PHONE_ATTRIBUTE: ["+15550100"]}), "valid phone_number"),
+        "user profile missing": (
+            lambda r: r["components"].pop(USER_PROFILE_COMPONENT), "declarative user profile"),
+        "phone pattern changed": (
+            profile_change(lambda c: phone_attr(c)["validations"].update(pattern={"pattern": ".*"})),
+            "validated with the pattern"),
+        "phone editable by user": (
+            profile_change(lambda c: phone_attr(c)["permissions"].update(edit=["admin", "user"])),
+            "admins only"),
+        "email required": (
+            profile_change(lambda c: next(a for a in c["attributes"] if a["name"] == "email")
+                           .update(required={"roles": ["user"]})),
+            "email must not be required"),
+        "unmanaged attributes on": (
+            profile_change(lambda c: c.update(unmanagedAttributePolicy="ENABLED")), "unmanaged attributes"),
         "email default scope": (lambda r: app(r)["defaultClientScopes"].append("email"), "'email'"),
         "profile default scope": (lambda r: app(r)["defaultClientScopes"].append("profile"), "'profile'"),
         "offline_access default scope": (

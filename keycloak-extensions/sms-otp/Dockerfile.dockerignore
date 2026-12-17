@@ -1,0 +1,6 @@
+# Applies to keycloak-extensions/sms-otp/Dockerfile, whose context is the repository root.
+**
+!backend/mvnw
+!backend/.mvn/**
+!keycloak-extensions/sms-otp/pom.xml
+!keycloak-extensions/sms-otp/src/**

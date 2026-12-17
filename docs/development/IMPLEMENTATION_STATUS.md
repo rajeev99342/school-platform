@@ -1,6 +1,6 @@
 # Implementation Status
 
-**Current phase:** M1 IN PROGRESS. M0 COMPLETE: tagged `milestone-m0-complete` at `9f11aefe717424902b1c3b21c3d3182c49fe8c0b` on 2026-12-16. M1-01 COMPLETE (commit `787c49b`). M1-07 COMPLETE (2026-12-17). M1-02, M1-03, ADR-018 and M1-04 COMPLETE (2026-12-17, commit `30fa071`). M1-05 COMPLETE (2026-12-17, committed on feature/m1-identity at the owner's request). M1-06 COMPLETE WITH A KNOWN DEFECT (2026-12-17; V6-06 accepted by the owner as a follow-up, M1-06a). Next: M1-06a, then M1-08.
+**Current phase:** M1 IN PROGRESS. M0 COMPLETE: tagged `milestone-m0-complete` at `9f11aefe717424902b1c3b21c3d3182c49fe8c0b` on 2026-12-16. M1-01 COMPLETE (commit `787c49b`). M1-07 COMPLETE (2026-12-17). M1-02, M1-03, ADR-018 and M1-04 COMPLETE (2026-12-17, commit `30fa071`). M1-05 COMPLETE (2026-12-17, committed on feature/m1-identity at the owner's request). M1-06 COMPLETE WITH A KNOWN DEFECT (2026-12-17; V6-06 accepted by the owner as a follow-up, M1-06a). M1-08 IMPLEMENTED (2026-12-18), independent validation pending; taken before M1-06a (the owner asked to resume M1-08). Next: M1-08 validation, then M1-06a.
 **Application code status:** Foundation only. No school business workflows are implemented.
 
 | ID | Status | Notes |
@@ -498,6 +498,39 @@ The review is in `docs/reviews/milestones/m0/2026-12-16/` (`REVIEW.md`, `REMEDIA
 - S6-07 (INFO): web/phone `offline_access` split is client-enforced; a separate web client would enforce it server-side (new ADR if wanted).
 - Owner questions open: Q-SEC-3 (rotation), Q-SEC-4 (app lock), Q-SEC-5 (production redirect scheme), Q-OPS-2 (web hosting headers).
 - DONE (2026-12-17, Team Lead, config only, no code): environment files per PRD §22.2.1: `frontend/config/{local.web,local.mobile,prod.web.example,prod.mobile.example}.json` + README, `.env.prod.example`, `.gitignore` (real prod files ignored). Check: `flutter build web --release --dart-define-from-file=config/prod.web.example.json`: exit 0; `flutter run -d chrome` with `config/local.web.json` used for the owner's manual test.
+
+## 2026-12-18 — M1-08 Phone number + SMS OTP sign-in inside Keycloak: IMPLEMENTED (independent validation pending)
+
+**Design:** ADR-025 (ACCEPTED 2026-12-18 after architecture review APPROVE WITH CHANGES and security design review PASS WITH CHANGES; owner decisions Q-OTP-1, Q-OTP-3, Q-OTP-4, Q-OTP-5). Q-OTP-2 (production SMS provider, MSG91) stays open until deployment; no real SMS is sent.
+
+**Team Lead-approved exemptions:** no contract, backend, database or Flutter change. The app stays standard OIDC (Code + PKCE); identity stays `(iss, sub)` (ADR-011, ADR-014). Only the Keycloak page the app opens changes.
+
+**Changes:**
+- `keycloak-extensions/sms-otp/` (new Maven module, Java 21, Keycloak 26.8.1 `provided`): `phone-otp` authenticator and factory, `sms-sender` SPI with the dev-only `log` provider, phone normaliser, HMAC OTP hashing, limits and counters (`OtpLimiter`, `SlotCounter`), account find/create (`PhoneAccounts`), FreeMarker pages and messages; Dockerfile (Maven stage, then Keycloak with the JAR and `kc.sh build`).
+- `infra/keycloak/realm-school-platform.json`: browser flow `phone-otp-browser` with the limits config, login with email / reset password / remember-me off, declarative user profile with admin-only `phone_number`, VERIFY_PROFILE and UPDATE_PROFILE disabled, dev users with `+919999900001..06` and no credentials.
+- `compose.yaml` builds the Keycloak image; `.env.example`: `KC_DEV_USER_PASSWORD` replaced by `KC_OTP_HMAC_KEY`.
+- `scripts/check-keycloak-realm.py`: ADR-025 rules (browser flow, no password forms, no client flow overrides, no credentials, realm flags, user profile, required actions, unique valid dev numbers, no `phone` scope); 18 new self-test cases (31 in total).
+- `.github/workflows/ci.yml`: new `keycloak-extension` job (module `verify` incl. the integration test, and the Compose image build); the realm self-test now runs in the `contract` job.
+- Docs: ADR-025, `OPEN_QUESTIONS.md` (Q-OTP-1..5), `LOCAL_SETUP.md` (phone sign-in in dev), this entry.
+
+**Acceptance criteria and evidence:**
+| Criterion | Evidence | Result |
+|---|---|---|
+| Phone + OTP is the only sign-in; no password/username/email form | `PhoneOtpFlowIT.devUserSignsInWithPhoneAndOtpAndGetsTokens` (no password or username field); realm checker | PASS |
+| Dev user signs in and gets tokens with the fixed `sub` (Code + PKCE) | same test: token exchange, `sub` `...0003` | PASS |
+| Same page for known and unknown numbers (Q-ONB-7a) | `unknownNumberGetsTheSamePagesAndABareAccount` (pages equal after removing per-session ids) | PASS |
+| Unknown number gets a bare account after the OTP, no profile form (Q-OTP-3) | same test: redirect with code straight after the OTP; `u-` username, only `phone_number`, no email, no credentials, one account per number | PASS |
+| Invalid number refused without sending | `invalidNumberIsRejectedWithoutSending`; `PhoneNumbersTest` (28) | PASS |
+| 3 wrong codes delete the OTP; single use | `threeWrongCodesDeleteTheOtp`; `OtpLimiterTest` | PASS |
+| Limits (Q-OTP-1): 30 s resend, per phone/IP/realm, generic text | `resendWithinThirtySecondsIsRefusedWithTheGenericText` (no second SMS); `OtpLimiterTest` (13), `SlotCounterTest` (24, incl. concurrency) | PASS |
+| Disabled accounts and duplicate numbers fail closed | `disabledAccountCannotSignIn`, `twoAccountsWithOneNumberFailClosed` | PASS |
+| OTP stored only as HMAC; key required | `OtpHasherTest` (6); start-up refuses without the key / sender | PASS |
+| Compose Keycloak builds and loads the extension | `docker compose build keycloak` + `up --wait`: healthy; login page shows the phone form, no password field; log shows the dev sender warning | PASS |
+| Browser end-to-end sign-in from the Flutter app | not run in this session | NOT VERIFIED |
+
+**Commands (real exit codes, Team Lead, 2026-12-18):** `backend/mvnw -B -ntp -f keycloak-extensions/sms-otp/pom.xml verify`: exit 0 (74 unit tests, 7 integration tests against Keycloak 26.8.1 in Testcontainers). `python3 scripts/check-keycloak-realm.py`: exit 0; `--self-test`: exit 0 (31 negative cases). `docker compose build keycloak && docker compose up -d --force-recreate --wait keycloak`: exit 0, healthy. Backend, frontend and contract checks not rerun: no file under `backend/`, `frontend/` or `contracts/` changed.
+
+**Still to do before COMPLETE:** independent validation (and security review of the implementation); a Flutter web sign-in through the new pages; production items stay with deployment (MSG91 provider, DLT, spend caps, `proxy-headers`/trusted proxies, SMS-volume alert).
 
 ## Prerequisite overrides
 

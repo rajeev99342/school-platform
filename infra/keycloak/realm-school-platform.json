@@ -8,7 +8,7 @@
   "resetPasswordAllowed": false,
   "rememberMe": false,
   "verifyEmail": false,
-  "loginWithEmailAllowed": true,
+  "loginWithEmailAllowed": false,
   "duplicateEmailsAllowed": false,
   "editUsernameAllowed": false,
   "bruteForceProtected": true,
@@ -25,6 +25,7 @@
   "offlineSessionMaxLifespan": 2592000,
   "revokeRefreshToken": false,
   "oauth2DeviceCodeLifespan": 600,
+  "browserFlow": "phone-otp-browser",
   "defaultRole": {
     "name": "default-roles-school-platform",
     "description": "Default realm role (offline_access for the phone sign-in of ADR-023)",
@@ -103,7 +104,8 @@
       ],
       "optionalClientScopes": [
         "offline_access"
-      ]
+      ],
+      "authenticationFlowBindingOverrides": {}
     }
   ],
   "clientScopes": [
@@ -263,6 +265,205 @@
       ]
     }
   ],
+  "authenticationFlows": [
+    {
+      "alias": "phone-otp-browser",
+      "description": "Browser sign-in: SSO cookie, else mobile number + SMS OTP (ADR-025)",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-cookie",
+          "authenticatorFlow": false,
+          "requirement": "ALTERNATIVE",
+          "priority": 10,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticatorFlow": true,
+          "requirement": "ALTERNATIVE",
+          "priority": 20,
+          "flowAlias": "phone-otp-browser forms",
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "phone-otp-browser forms",
+      "description": "Mobile number + SMS OTP",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "phone-otp",
+          "authenticatorConfig": "phone-otp-limits",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false
+        }
+      ]
+    }
+  ],
+  "authenticatorConfig": [
+    {
+      "alias": "phone-otp-limits",
+      "config": {
+        "otpTtlSeconds": "300",
+        "otpMaxAttempts": "3",
+        "resendIntervalSeconds": "30",
+        "phoneMaxPerHour": "5",
+        "phoneMaxPerDay": "10",
+        "phoneMaxFailuresPerDay": "10",
+        "phoneBlockSeconds": "86400",
+        "ipMaxPerHour": "100",
+        "realmMaxPerDay": "500"
+      }
+    }
+  ],
+  "requiredActions": [
+    {
+      "alias": "TERMS_AND_CONDITIONS",
+      "name": "Terms and Conditions",
+      "providerId": "TERMS_AND_CONDITIONS",
+      "enabled": false,
+      "defaultAction": false,
+      "priority": 20,
+      "config": {}
+    },
+    {
+      "alias": "UPDATE_PROFILE",
+      "name": "Update Profile",
+      "providerId": "UPDATE_PROFILE",
+      "enabled": false,
+      "defaultAction": false,
+      "priority": 40,
+      "config": {}
+    },
+    {
+      "alias": "VERIFY_EMAIL",
+      "name": "Verify Email",
+      "providerId": "VERIFY_EMAIL",
+      "enabled": false,
+      "defaultAction": false,
+      "priority": 50,
+      "config": {}
+    },
+    {
+      "alias": "CONFIGURE_TOTP",
+      "name": "Configure OTP",
+      "providerId": "CONFIGURE_TOTP",
+      "enabled": false,
+      "defaultAction": false,
+      "priority": 54,
+      "config": {}
+    },
+    {
+      "alias": "UPDATE_PASSWORD",
+      "name": "Update Password",
+      "providerId": "UPDATE_PASSWORD",
+      "enabled": false,
+      "defaultAction": false,
+      "priority": 57,
+      "config": {}
+    },
+    {
+      "alias": "delete_account",
+      "name": "Delete Account",
+      "providerId": "delete_account",
+      "enabled": false,
+      "defaultAction": false,
+      "priority": 60,
+      "config": {}
+    },
+    {
+      "alias": "UPDATE_EMAIL",
+      "name": "Update Email",
+      "providerId": "UPDATE_EMAIL",
+      "enabled": false,
+      "defaultAction": false,
+      "priority": 70,
+      "config": {}
+    },
+    {
+      "alias": "webauthn-register",
+      "name": "Webauthn Register",
+      "providerId": "webauthn-register",
+      "enabled": false,
+      "defaultAction": false,
+      "priority": 80,
+      "config": {}
+    },
+    {
+      "alias": "webauthn-register-passwordless",
+      "name": "Webauthn Register Passwordless",
+      "providerId": "webauthn-register-passwordless",
+      "enabled": false,
+      "defaultAction": false,
+      "priority": 90,
+      "config": {}
+    },
+    {
+      "alias": "VERIFY_PROFILE",
+      "name": "Verify Profile",
+      "providerId": "VERIFY_PROFILE",
+      "enabled": false,
+      "defaultAction": false,
+      "priority": 100,
+      "config": {}
+    },
+    {
+      "alias": "delete_credential",
+      "name": "Delete Credential",
+      "providerId": "delete_credential",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 110,
+      "config": {}
+    },
+    {
+      "alias": "idp_link",
+      "name": "Linking Identity Provider",
+      "providerId": "idp_link",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 120,
+      "config": {}
+    },
+    {
+      "alias": "CONFIGURE_RECOVERY_AUTHN_CODES",
+      "name": "Recovery Authentication Codes",
+      "providerId": "CONFIGURE_RECOVERY_AUTHN_CODES",
+      "enabled": false,
+      "defaultAction": false,
+      "priority": 130,
+      "config": {}
+    },
+    {
+      "alias": "update_user_locale",
+      "name": "Update User Locale",
+      "providerId": "update_user_locale",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 1000,
+      "config": {}
+    }
+  ],
+  "components": {
+    "org.keycloak.userprofile.UserProfileProvider": [
+      {
+        "providerId": "declarative-user-profile",
+        "subComponents": {},
+        "config": {
+          "kc.user.profile.config": [
+            "{\"attributes\":[{\"name\":\"username\",\"displayName\":\"${username}\",\"validations\":{\"length\":{\"min\":3,\"max\":255},\"username-prohibited-characters\":{},\"up-username-not-idn-homograph\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"email\",\"displayName\":\"${email}\",\"validations\":{\"email\":{},\"length\":{\"max\":255}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"firstName\",\"displayName\":\"${firstName}\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"lastName\",\"displayName\":\"${lastName}\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"phone_number\",\"displayName\":\"Mobile number (E.164, +91)\",\"validations\":{\"pattern\":{\"pattern\":\"^\\\\+91[6-9]\\\\d{9}$\",\"error-message\":\"Use the form +91XXXXXXXXXX (Indian mobile number).\"}},\"permissions\":{\"view\":[\"admin\"],\"edit\":[\"admin\"]},\"multivalued\":false}],\"groups\":[{\"name\":\"user-metadata\",\"displayHeader\":\"User metadata\",\"displayDescription\":\"Attributes, which refer to user metadata\"}]}"
+          ]
+        }
+      }
+    ]
+  },
   "users": [
     {
       "id": "6f1c2a7e-0000-4000-8000-000000000001",
@@ -272,13 +473,11 @@
       "emailVerified": true,
       "firstName": "Platform",
       "lastName": "Admin",
-      "credentials": [
-        {
-          "type": "password",
-          "value": "${KC_DEV_USER_PASSWORD}",
-          "temporary": false
-        }
-      ],
+      "attributes": {
+        "phone_number": [
+          "+919999900001"
+        ]
+      },
       "realmRoles": [
         "default-roles-school-platform"
       ],
@@ -292,13 +491,11 @@
       "emailVerified": true,
       "firstName": "School",
       "lastName": "Admin",
-      "credentials": [
-        {
-          "type": "password",
-          "value": "${KC_DEV_USER_PASSWORD}",
-          "temporary": false
-        }
-      ],
+      "attributes": {
+        "phone_number": [
+          "+919999900002"
+        ]
+      },
       "realmRoles": [
         "default-roles-school-platform"
       ],
@@ -312,13 +509,11 @@
       "emailVerified": true,
       "firstName": "Teacher",
       "lastName": "Dev",
-      "credentials": [
-        {
-          "type": "password",
-          "value": "${KC_DEV_USER_PASSWORD}",
-          "temporary": false
-        }
-      ],
+      "attributes": {
+        "phone_number": [
+          "+919999900003"
+        ]
+      },
       "realmRoles": [
         "default-roles-school-platform"
       ],
@@ -332,13 +527,11 @@
       "emailVerified": true,
       "firstName": "Parent",
       "lastName": "Dev",
-      "credentials": [
-        {
-          "type": "password",
-          "value": "${KC_DEV_USER_PASSWORD}",
-          "temporary": false
-        }
-      ],
+      "attributes": {
+        "phone_number": [
+          "+919999900004"
+        ]
+      },
       "realmRoles": [
         "default-roles-school-platform"
       ],
@@ -352,13 +545,11 @@
       "emailVerified": true,
       "firstName": "TeacherParent",
       "lastName": "Dev",
-      "credentials": [
-        {
-          "type": "password",
-          "value": "${KC_DEV_USER_PASSWORD}",
-          "temporary": false
-        }
-      ],
+      "attributes": {
+        "phone_number": [
+          "+919999900005"
+        ]
+      },
       "realmRoles": [
         "default-roles-school-platform"
       ],
@@ -372,13 +563,11 @@
       "emailVerified": true,
       "firstName": "NoMembership",
       "lastName": "Dev",
-      "credentials": [
-        {
-          "type": "password",
-          "value": "${KC_DEV_USER_PASSWORD}",
-          "temporary": false
-        }
-      ],
+      "attributes": {
+        "phone_number": [
+          "+919999900006"
+        ]
+      },
       "realmRoles": [
         "default-roles-school-platform"
       ],

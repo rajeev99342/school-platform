@@ -111,3 +111,13 @@ Source: architecture and security design reviews for M1-06 (ADR-021, ADR-022). M
 | Q-SEC-5 | Production redirect URIs | Placeholder private-use scheme `com.acme.schoolplatform` (ADR-014) | Owner, before release: final scheme or App Links / Universal Links domain; production realm with https-only URIs and `sslRequired=all` |
 | Q-OPS-2 | Flutter Web hosting headers | Documented requirement, enforced at deployment (M5): CSP `default-src 'self'` with API and issuer origins in `connect-src`, `frame-ancestors 'none'`, `Referrer-Policy: no-referrer`, `nosniff`, HSTS, `no-store` on the callback page, CanvasKit and fonts self-hosted | Confirm at the first web deployment |
 
+## Raised in the M1-08 design (2026-12-17)
+
+| ID | Question | Team Lead default (reversible) | Status |
+|---|---|---|---|
+| Q-OTP-1 | OTP and send limits | 6 digits; valid 5 min; 3 wrong tries per OTP; +91 mobiles only. | **DECIDED (owner, 2026-12-18, "suggested limits"):** per phone 30 s between sends, 5/hour, 10/day; 10 wrong codes in 24 h block the number for 24 h; per IP 100/hour; whole app 500 SMS/day, then sending stops and an alert fires. All configurable. A spammed victim number may be blocked up to 24 h (accepted). |
+| Q-OTP-3 | Account for an unknown number after a verified OTP | Create a bare IdP account (phone only). | **DECIDED (owner, 2026-12-18):** yes, a bare account with no school or data; it grants nothing until a school code links it; parent consent still gates any student record. Accounts with no membership are deleted after N days (Q-PRIV-2 follow-up). |
+| Q-OTP-4 | Second factor for Principal, School Admin, Platform Admin (SIM-swap risk) | Not in M1-08. | **DECIDED (owner, 2026-12-18):** not now; decide before the pilot goes live. Risk accepted until then. |
+| Q-OTP-5 | Recycled phone numbers | Re-confirm after inactivity. | **DECIDED (owner, 2026-12-18):** if an account has not signed in for 90 days, its school links pause until the school re-confirms with a fresh code. Built in M2. |
+| Q-OTP-2 | Production SMS provider | MSG91 (approved recommendation), behind the `sms-sender` interface; built with deployment once DLT sender and templates are registered. Dev uses the log-only sender. | OPEN until deployment |
+

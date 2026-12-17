@@ -77,10 +77,11 @@ Authentication is always on, including in dev (ADR-014). Dev validates bearer to
 
 - Realm `school-platform` is imported from `infra/keycloak/realm-school-platform.json` on every start (no data volume; changes made in the Admin Console are lost on restart). Validate edits with `python3 scripts/check-keycloak-realm.py`.
 - Admin Console: `http://localhost:8180/admin/` with `KC_BOOTSTRAP_ADMIN_USERNAME` / `KC_BOOTSTRAP_ADMIN_PASSWORD` from `.env`.
-- Synthetic dev users (password `KC_DEV_USER_PASSWORD` from `.env`, fixed `sub` UUIDs `6f1c2a7e-0000-4000-8000-00000000000{1..6}`): `dev.platform.admin`, `dev.school.admin`, `dev.teacher`, `dev.parent`, `dev.teacher.parent`, `dev.no.membership`. No IdP roles: roles are application-owned (ADR-011).
+- Synthetic dev users (no passwords; phone numbers `+919999900001` … `+919999900006` in this order; fixed `sub` UUIDs `6f1c2a7e-0000-4000-8000-00000000000{1..6}`): `dev.platform.admin`, `dev.school.admin`, `dev.teacher`, `dev.parent`, `dev.teacher.parent`, `dev.no.membership`. No IdP roles: roles are application-owned (ADR-011).
 - **Interface for the Flutter sign-in (M1-06):** issuer `http://localhost:8180/realms/school-platform`; public client `school-platform-app`; Authorization Code + PKCE `S256` only; redirect URIs `http://localhost:3000/auth/callback` (run Flutter web with `--web-port=3000`) and `com.acme.schoolplatform:/oauth2redirect`; post-logout `http://localhost:3000/` and `com.acme.schoolplatform:/logout`. Password (direct) grants are disabled, so there is no command-line token shortcut.
 - Android emulator or device: run `adb reverse tcp:8180 tcp:8180` and `adb reverse tcp:8080 tcp:8080` so the issuer stays `localhost`.
-- Sign-in will move to phone number + SMS OTP inside Keycloak (owner decision 2026-12-17); until that plan item lands, dev users sign in with username and password on the Keycloak page.
+- **Sign-in is phone number + SMS OTP (ADR-025, M1-08).** Enter a dev number (for example `9999900003` for `dev.teacher`), then read the code from `docker compose logs keycloak | grep "DEV SMS"`. No SMS is ever sent locally: the dev `log` sender only writes to the container log. Any other well-formed Indian mobile number creates a bare account with no school data. `.env` needs `KC_OTP_HMAC_KEY` (see `.env.example`).
+- Keycloak is a locally built image with the extension (`keycloak-extensions/sms-otp/`). After changing the extension or the realm: `docker compose build keycloak && docker compose up -d --force-recreate keycloak`. Extension tests: `backend/mvnw -B -ntp -f keycloak-extensions/sms-otp/pom.xml verify` (needs Docker for the integration test).
 - `.env` cannot be shell-sourced as-is (the unquoted `&` in `DB_URL`); quote that value if you `source` it.
 
 ## 6. Run Flutter
