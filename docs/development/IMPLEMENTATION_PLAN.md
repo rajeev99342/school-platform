@@ -12,7 +12,7 @@ Work in milestone order. Deliver each item as a tested vertical slice and keep `
 - [x] M0-07 Establish CI for backend, Flutter and contract validation.
 
 ## M1 — Identity, tenant context and app shell
-- [ ] M1-01 Select/configure OIDC provider (Keycloak or managed provider) and define local development auth strategy.
+- [x] M1-01 Select/configure OIDC provider (Keycloak or managed provider) and define local development auth strategy.
 - [ ] M1-02 Implement global user mapping from `(issuer, subject)`.
 - [ ] M1-03 Implement school membership, role and permission resolution.
 - [ ] M1-04 Enforce `X-School-Id` membership and tenant context for all protected endpoints.

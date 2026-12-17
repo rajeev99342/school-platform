@@ -36,11 +36,11 @@ On Windows PowerShell use `Copy-Item .env.example .env`.
 ## 2. Start local infrastructure
 
 ```bash
-docker compose up -d mysql redis
+docker compose up -d --wait mysql redis keycloak
 docker compose ps
 ```
 
-MySQL listens on `localhost:3306`; Redis listens on `localhost:6379`. Credentials are development-only values from `.env.example`. Do not use them outside local development.
+MySQL listens on `localhost:3306`; Redis listens on `localhost:6379`; Keycloak listens on `localhost:8180` (all bound to `127.0.0.1` only). Credentials are development-only values from `.env.example`. Do not use them outside local development.
 
 **Port already in use?** If a host MySQL already owns 3306, set `MYSQL_PORT=3307` in `.env` and point the backend at it, e.g. `export DB_URL='jdbc:mysql://localhost:3307/school_platform?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC'` before `./mvnw quarkus:dev`. If 8080 is taken, add `-Dquarkus.http.port=8081` and pass the matching `API_BASE_URL` to Flutter. Quarkus reads `.env` only from its working directory (`backend/`), not the repository root.
 
@@ -71,7 +71,17 @@ cd backend
 - Static OpenAPI: `http://localhost:8080/q/openapi`
 - Swagger UI: `http://localhost:8080/q/swagger-ui`
 
-The local dev profile has OIDC disabled only to let the initial shell start before an identity provider is configured. Do not expose this profile or deploy it. The production profile requires OIDC environment settings.
+Authentication is always on, including in dev (ADR-014). Dev validates bearer tokens against the Compose Keycloak (`http://localhost:8180/realms/school-platform`, audience `school-platform-api`). Every `/api/**` request without a valid access token gets 401. Tests do not need Keycloak: they use the in-JVM OIDC WireMock server. Production and any non-dev/test profile refuse to start unless `OIDC_AUTH_SERVER_URL` (https) and `OIDC_AUDIENCE` are set.
+
+### Local Keycloak (ADR-014)
+
+- Realm `school-platform` is imported from `infra/keycloak/realm-school-platform.json` on every start (no data volume; changes made in the Admin Console are lost on restart). Validate edits with `python3 scripts/check-keycloak-realm.py`.
+- Admin Console: `http://localhost:8180/admin/` with `KC_BOOTSTRAP_ADMIN_USERNAME` / `KC_BOOTSTRAP_ADMIN_PASSWORD` from `.env`.
+- Synthetic dev users (password `KC_DEV_USER_PASSWORD` from `.env`, fixed `sub` UUIDs `6f1c2a7e-0000-4000-8000-00000000000{1..6}`): `dev.platform.admin`, `dev.school.admin`, `dev.teacher`, `dev.parent`, `dev.teacher.parent`, `dev.no.membership`. No IdP roles: roles are application-owned (ADR-011).
+- **Interface for the Flutter sign-in (M1-06):** issuer `http://localhost:8180/realms/school-platform`; public client `school-platform-app`; Authorization Code + PKCE `S256` only; redirect URIs `http://localhost:3000/auth/callback` (run Flutter web with `--web-port=3000`) and `com.acme.schoolplatform:/oauth2redirect`; post-logout `http://localhost:3000/` and `com.acme.schoolplatform:/logout`. Password (direct) grants are disabled, so there is no command-line token shortcut.
+- Android emulator or device: run `adb reverse tcp:8180 tcp:8180` and `adb reverse tcp:8080 tcp:8080` so the issuer stays `localhost`.
+- Sign-in will move to phone number + SMS OTP inside Keycloak (owner decision 2026-12-17); until that plan item lands, dev users sign in with username and password on the Keycloak page.
+- `.env` cannot be shell-sourced as-is (the unquoted `&` in `DB_URL`); quote that value if you `source` it.
 
 ## 6. Run Flutter
 

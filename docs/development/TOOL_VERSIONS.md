@@ -9,6 +9,7 @@
 | Dart | 3.14.3 | Bundled with Flutter 3.50.3. |
 | MySQL | 8.4 LTS | Local Compose service; production patch version should be managed and updated. |
 | Redis | 7.x | Local cache/dev dependency only. |
+| Keycloak | 26.8.1 (`quay.io/keycloak/keycloak:26.8.1`) | Local OIDC provider (ADR-014); the version Quarkus 3.40.2.1 Dev Services is tested with. Check for a newer 26.8.x security patch before each milestone. |
 | OpenAPI Generator | 7.28.0 | Use the pinned Docker image or exact CLI version for deterministic `dart-dio` generation. The project documents OpenAPI 3.1 parsing as beta; the canonical contract therefore stays on OpenAPI 3.0.3. |
 | Python / PyYAML | Python 3.12 / PyYAML 6.x | Required by `scripts/contract.py` (OAS 3.0 lint). CI installs `pyyaml>=6,<7`. |
 | flutter_riverpod | ^3.5.0 | State management / dependency injection. |

@@ -978,6 +978,14 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
+      description: >-
+        OIDC access token obtained via the Authorization Code flow with PKCE (S256) from the
+        configured OIDC provider (Keycloak by default; only standard OIDC is relied upon).
+        The token is sent only in the `Authorization: Bearer <token>` header and is never
+        accepted as a query parameter. The token audience (`aud`) must include
+        `school-platform-api`. The expected issuer (`iss`) is configured per environment.
+        Requests with a missing, invalid, expired, wrong-issuer or wrong-audience token
+        receive 401 Unauthorized.
   parameters:
     SchoolContext:
       name: X-School-Id

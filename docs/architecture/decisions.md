@@ -30,6 +30,8 @@ Rules for adding, accepting and superseding ADRs are in `docs/development/AGENT_
 
 ## ADR-004 — OIDC identity provider
 
+**Status:** ACCEPTED. Provider selection and the local/test strategy are in ADR-014.
+
 **Decision:** Use an OIDC provider (Keycloak or managed identity service) for credentials and token issuance. Quarkus validates bearer tokens. The application maps `(issuer, subject)` to its `users` row.
 
 **Reason:** Avoid building password storage, refresh-token rotation and credential security. School membership/permissions remain application-owned and dynamic.
@@ -123,3 +125,21 @@ Kept in its own file: [`ADR-010-openapi-3.0.3-for-dart-codegen.md`](ADR-010-open
 - A user from another school is rejected with ERROR 1452.
 - The FK does not check membership status, so status remains an application check.
 - A NULL-able `audit_events.school_id` loads, and the FK is still enforced for non-null values.
+
+## ADR-014 — Keycloak as default OIDC provider, standard OIDC only
+
+**Status:** ACCEPTED (owner decision 2026-12-17, "Identity provider" in `docs/product/OPEN_QUESTIONS.md`; implemented in M1-01).
+
+**Decision:**
+- Keycloak `quay.io/keycloak/keycloak:26.8.1` (the version Quarkus 3.40.2.1 Dev Services is tested with) runs in Docker Compose for local development, bound to `127.0.0.1`, and is the self-hosted default for production.
+- The application depends only on standard OIDC: discovery, JWKS and the claims `iss`, `sub`, `aud` and `exp`. No Keycloak admin API, no Keycloak client libraries, and no IdP realm roles or groups are used for authorization; roles and permissions stay application-owned (ADR-011).
+- Identity is `(iss, sub)` only (ADR-011, Q-ID-6). Quarkus `getName()`, `preferred_username`, email and phone are never used for identity.
+- The Flutter app uses one public client (`school-platform-app`) with Authorization Code + PKCE `S256` only. Implicit, direct-access grants, service accounts and device flow are off. Redirect URIs, post-logout URIs and web origins are exact (no wildcards).
+- Access tokens must carry the API audience `school-platform-api` (standard `aud`, via an audience mapper). Quarkus (`application-type=service`) validates signature, issuer, audience and expiry in every profile. Bearer tokens are accepted only in the `Authorization` header.
+- Profiles: `dev` validates against the Compose Keycloak (authentication is never disabled); `test` uses the in-JVM OIDC WireMock server (`quarkus-test-oidc-server`) so invalid tokens can be tested without a container; `prod` and any other profile read `OIDC_AUTH_SERVER_URL` and `OIDC_AUDIENCE` from the environment with no defaults and fail fast when they are missing.
+- The dev realm contains synthetic users only (`@example.test`). Dev credentials come from `.env` and are never committed.
+
+**Reason:** Keycloak gives self-hosted control at no licence cost, and restricting the app to standard OIDC keeps a managed provider a configuration change. Replacing the provider means new configuration plus a relink of existing users through the Q-ID-7 invitation flow, because `iss` changes.
+
+**Consequences:** Local development now needs the Compose Keycloak running. Production self-hosting of Keycloak (TLS, its own database, backups, upgrades) needs its own plan item before deployment. The `com.acme.schoolplatform` redirect scheme is a placeholder to rename before release.
+

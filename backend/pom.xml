@@ -88,6 +88,18 @@
             <artifactId>rest-assured</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- In-JVM WireMock OIDC provider for tests (ADR-014); no Keycloak container needed. -->
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-test-oidc-server</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Builds and signs test JWTs (valid, expired, wrong issuer/audience, wrong key). -->
+        <dependency>
+            <groupId>io.smallrye</groupId>
+            <artifactId>smallrye-jwt-build</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>

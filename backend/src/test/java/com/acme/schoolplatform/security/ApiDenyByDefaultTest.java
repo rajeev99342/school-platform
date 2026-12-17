@@ -2,7 +2,7 @@ package com.acme.schoolplatform.security;
 
 import static io.restassured.RestAssured.given;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.hamcrest.Matchers.startsWith;
 
 import io.quarkus.test.junit.QuarkusTest;
 import org.junit.jupiter.api.Test;
@@ -13,11 +13,11 @@ class ApiDenyByDefaultTest {
 
     @Test
     void unauthenticatedApiRequestIsRejected() {
-        // %test has OIDC disabled, so there is no authentication mechanism to issue a challenge
-        // and Quarkus returns 403 rather than 401. The strict-401 assertion is tracked for M1-01,
-        // when OIDC/Keycloak Dev Services are enabled in tests. Never 404 (unprotected) or 2xx.
-        int status = given().when().get("/api/v1/me").then().extract().statusCode();
-        assertTrue(status == 401 || status == 403, "Expected 401 or 403 but was " + status);
+        // OIDC bearer authentication is active in every profile (ADR-014), so the challenge is 401.
+        given().when().get("/api/v1/me")
+                .then()
+                .statusCode(401)
+                .header("WWW-Authenticate", startsWith("Bearer"));
     }
 
     @Test
