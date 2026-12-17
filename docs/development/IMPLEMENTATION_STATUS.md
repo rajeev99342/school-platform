@@ -1,6 +1,6 @@
 # Implementation Status
 
-**Current phase:** M1 IN PROGRESS. M0 COMPLETE: tagged `milestone-m0-complete` at `9f11aefe717424902b1c3b21c3d3182c49fe8c0b` on 2026-12-16. M1-01 COMPLETE (commit `787c49b`). M1-07 COMPLETE (2026-12-17). M1-02, M1-03, ADR-018 and M1-04 COMPLETE (2026-12-17, commit `30fa071`). M1-05 COMPLETE (2026-12-17, committed on feature/m1-identity at the owner's request). Next: M1-06 (on hold by the owner).
+**Current phase:** M1 IN PROGRESS. M0 COMPLETE: tagged `milestone-m0-complete` at `9f11aefe717424902b1c3b21c3d3182c49fe8c0b` on 2026-12-16. M1-01 COMPLETE (commit `787c49b`). M1-07 COMPLETE (2026-12-17). M1-02, M1-03, ADR-018 and M1-04 COMPLETE (2026-12-17, commit `30fa071`). M1-05 COMPLETE (2026-12-17, committed on feature/m1-identity at the owner's request). M1-06 COMPLETE WITH A KNOWN DEFECT (2026-12-17; V6-06 accepted by the owner as a follow-up, M1-06a). Next: M1-06a, then M1-08.
 **Application code status:** Foundation only. No school business workflows are implemented.
 
 | ID | Status | Notes |
@@ -458,6 +458,46 @@ The review is in `docs/reviews/milestones/m0/2026-12-16/` (`REVIEW.md`, `REMEDIA
 - S-06 (INFO): a future non-bearer auth mechanism (code flow) could produce a 401 without the problem body; revisit then.
 - S-07 (INFO): document `Cache-Control: no-store` on the `Unauthorized` response in the contract.
 - Q-SEC-1 rate limit: deferred to M5-03 or infrastructure (owner).
+
+## 2026-12-17 — M1-06 Flutter sign-in, school switcher, role-aware shell, session expiry and logout: COMPLETE WITH A KNOWN DEFECT
+
+**Mode:** general-purpose subagents following `.claude/agents/<role>.md`, Team Lead relaying (project agent types not loaded in this session; Agent Teams unavailable). Specialists: flutter-implementer (build + 3 fix rounds), build-diagnostics, security-reviewer, independent-validator (3 rounds, the maximum).
+**Design:** ADR-021 (OIDC client, token storage, AuthInterceptor), ADR-022 (routing and guards), ADR-023 (owner decision Q-SEC-2: phones request `offline_access`, up to 30 days; web keeps short sessions), ADR-024 (refinements after review). Library pin: `oidc` 5.0.2 (`pubspec.lock`; `oidc_core` 4.0.0, `oidc_web_core` 1.2.2).
+**Owner decision on closure (2026-12-17):** after the third and final validation cycle failed on V6-06, the owner chose "commit now, fix later". M1-06 is committed with V6-06 open as follow-up item M1-06a.
+
+**Team Lead-approved exemptions:** no contract, backend or database change (M1-06 consumes `GET /me` from M1-05 through the generated SDK). Changes outside `frontend/`: `infra/keycloak/realm-school-platform.json` (ADR-023 offline sessions, explicit realm default scopes) and `scripts/check-keycloak-realm.py` (enforces them).
+
+**Changes (by owner):**
+- flutter-implementer: `lib/app/` (routes, route guards, role navigation, pending location, router); `lib/core/auth/` (config, state, controller, providers, `OidcClient` port, `oidc` library adapter, token store, web callback); `core/storage`, `core/platform`, `core/network/auth_interceptor.dart`, `core/network/school_access_denied_interceptor.dart`, `core/tenancy/active_role_controller.dart`, `core/tenancy/school_preference_store.dart`, `core/errors/error_messages.dart`, `core/l10n/strings.dart`; features sign_in, school_switcher, shell, dashboard, platform_admin; welcome feature removed. Android: manifest (no backup, data extraction rules), gradle, `MainActivity` → `FlutterFragmentActivity`. `web/index.html` no-referrer meta. Realm and checker as above. Tests in `test/app`, `test/core/auth`, `test/core/network`, `test/security`, `test/support`.
+- Team Lead: ADR-021..024, `OPEN_QUESTIONS.md` (Q-SEC-2 decided; Q-SEC-3/4/5, Q-OPS-2 open), `LOCAL_SETUP.md`, `flutter-structure.md`, `BUILD-DIAGNOSTICS.md` (BD-002), PRD §22.2.1 (environment files, owner request), this entry, plan tick.
+
+**Acceptance criteria and evidence:**
+| Criterion | Evidence | Result |
+|---|---|---|
+| FR-IDENT-01: OIDC Code + PKCE, no password storage, system browser only | adapter config; `security/no_secret_logging_test.dart`; validator scripted flow against Compose Keycloak (PKCE S256 required, password/implicit grants refused, code replay `invalid_grant`) | PASS |
+| FR-IDENT-03: role-aware UI; school switch refreshes `/me` and dashboard | `app_flow_test.dart`, `active_school_controller_test.dart` | PASS |
+| ADR-021 token storage (secure storage on phones, memory on web) | `token_store.dart`; compiled web JS has 0 `localStorage` / `offline_access` references | PASS |
+| ADR-021 AuthInterceptor and 401/refresh rules | `auth_interceptor_test.dart` (single shared refresh, one retry, stale-generation reject) | PASS |
+| ADR-021 sign-out and `SessionKey` reset (M1-05 S-03) | `auth_controller_test.dart`; race probes P1–P4 | PASS |
+| ADR-022 redirect order, route groups, pending-location sanitising, error UI by code | `route_guards_test.dart`, `app_flow_test.dart` | PASS |
+| `SCHOOL_ACCESS_DENIED` handling, no auto-retry loop (M1-05 follow-up) | `app_flow_test.dart`, `denialThenFreshMeReArmsTheRefetchWithoutSelect`, `aLinkNeverLiftsADenial` | PASS |
+| ADR-023 phone/web sessions and realm | realm checker + self-test (13 negative cases); live Keycloak: web refresh 1800 s, phone offline 2592000 s, no client gets `offline_access` by default | PASS |
+| ADR-024: no tokens survive a refresh that lands after any session change | V6-04 fixed (sign-out case); **V6-06 open** (late refresh landing after a different user signed in) | PARTIAL (owner-accepted) |
+| Browser end-to-end sign-in (web) | no browser in this environment | NOT VERIFIED |
+| Android / iOS build and sign-in | no Android SDK; no macOS (BD-002) | NOT VERIFIED |
+
+**Commands (real exit codes, Team Lead final run, 2026-12-17):** `scripts/verify-contract-sync.sh`: exit 0. `python3 -I scripts/check-keycloak-realm.py`: exit 0; `--self-test`: exit 0. `cd frontend && dart format --output=none --set-exit-if-changed lib test`: exit 0; `flutter analyze`: exit 0; `flutter test`: exit 0, 157 tests. Validator round 3: release web build with the five https defines exit 0. Backend `mvnw test` not rerun: no backend, contract or database file changed (last run 286 tests, exit 0, M1-05).
+
+**Verdicts:** build-diagnostics PASS (BD-002 P3 BLOCKED: Android/iOS not built). security-reviewer PASS WITH NOTES (S6-01 MEDIUM and S6-02..S6-06, S6-08 fixed; S6-07 INFO noted). independent-validator round 1 PASS WITH NOTES (V6-01..V6-03 fixed), round 2 PASS WITH NOTES (V6-04, V6-05 fixed), round 3 FAIL (V6-06 MEDIUM, owner accepted as follow-up; V6-07 LOW open).
+
+**Follow-ups:**
+- **M1-06a (V6-06, MEDIUM, owner-accepted known defect):** if a token refresh hangs for more than 20 s across a sign-out and a full interactive sign-in by another user on the same device, the late response makes the library store the previous user's session; the new session then sends the previous user's access token until its next refresh, and the late refresh token is not revoked. Fix: `signIn()` must not start while a library refresh is still running after `waitForPendingRefresh()` times out (show the failure banner), and `_onSessionStored` must also act while signed in, discarding and revoking any stored session that is not the current one. Make the test fake's `waitForPendingRefresh` time-limited like the real client. ADR-024's second bullet is not met for this case until then.
+- V6-07 (LOW): add a test for `await _discardTail` in `signIn`.
+- BD-002: build and sign in on Android (SDK host or CI) and iOS (macOS).
+- Browser end-to-end sign-in on web (manual steps in `LOCAL_SETUP.md`).
+- S6-07 (INFO): web/phone `offline_access` split is client-enforced; a separate web client would enforce it server-side (new ADR if wanted).
+- Owner questions open: Q-SEC-3 (rotation), Q-SEC-4 (app lock), Q-SEC-5 (production redirect scheme), Q-OPS-2 (web hosting headers).
+- Environment config files (`frontend/config/local.json`, `prod.example.json`, `.env.prod.example`) per PRD §22.2.1 (owner request), before M1-08.
 
 ## Prerequisite overrides
 

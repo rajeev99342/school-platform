@@ -1166,6 +1166,24 @@ Observability: metrics + traces + centralized structured logs
 
 
 
+### 22.2.1 Environment configuration files (owner request, 2026-12-17)
+
+Two environments have committed configuration files now: **local** and **production**. CI uses the `test` profile and needs no file; staging files are added with the deployment work (M5).
+
+| Setting | Local (`local`) | Production (`prod`) |
+|---|---|---|
+| Flutter app config | `frontend/config/local.json` (committed; localhost API, local Keycloak, dev client and redirect URIs) | `frontend/config/prod.example.json` (committed template with placeholders); the real `prod.json` is created at build time and never committed |
+| How the app is run or built | `flutter run --dart-define-from-file=config/local.json` (web on port 3000) | `flutter build web/apk/ipa --release --dart-define-from-file=config/prod.json` |
+| Backend profile | Quarkus `dev` (Compose MySQL, Redis and Keycloak; Dev UI) | Quarkus `prod` |
+| Backend settings | `.env` copied from `.env.example` (dev-only values) | `.env.prod.example` (committed template); real values come from the host's secret store, never from a committed file |
+| Sign-in (Keycloak) | Compose Keycloak, realm imported from `infra/keycloak` | Separately hosted Keycloak with an https-only realm and production redirect URIs (Q-SEC-5) |
+| Data | Synthetic dev seed only | Real school data; backups, retention and DPDP rules apply |
+
+Rules:
+- Every value differs only through these files or environment variables; no code changes between environments.
+- Production builds and the `prod` profile fail fast when a required value is missing, and require https for the API and the sign-in server.
+- No secrets, tokens, passwords or real personal data are committed in any environment file. The Flutter files hold only public values (URLs and the public client id).
+
 ## 22.3 Observability
 
 - Structured JSON logs: timestamp, level, service, traceId, requestId, schoolId (non-sensitive tenant identifier), actorId (where permitted), route template and error code.

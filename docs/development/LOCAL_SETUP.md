@@ -89,15 +89,27 @@ For browser:
 
 ```bash
 cd frontend
-flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8080/api/v1
+flutter run -d chrome --web-port=3000 --dart-define=API_BASE_URL=http://localhost:8080/api/v1
 ```
+
+Port 3000 is required: it must match the realm's exact redirect URIs. In debug web builds the sign-in settings default to issuer `http://localhost:8180/realms/school-platform`, client `school-platform-app`, redirect `http://localhost:3000/auth/callback` and post-logout `http://localhost:3000/`. Dev users and passwords are in `infra/keycloak/realm-school-platform.json` (synthetic only).
 
 For Android emulator:
 
 ```bash
+adb reverse tcp:8080 tcp:8080 && adb reverse tcp:8180 tcp:8180
 cd frontend
-flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080/api/v1
+flutter run \
+  --dart-define=API_BASE_URL=http://localhost:8080/api/v1 \
+  --dart-define=OIDC_ISSUER=http://localhost:8180/realms/school-platform \
+  --dart-define=OIDC_CLIENT_ID=school-platform-app \
+  --dart-define=OIDC_REDIRECT_URI=com.acme.schoolplatform:/oauth2redirect \
+  --dart-define=OIDC_POST_LOGOUT_URI=com.acme.schoolplatform:/logout
 ```
+
+Mobile and release builds must pass all four `OIDC_*` values; release builds require `https` for the issuer and the API. Phones stay signed in for up to 30 days (ADR-023); the web keeps short sessions.
+
+**After changing the realm file**, re-import it: the Compose Keycloak keeps no data volume, so `docker compose up -d --force-recreate --wait keycloak` reloads it (dev sessions are lost). Then run `python3 scripts/check-keycloak-realm.py` (and `--self-test`).
 
 For a physical phone, replace the hostname with the developer machine's LAN IP; keep phone and computer on the same trusted network.
 

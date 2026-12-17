@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-Rules for adding, accepting and superseding ADRs are in `docs/development/AGENT_WORKFLOW.md` ("ADR rules"). The next free number is **ADR-018**.
+Rules for adding, accepting and superseding ADRs are in `docs/development/AGENT_WORKFLOW.md` ("ADR rules"). The next free number is **ADR-025**.
 
 ## ADR-001 — Quarkus modular monolith
 
@@ -236,3 +236,66 @@ Kept in its own file: [`ADR-010-openapi-3.0.3-for-dart-codegen.md`](ADR-010-open
 - Pre-pilot contract versioning: while no client is deployed, a minor `info.version` bump (here 1.0.2 → 1.1.0) may contain breaking changes; `/api/v1` is unchanged. After the pilot, breaking changes follow semantic versioning.
 
 **Reason:** `/me` and the tenant filter must never disagree about which schools a user can use, and the tenant header must have exactly one source on the client.
+
+## ADR-021 — Flutter OIDC client, token storage and session handling
+
+**Status:** ACCEPTED (Team Lead, M1-06, 2026-12-17, after architecture and security review; reversible). Library pin recorded in `IMPLEMENTATION_STATUS.md` after the maintenance and compatibility check.
+
+**Decision:**
+- Sign-in is OIDC Authorization Code + PKCE S256 with `state` and `nonce`, through a maintained library behind the app-owned `OidcClient` port (`core/auth`). Default: package `oidc` on Android, iOS and Web; fallback: `flutter_appauth` on mobile. System browser only (Custom Tabs, `ASWebAuthenticationSession` with an ephemeral session, top-level redirect on web); no WebView, no password field, no client secret. Issuer, client id, redirect and post-logout URIs come only from `--dart-define` values in `AppConfig` (fail fast; release builds require https). Scope requested: `openid` (plus the API audience scope only if it is not already a default scope). The ID token is validated by the library (signature, `iss`, `aud`, `nonce`, `exp`/`iat` with leeway); the access token is opaque to the app, and roles come only from `/me`.
+- Tokens: mobile only in `flutter_secure_storage` (device-only keychain/keystore, excluded from Android backup, wiped on first launch after reinstall or when unreadable); web only in memory, with one top-level redirect to re-authenticate after a reload (no iframe silent refresh). Never SharedPreferences, `localStorage`, cookies set by the app, URLs or logs.
+- One `AuthInterceptor` (`QueuedInterceptor`), installed through an explicit `SchoolApiClient(interceptors: ...)` list so the generated auth interceptors are never used, attaches `Authorization: Bearer` only when scheme, host, port and base path match `AppConfig.apiBaseUrl`. Refresh is a standard `refresh_token` grant by the library, single-flight, timed from `expires_in` (never the device wall clock). On 401 (with or without the `UNAUTHENTICATED` body): one shared refresh and one retry; a second 401 or `invalid_grant` expires the session; a network error during refresh does not sign out; a 403 never refreshes. The app never starts sign-in automatically after an expiry, except the one-shot web reload restore.
+- Sign-out clears locally first and always succeeds offline: cancel in-flight requests, clear tokens, invalidate every user- and school-scoped provider (S-03), clear the image cache, replace the route stack. Then best-effort RFC 7009 revocation (if advertised) and RP-initiated logout with `id_token_hint`. The next interactive sign-in after an explicit sign-out sends `prompt=login` and no `login_hint`. One signed-in account per install; no remembered accounts.
+- A client-side `SessionKey(iss, sub, epoch)` scopes user state: a sign-out or a subject change recreates it, which resets `/me`, the school selection and the active role. It is never used for authorization and never logged.
+- Riverpod automatic retry is disabled app-wide (`retry: (_, _) => null`); retries are user-initiated.
+- The app implements no refresh-token rotation; whether Keycloak rotates (`revokeRefreshToken`) is an open owner question (Q-SEC-3). Realm: the app client drops the `email` and `profile` default scopes (data minimisation, ADR-015/020).
+
+**Reason:** FR-IDENT-01, ADR-004 and ADR-014. Shared family phones and children's data favour short-lived, device-bound storage; anything in web storage is readable by any script on the page.
+
+**Revisit when:** a backend-for-frontend cookie session is wanted for web, session lifetime or `offline_access` is decided (Q-SEC-2), or production App Links / Universal Links replace the placeholder scheme (Q-SEC-5).
+
+## ADR-022 — Client route guards, role-aware shell and school-denial handling
+
+**Status:** ACCEPTED (Team Lead, M1-06, 2026-12-17, after architecture and security review; reversible).
+
+**Decision:**
+- `go_router` redirects come from one pure function, in this order: session (restoring → `/splash`; signed out or expired → `/sign-in`), `/me` loading for the current session → `/splash`, `ACCOUNT_INACTIVE` → `/account-blocked`, other `/me` errors → `/error` (manual retry), platform admin → `/platform` only, no memberships → `/no-school-access` (Q-ONB-7 text), no active school → `/select-school` (skipped with a single membership), then the active role's route group. A pending location is kept only as an internal relative path that matches the route table (no open redirect) and is honoured only if the guards allow it.
+- Route groups: `/admin`, `/principal`, `/teacher`, `/staff` (NON_TEACHING_STAFF), `/student`, `/parent`, plus `/platform` for platform admins (placeholder, no school data). Every shell and error screen offers sign-out.
+- The active role is a UI-only choice among the active membership's known roles (default: first in catalogue order; reset on school change). Guards are UX only; the backend authorizes every request.
+- The school id is not part of the URL; `ActiveSchoolController` stays the single source (ADR-020). The only persisted preference is the last school id (secure storage on mobile, `sessionStorage` on web), honoured only if `/me` lists it and wiped on sign-out.
+- `403 SCHOOL_ACCESS_DENIED` is handled centrally by an interceptor that reads the request's `X-School-Id`: it calls `onSchoolAccessDenied()` only when the header equals the current selection, never retries the request, and the denied school is excluded from auto-selection until the user selects it explicitly. Screens never re-run a request because the selection changed. It reads the header only; there is still no `X-School-Id` setter interceptor.
+- School-scoped read providers are keyed by school id, so a switch refreshes `/me` (roles) and dashboards (FR-IDENT-03).
+- Error screens show localized messages chosen by the problem `code` only, never the server `detail`, `title` or exception text.
+
+**Reason:** FR-IDENT-03, Q-ID-3 and Q-ONB-7(c). Closes the deny, refetch, auto-select loop noted in M1-05.
+
+## ADR-023 — Phone sign-in lasts up to one month; web keeps short sessions
+
+**Status:** ACCEPTED (owner decision Q-SEC-2, 2026-12-17; implemented in M1-06). Refines ADR-021 (session lifetime); ADR-014 is unchanged (standard OIDC).
+
+**Decision:**
+- Android and iOS builds request the standard OIDC `offline_access` scope, so a phone stays signed in for at most **30 days from sign-in**, or until the user signs out. Refreshing does not extend it. After 30 days the refresh fails with `invalid_grant` and the user sees the normal "session expired, sign in again" screen; the app does not track the month itself.
+- Keycloak realm: `offline_access` is an **optional** client scope of `school-platform-app` (never a default scope); `offlineSessionMaxLifespanEnabled=true`, `offlineSessionMaxLifespan=2592000`, `offlineSessionIdleTimeout=2592000`. `scripts/check-keycloak-realm.py` allows `offline_access` only as an optional scope on the app client and fails if the maximum lifespan is disabled or above 2592000.
+- The web build never requests `offline_access`: it keeps the normal SSO session (30 min idle, 10 h max) and memory-only tokens (ADR-021), because browsers are often shared or public.
+- Sign-out on a phone must revoke the refresh (offline) token at the server (RFC 7009 revocation, or Keycloak logout with the refresh token). Local clearing still happens first and works offline; if revocation fails, a "pending revoke" record holding only that token in secure storage is retried on the next launch and deleted after success.
+- Locking a user still takes effect on the next request (ADR-016 `ACCOUNT_INACTIVE`, membership checks), whatever the token lifetime.
+
+**Reason:** Owner decision: parents and teachers should not have to sign in (and pay for an SMS OTP after M1-08) every day, but a lost or shared phone must not stay signed in for long. One month bounds the risk; the web stays short-lived.
+
+**Follow-ups:** lost-phone session termination by a school or platform admin (Keycloak admin console "sign out all sessions" until an in-app tool exists); Keycloak refresh-token rotation (Q-SEC-3) is more valuable with long-lived tokens.
+
+## ADR-024 — M1-06 implementation refinements to ADR-021 and ADR-022
+
+**Status:** ACCEPTED (Team Lead, M1-06, 2026-12-17, after independent validation and security review; reversible). Supersedes the `QueuedInterceptor` detail of ADR-021; adds to ADR-022.
+
+**Decision:**
+- `AuthInterceptor` is a plain Dio `Interceptor`. Single-flight refresh lives in `AuthController` (one shared future). A `QueuedInterceptor` deadlocks when the retried request gets a second 401. Requests carry the session generation; a request stamped by an earlier session is rejected, never re-stamped with a newer token.
+- A refresh that completes after sign-out (or any session change) must not leave tokens behind: the result is discarded, local token storage is cleared again, and on phones the newly obtained refresh token is revoked or queued for revocation.
+- Phone revocation queue (ADR-023): the refresh token is queued in secure storage before the revocation call and removed after success; queue updates are serialised. A session lost through `expire()` with a still-valid refresh token is revoked the same way.
+- OIDC network calls have a timeout and fail as a network error; the splash screen offers sign-out after a short delay while a session exists.
+- On web, the pending authorization request (state, nonce, PKCE verifier) is kept in `sessionStorage` across the top-level redirect and deleted after the callback, whether it succeeds or is rejected. Tokens stay in memory only.
+- ADR-022 addition: `/select-school?schoolId=N` may pre-select a school from a link, only through `ActiveSchoolController.select()` and only when `/me` lists it; a link never lifts the denial exclusion, only an explicit choice in the switcher does.
+- The realm sets `defaultDefaultClientScopes` and `defaultOptionalClientScopes` explicitly without `offline_access`, and the checker enforces it, so no built-in or future client gets offline tokens by default.
+
+**Reason:** Findings S6-01 to S6-08 and V6-01 to V6-03 of the M1-06 review. The library saves tokens when a refresh finishes, even after sign-out, so the app must clean up after it.
+

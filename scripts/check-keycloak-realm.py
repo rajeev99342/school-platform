@@ -2,7 +2,9 @@
 """Lint the local Keycloak realm export against the ADR-014 security baseline.
 
 Usage: scripts/check-keycloak-realm.py [path/to/realm.json]
+       scripts/check-keycloak-realm.py --self-test
 Default path: infra/keycloak/realm-school-platform.json. Exits 1 on any violation.
+--self-test checks that the committed realm passes and that known-bad variants fail.
 Standard library only.
 
 Policy notes:
@@ -12,6 +14,11 @@ Policy notes:
 - Personal-data claims (email, names, username, phone, address) may go into the ID token and
   userinfo only, never into access tokens sent to the API.
 - No role or group mappers reach the app client: authorization is application-owned (ADR-011/014).
+- The app client has no `email` or `profile` default scope (data minimisation, ADR-021).
+- The realm-level `defaultDefaultClientScopes` / `defaultOptionalClientScopes` (used for clients
+  Keycloak creates itself) are explicit and never contain `offline_access`.
+- `offline_access` is allowed only as an OPTIONAL scope of the app client, which phones request
+  (ADR-023); offline sessions must have a maximum lifespan of at most 30 days.
 """
 from __future__ import annotations
 
@@ -34,6 +41,9 @@ PII_CLAIMS = {"email", "email_verified", "name", "given_name", "family_name", "m
               "birthdate"}
 ROLE_MAPPERS = {"oidc-usermodel-realm-role-mapper", "oidc-usermodel-client-role-mapper",
                 "oidc-group-membership-mapper", "oidc-role-name-mapper", "oidc-hardcoded-role-mapper"}
+OFFLINE_SCOPE = "offline_access"
+MAX_OFFLINE_LIFESPAN = 2592000  # 30 days (ADR-023)
+FORBIDDEN_DEFAULT_SCOPES = {"email", "profile"}
 SECRET_KEYS = {"secret", "clientsecret", "client_secret", "password", "hashedsaltedvalue",
                "secretdata", "credentialdata", "value"}
 
@@ -125,9 +135,12 @@ def check_app_client(realm: dict, client: dict) -> None:
         for m in mappers)
     if not audience_ok:
         fail(f"client {APP_CLIENT}: no oidc-audience-mapper adding {API_AUDIENCE} to access tokens")
-    assigned = client.get("defaultClientScopes", []) + client.get("optionalClientScopes", [])
-    if "offline_access" in assigned:
-        fail(f"client {APP_CLIENT}: offline_access must not be a client scope")
+    defaults = client.get("defaultClientScopes", [])
+    assigned = defaults + client.get("optionalClientScopes", [])
+    for name in sorted(FORBIDDEN_DEFAULT_SCOPES & set(defaults)):
+        fail(f"client {APP_CLIENT}: '{name}' must not be a default client scope (ADR-021)")
+    if OFFLINE_SCOPE in defaults:
+        fail(f"client {APP_CLIENT}: {OFFLINE_SCOPE} may only be an optional client scope (ADR-023)")
     if "roles" in assigned:
         fail(f"client {APP_CLIENT}: the 'roles' client scope must not be assigned (no IdP roles in tokens)")
     reachable = [("client", m) for m in client.get("protocolMappers", [])]
@@ -162,9 +175,31 @@ def check_realm(realm: dict) -> None:
     if not isinstance(realm.get("accessTokenLifespan"), int) or realm["accessTokenLifespan"] > 300:
         fail("realm: accessTokenLifespan must be set and at most 300 seconds")
 
+    if realm.get("offlineSessionMaxLifespanEnabled") is not True:
+        fail("realm: offlineSessionMaxLifespanEnabled must be true (ADR-023)")
+    lifespan = realm.get("offlineSessionMaxLifespan")
+    if not isinstance(lifespan, int) or lifespan <= 0 or lifespan > MAX_OFFLINE_LIFESPAN:
+        fail(f"realm: offlineSessionMaxLifespan must be set and at most {MAX_OFFLINE_LIFESPAN}")
+    idle = realm.get("offlineSessionIdleTimeout")
+    if not isinstance(idle, int) or idle <= 0 or idle > MAX_OFFLINE_LIFESPAN:
+        fail(f"realm: offlineSessionIdleTimeout must be set and at most {MAX_OFFLINE_LIFESPAN}")
+
+    # Clients Keycloak creates itself (account, account-console, admin-cli,
+    # broker, realm-management, security-admin-console) get the realm's
+    # default client scopes: offline_access must never be one of them.
+    for key in ("defaultDefaultClientScopes", "defaultOptionalClientScopes"):
+        value = realm.get(key)
+        if not isinstance(value, list):
+            fail(f"realm: {key} must be set explicitly (without {OFFLINE_SCOPE})")
+        elif OFFLINE_SCOPE in value:
+            fail(f"realm: {key} must not contain {OFFLINE_SCOPE} (ADR-023)")
+
     clients = realm.get("clients", [])
     for client in clients:
         check_uris(client)
+        if client.get("clientId") != APP_CLIENT and OFFLINE_SCOPE in (
+                client.get("defaultClientScopes", []) + client.get("optionalClientScopes", [])):
+            fail(f"client {client.get('clientId')}: {OFFLINE_SCOPE} is allowed only on {APP_CLIENT}")
         if client.get("clientId") != APP_CLIENT:
             fail(f"client {client.get('clientId')}: only {APP_CLIENT} may be defined in the realm export")
     app = [c for c in clients if c.get("clientId") == APP_CLIENT]
@@ -187,7 +222,84 @@ def check_realm(realm: dict) -> None:
     check_secrets(realm)
 
 
+def violations(realm: dict) -> list[str]:
+    """Runs every check on a copy of the global error list and returns the violations."""
+    saved = list(errors)
+    errors.clear()
+    try:
+        check_realm(realm)
+        return list(errors)
+    finally:
+        errors.clear()
+        errors.extend(saved)
+
+
+def self_test() -> int:
+    """The committed realm passes; each known-bad variant fails with the expected message."""
+    import copy
+
+    base = json.loads(DEFAULT_REALM.read_text(encoding="utf-8"))
+
+    def app(realm: dict) -> dict:
+        return next(c for c in realm["clients"] if c.get("clientId") == APP_CLIENT)
+
+    def mutate(change):
+        realm = copy.deepcopy(base)
+        change(realm)
+        return realm
+
+    cases = {
+        "email default scope": (lambda r: app(r)["defaultClientScopes"].append("email"), "'email'"),
+        "profile default scope": (lambda r: app(r)["defaultClientScopes"].append("profile"), "'profile'"),
+        "offline_access default scope": (
+            lambda r: app(r)["defaultClientScopes"].append(OFFLINE_SCOPE), "only be an optional"),
+        "offline_access on another client": (
+            lambda r: r["clients"].append({"clientId": "other", "publicClient": True,
+                                           "optionalClientScopes": [OFFLINE_SCOPE]}),
+            "allowed only on"),
+        "offline max lifespan disabled": (
+            lambda r: r.update(offlineSessionMaxLifespanEnabled=False), "offlineSessionMaxLifespanEnabled"),
+        "offline max lifespan too long": (
+            lambda r: r.update(offlineSessionMaxLifespan=MAX_OFFLINE_LIFESPAN + 1), "offlineSessionMaxLifespan"),
+        "wildcard redirect": (
+            lambda r: app(r)["redirectUris"].append("http://localhost:3000/*"), "wildcard"),
+        "inexact redirect": (
+            lambda r: app(r).update(redirectUris=["http://localhost:3000/auth/callback/x",
+                                                  "com.acme.schoolplatform:/oauth2redirect"]),
+            "redirectUris must be exactly"),
+        "direct access grant": (
+            lambda r: app(r).update(directAccessGrantsEnabled=True), "directAccessGrantsEnabled"),
+        "full scope allowed": (lambda r: app(r).update(fullScopeAllowed=True), "fullScopeAllowed"),
+        "offline_access as a realm default scope": (
+            lambda r: r["defaultDefaultClientScopes"].append(OFFLINE_SCOPE),
+            "defaultDefaultClientScopes must not contain"),
+        "offline_access as a realm optional scope": (
+            lambda r: r["defaultOptionalClientScopes"].append(OFFLINE_SCOPE),
+            "defaultOptionalClientScopes must not contain"),
+        "realm default scopes left to Keycloak": (
+            lambda r: r.pop("defaultOptionalClientScopes"),
+            "defaultOptionalClientScopes must be set explicitly"),
+    }
+    failures = []
+    clean = violations(base)
+    if clean:
+        failures.append(f"committed realm should pass but has: {clean}")
+    for name, (change, expected) in cases.items():
+        found = violations(mutate(change))
+        if not any(expected in message for message in found):
+            failures.append(f"{name}: expected a violation containing {expected!r}, got {found}")
+    if failures:
+        print("check-keycloak-realm self-test FAILED:", file=sys.stderr)
+        for message in failures:
+            print(f"  - {message}", file=sys.stderr)
+        return 1
+    print(f"check-keycloak-realm self-test: OK ({len(cases)} negative cases + committed realm)")
+    return 0
+
+
 def main() -> int:
+    if sys.argv[1:] == ["--self-test"]:
+        return self_test()
     path = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_REALM
     try:
         realm = json.loads(path.read_text(encoding="utf-8"))

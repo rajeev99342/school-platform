@@ -1,36 +1,31 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:school_api_client/school_api_client.dart';
-import 'package:school_platform/core/network/api_client_provider.dart';
+import 'package:school_platform/core/auth/auth_controller.dart';
 import 'package:school_platform/core/tenancy/active_school_controller.dart';
 import 'package:school_platform/core/tenancy/current_user_repository.dart';
 
 import '../../support/fake_http_adapter.dart';
+import '../../support/test_container.dart';
 
 void main() {
   late FakeHttpAdapter adapter;
   late ProviderContainer container;
 
-  ProviderContainer createContainer(List<CannedResponse> responses) {
+  Future<ProviderContainer> createContainer(
+    List<CannedResponse> responses,
+  ) async {
     adapter = FakeHttpAdapter(responses);
-    container = ProviderContainer(
-      overrides: [
-        schoolApiClientProvider.overrideWith((Ref ref) {
-          final SchoolApiClient client = SchoolApiClient(
-            basePathOverride: 'https://api.example.invalid/api/v1',
-          );
-          client.dio.httpClientAdapter = adapter;
-          return client;
-        }),
-      ],
-    );
-    addTearDown(container.dispose);
+    container = TestHarness(adapter: adapter).container();
+    await signInNow(container);
     // Keep the controller alive like a mounted widget would.
     container.listen<int?>(activeSchoolControllerProvider, (_, _) {});
     return container;
   }
 
-  Future<void> loadMe() => container.read(currentUserProvider.future);
+  Future<void> loadMe() => container.read(
+    currentUserProvider(container.read(sessionKeyProvider)!).future,
+  );
 
   Future<void> refreshMe() async {
     container.invalidate(currentUserProvider);
@@ -56,7 +51,7 @@ void main() {
   ]);
 
   test('autoSelectsSingleMembership', () async {
-    createContainer(<CannedResponse>[
+    await createContainer(<CannedResponse>[
       me(memberships: <Map<String, Object?>>[alpha]),
     ]);
     expect(active(), isNull);
@@ -67,7 +62,7 @@ void main() {
   });
 
   test('noSelectionWithSeveral', () async {
-    createContainer(<CannedResponse>[
+    await createContainer(<CannedResponse>[
       me(memberships: <Map<String, Object?>>[alpha, beta]),
     ]);
 
@@ -79,7 +74,7 @@ void main() {
   });
 
   test('selectRejectsUnknownSchool', () async {
-    createContainer(<CannedResponse>[
+    await createContainer(<CannedResponse>[
       me(memberships: <Map<String, Object?>>[alpha, beta]),
     ]);
     await loadMe();
@@ -89,7 +84,7 @@ void main() {
   });
 
   test('selectRejectsBeforeMeLoaded', () async {
-    createContainer(<CannedResponse>[
+    await createContainer(<CannedResponse>[
       me(memberships: <Map<String, Object?>>[alpha]),
     ]);
 
@@ -97,7 +92,7 @@ void main() {
   });
 
   test('keepsSelectionAfterRefresh', () async {
-    createContainer(<CannedResponse>[
+    await createContainer(<CannedResponse>[
       me(memberships: <Map<String, Object?>>[alpha, beta]),
     ]);
     await loadMe();
@@ -110,7 +105,7 @@ void main() {
   });
 
   test('clearsWhenSchoolRemoved', () async {
-    createContainer(<CannedResponse>[
+    await createContainer(<CannedResponse>[
       me(memberships: <Map<String, Object?>>[alpha, beta]),
     ]);
     await loadMe();
@@ -125,7 +120,7 @@ void main() {
   });
 
   test('clearsWhenNoMemberships', () async {
-    createContainer(<CannedResponse>[
+    await createContainer(<CannedResponse>[
       me(memberships: <Map<String, Object?>>[alpha]),
     ]);
     await loadMe();
@@ -139,7 +134,7 @@ void main() {
   });
 
   test('resetsWhenUserChanges', () async {
-    createContainer(<CannedResponse>[
+    await createContainer(<CannedResponse>[
       me(userId: 7, memberships: <Map<String, Object?>>[alpha, beta]),
     ]);
     await loadMe();
@@ -154,7 +149,7 @@ void main() {
   });
 
   test('accessDeniedClearsAndRefetchesOnce', () async {
-    createContainer(<CannedResponse>[
+    await createContainer(<CannedResponse>[
       me(memberships: <Map<String, Object?>>[alpha, beta]),
     ]);
     await loadMe();
@@ -178,7 +173,7 @@ void main() {
   });
 
   test('singleMembershipDenialStaysClearedDuringRefetch', () async {
-    createContainer(<CannedResponse>[
+    await createContainer(<CannedResponse>[
       me(memberships: <Map<String, Object?>>[alpha]),
     ]);
     await loadMe();
@@ -188,42 +183,48 @@ void main() {
     controller().onSchoolAccessDenied();
 
     // Stale /me still lists Alpha, but it must not be auto-selected again.
-    expect(container.read(currentUserProvider).isLoading, isTrue);
+    expect(container.read(currentUserStateProvider)!.isLoading, isTrue);
     expect(active(), isNull);
     await loadMe();
     expect(adapter.requests, hasLength(2));
     expect(active(), isNull);
   });
 
-  test('singleMembershipDenialReselectsWhenStillListed', () async {
-    createContainer(<CannedResponse>[
+  test('deniedSchoolNotAutoSelectedAgainUntilExplicitSelect', () async {
+    await createContainer(<CannedResponse>[
       me(memberships: <Map<String, Object?>>[alpha]),
     ]);
     await loadMe();
     expect(active(), 1);
 
-    controller().onSchoolAccessDenied();
+    controller().onSchoolAccessDenied(1);
     expect(active(), isNull);
     await loadMe();
 
+    // ADR-022: still listed, but denied in this session: no auto-select.
     expect(adapter.requests, hasLength(2));
+    expect(active(), isNull);
+
+    controller().select(1);
     expect(active(), 1);
   });
 
-  test('freshMeReArmsDenialRefetchWithoutSelect', () async {
-    createContainer(<CannedResponse>[
+  test('laterDenialRefetchesOnceMore', () async {
+    await createContainer(<CannedResponse>[
       me(memberships: <Map<String, Object?>>[alpha]),
     ]);
     await loadMe();
     expect(active(), 1);
 
-    // First denial: one refetch; /me still lists Alpha, auto-selected again.
+    // First denial: one refetch; /me still lists Alpha but it stays
+    // unselected (ADR-022) until the user selects it.
     controller().onSchoolAccessDenied();
     await loadMe();
     expect(adapter.requests, hasLength(2));
-    expect(active(), 1);
+    expect(active(), isNull);
+    controller().select(1);
 
-    // A later denial (select() never called) refetches once more.
+    // A later denial refetches once more.
     adapter.enqueue(<CannedResponse>[me()]);
     controller().onSchoolAccessDenied();
     controller().onSchoolAccessDenied();
@@ -232,8 +233,54 @@ void main() {
     expect(active(), isNull);
   });
 
+  test(
+    'denialThenFreshMeReArmsTheRefetchWithoutSelect (S-04, V6-03)',
+    () async {
+      await createContainer(<CannedResponse>[
+        me(memberships: <Map<String, Object?>>[alpha]),
+        // After the first denial: Alpha removed, Beta added (auto-selected).
+        me(memberships: <Map<String, Object?>>[beta]),
+        me(),
+      ]);
+      await loadMe();
+      expect(active(), 1);
+
+      controller().onSchoolAccessDenied(1);
+      await loadMe();
+      expect(adapter.requests, hasLength(2));
+      expect(active(), 2, reason: 'fresh /me, no select()');
+
+      // A later denial (no select() in between) refetches /me once more.
+      controller().onSchoolAccessDenied(2);
+      await loadMe();
+      expect(adapter.requests, hasLength(3));
+      expect(active(), isNull);
+    },
+  );
+
+  test('aLinkNeverLiftsADenial (INFO-1)', () async {
+    await createContainer(<CannedResponse>[
+      me(memberships: <Map<String, Object?>>[alpha, beta]),
+      me(memberships: <Map<String, Object?>>[alpha, beta]),
+    ]);
+    await loadMe();
+    controller().select(1);
+    controller().onSchoolAccessDenied(1);
+    await loadMe();
+
+    expect(controller().selectFromLink(1), isFalse);
+    expect(active(), isNull);
+    expect(controller().selectFromLink(99), isFalse, reason: 'unlisted');
+    expect(controller().selectFromLink(2), isTrue);
+    expect(active(), 2);
+
+    // Only an explicit select (a tap) lifts the denial.
+    controller().select(1);
+    expect(active(), 1);
+  });
+
   test('requireActiveSchoolIdThrowsWhenNone', () async {
-    createContainer(<CannedResponse>[
+    await createContainer(<CannedResponse>[
       me(memberships: <Map<String, Object?>>[alpha, beta]),
     ]);
     // Like a repository: holds its Ref and reads the id at request time.
@@ -252,7 +299,7 @@ void main() {
   });
 
   test('activeMembershipFollowsSelection', () async {
-    createContainer(<CannedResponse>[
+    await createContainer(<CannedResponse>[
       me(memberships: <Map<String, Object?>>[alpha, beta]),
     ]);
     await loadMe();

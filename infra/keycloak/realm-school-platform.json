@@ -21,22 +21,31 @@
   "ssoSessionIdleTimeout": 1800,
   "ssoSessionMaxLifespan": 36000,
   "offlineSessionIdleTimeout": 2592000,
+  "offlineSessionMaxLifespanEnabled": true,
+  "offlineSessionMaxLifespan": 2592000,
   "revokeRefreshToken": false,
   "oauth2DeviceCodeLifespan": 600,
   "defaultRole": {
     "name": "default-roles-school-platform",
-    "description": "Default realm role (no offline_access)",
+    "description": "Default realm role (offline_access for the phone sign-in of ADR-023)",
     "composite": true,
     "clientRole": false
   },
+  "defaultDefaultClientScopes": [
+    "basic",
+    "profile",
+    "email"
+  ],
+  "defaultOptionalClientScopes": [],
   "roles": {
     "realm": [
       {
         "name": "default-roles-school-platform",
-        "description": "Default realm role (no offline_access)",
+        "description": "Default realm role (offline_access for the phone sign-in of ADR-023)",
         "composite": true,
         "composites": {
           "realm": [
+            "offline_access",
             "uma_authorization"
           ]
         },
@@ -90,11 +99,11 @@
       },
       "defaultClientScopes": [
         "basic",
-        "profile",
-        "email",
         "school-platform-api"
       ],
-      "optionalClientScopes": []
+      "optionalClientScopes": [
+        "offline_access"
+      ]
     }
   ],
   "clientScopes": [
@@ -235,6 +244,22 @@
             "introspection.token.claim": "true"
           }
         }
+      ]
+    },
+    {
+      "name": "offline_access",
+      "description": "OpenID Connect built-in scope: offline_access (phones only, ADR-023)",
+      "protocol": "openid-connect",
+      "attributes": {
+        "display.on.consent.screen": "false"
+      }
+    }
+  ],
+  "scopeMappings": [
+    {
+      "clientScope": "offline_access",
+      "roles": [
+        "offline_access"
       ]
     }
   ],

@@ -19,7 +19,8 @@ android {
         applicationId = "com.acme.schoolplatform.school_platform"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // androidx.browser (Custom Tabs / Auth Tab, package oidc) needs 23.
+        minSdk = maxOf(flutter.minSdkVersion, 23)
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
@@ -27,6 +28,9 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // OIDC redirect scheme (ADR-014 placeholder until Q-SEC-5); only the
+        // oidc plugin's OidcRedirectActivity receives it.
+        manifestPlaceholders["oidcRedirectScheme"] = "com.acme.schoolplatform"
     }
 
     buildTypes {

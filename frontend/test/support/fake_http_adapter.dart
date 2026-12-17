@@ -17,11 +17,20 @@ class CannedResponse {
 /// answers with the next canned JSON response, so the generated SDK's real
 /// deserialization runs.
 class FakeHttpAdapter implements HttpClientAdapter {
-  FakeHttpAdapter(List<CannedResponse> responses)
+  FakeHttpAdapter(List<CannedResponse> responses, {this.handler})
     : _responses = List<CannedResponse>.of(responses);
 
   final List<CannedResponse> _responses;
   final List<RequestOptions> requests = <RequestOptions>[];
+
+  /// Optional per-request answer; wins over the queue. May delay or throw
+  /// (for example a [DioException] of type connectionError).
+  Future<CannedResponse> Function(RequestOptions options)? handler;
+
+  /// Requests whose path ends with [suffix].
+  List<RequestOptions> requestsTo(String suffix) => requests
+      .where((RequestOptions r) => r.uri.path.endsWith(suffix))
+      .toList();
 
   /// Replaces the queued responses.
   void enqueue(List<CannedResponse> responses) {
@@ -37,6 +46,17 @@ class FakeHttpAdapter implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     requests.add(options);
+    final Future<CannedResponse> Function(RequestOptions)? answer = handler;
+    if (answer != null) {
+      final CannedResponse response = await answer(options);
+      return ResponseBody.fromString(
+        jsonEncode(response.body),
+        response.statusCode,
+        headers: <String, List<String>>{
+          Headers.contentTypeHeader: <String>[response.contentType],
+        },
+      );
+    }
     if (_responses.isEmpty) {
       throw StateError('No canned response for ${options.uri}');
     }
@@ -78,3 +98,12 @@ Map<String, Object?> currentUserJson({
   'platformAdmin': platformAdmin,
   'memberships': memberships,
 };
+
+Map<String, Object?> problemJson(int status, String code, {String? detail}) =>
+    <String, Object?>{
+      'type': 'about:blank',
+      'title': 'Problem',
+      'status': status,
+      'code': code,
+      'detail': ?detail,
+    };
