@@ -32,6 +32,7 @@ Method | HTTP request | Description
 [**decideLeaveRequest**](DefaultApi.md#decideleaverequest) | **POST** /leave-requests/{leaveRequestId}/decision | Approve or reject a leave request
 [**enrollStudent**](DefaultApi.md#enrollstudent) | **POST** /student-enrollments | Enroll or promote a student into a section for an academic year
 [**finalizeAttendance**](DefaultApi.md#finalizeattendance) | **POST** /attendance/sessions/{sessionId}/finalize | Finalize a teacher-reviewed attendance session
+[**finalizeSchoolCode**](DefaultApi.md#finalizeschoolcode) | **POST** /school/code-finalization | Set the selected school&#39;s permanent code (once)
 [**getAiJob**](DefaultApi.md#getaijob) | **GET** /ai/jobs/{jobId} | Get AI job progress and generated draft candidates
 [**getCurrentUser**](DefaultApi.md#getcurrentuser) | **GET** /me | Get authenticated user and active school memberships
 [**getDashboard**](DefaultApi.md#getdashboard) | **GET** /dashboard | Get role-aware dashboard summary
@@ -1077,6 +1078,51 @@ Name | Type | Description  | Notes
 ### HTTP request headers
 
  - **Content-Type**: Not defined
+ - **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **finalizeSchoolCode**
+> SchoolProfile finalizeSchoolCode(xSchoolId, schoolCodeFinalization)
+
+Set the selected school's permanent code (once)
+
+Replaces the school's temporary code with the permanent code chosen by the Principal (ADR-029). Requires SCHOOL_CODE_FINALIZE, held only by PRINCIPAL; every other role, including School Admin, gets 403 PERMISSION_DENIED. The code can be set only once: any later attempt, even with the same code, returns 409 SCHOOL_CODE_STATE_CONFLICT, which is checked before uniqueness. An invalid code (see SchoolCodeFinalization) returns 400 VALIDATION_FAILED with a fieldErrors entry for `code`; the server never trims or changes the case of the code. A code already used by another school, in any letter case, returns 409 DUPLICATE_CODE with a fieldErrors entry for `code`. The body must carry the school `version` last read (SchoolProfile.version, shared with updateSchoolProfile); a stale version returns 409 VERSION_CONFLICT. One SCHOOL_CODE_FINALIZED audit row is written in the same transaction. There is no code-availability endpoint. Returns the whole updated profile with its new code, `codeFinalizedAt` and new version.
+
+### Example
+```dart
+import 'package:school_api_client/api.dart';
+
+final api = SchoolApiClient().getDefaultApi();
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+final SchoolCodeFinalization schoolCodeFinalization = ; // SchoolCodeFinalization | 
+
+try {
+    final response = api.finalizeSchoolCode(xSchoolId, schoolCodeFinalization);
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling DefaultApi->finalizeSchoolCode: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
+ **schoolCodeFinalization** | [**SchoolCodeFinalization**](SchoolCodeFinalization.md)|  | 
+
+### Return type
+
+[**SchoolProfile**](SchoolProfile.md)
+
+### Authorization
+
+[bearerAuth](../README.md#bearerAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
  - **Accept**: application/json, application/problem+json
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)

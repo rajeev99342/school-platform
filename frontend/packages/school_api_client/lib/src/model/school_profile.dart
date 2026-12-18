@@ -15,7 +15,8 @@ part 'school_profile.g.dart';
 ///
 /// Properties:
 /// * [id] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
-/// * [code] - School code. Not editable here (the one-time permanent code is M2-01b).
+/// * [code] - School code. Read-only in every PATCH. A new school starts with a temporary `TMP-` code; the Principal sets the permanent code once through finalizeSchoolCode (ADR-029). Schools created before M2-01a may keep a legacy code.
+/// * [codeFinalizedAt] - When the permanent code was set through finalizeSchoolCode; null or absent while the code is temporary or legacy (ADR-029). Once set, the code never changes.
 /// * [name] 
 /// * [shortName] 
 /// * [board] 
@@ -37,9 +38,13 @@ abstract class SchoolProfile implements Built<SchoolProfile, SchoolProfileBuilde
   @BuiltValueField(wireName: r'id')
   int get id;
 
-  /// School code. Not editable here (the one-time permanent code is M2-01b).
+  /// School code. Read-only in every PATCH. A new school starts with a temporary `TMP-` code; the Principal sets the permanent code once through finalizeSchoolCode (ADR-029). Schools created before M2-01a may keep a legacy code.
   @BuiltValueField(wireName: r'code')
   String get code;
+
+  /// When the permanent code was set through finalizeSchoolCode; null or absent while the code is temporary or legacy (ADR-029). Once set, the code never changes.
+  @BuiltValueField(wireName: r'codeFinalizedAt')
+  DateTime? get codeFinalizedAt;
 
   @BuiltValueField(wireName: r'name')
   String get name;
@@ -129,6 +134,13 @@ class _$SchoolProfileSerializer implements PrimitiveSerializer<SchoolProfile> {
       object.code,
       specifiedType: const FullType(String),
     );
+    if (object.codeFinalizedAt != null) {
+      yield r'codeFinalizedAt';
+      yield serializers.serialize(
+        object.codeFinalizedAt,
+        specifiedType: const FullType.nullable(DateTime),
+      );
+    }
     yield r'name';
     yield serializers.serialize(
       object.name,
@@ -258,6 +270,14 @@ class _$SchoolProfileSerializer implements PrimitiveSerializer<SchoolProfile> {
             specifiedType: const FullType(String),
           ) as String;
           result.code = valueDes;
+          break;
+        case r'codeFinalizedAt':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType.nullable(DateTime),
+          ) as DateTime?;
+          if (valueDes == null) continue;
+          result.codeFinalizedAt = valueDes;
           break;
         case r'name':
           final valueDes = serializers.deserialize(

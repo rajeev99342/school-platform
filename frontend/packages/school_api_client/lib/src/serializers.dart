@@ -91,6 +91,7 @@ import 'package:school_api_client/src/model/question_generation_request_question
 import 'package:school_api_client/src/model/question_page.dart';
 import 'package:school_api_client/src/model/question_patch.dart';
 import 'package:school_api_client/src/model/school_board.dart';
+import 'package:school_api_client/src/model/school_code_finalization.dart';
 import 'package:school_api_client/src/model/school_management_type.dart';
 import 'package:school_api_client/src/model/school_profile.dart';
 import 'package:school_api_client/src/model/school_profile_patch.dart';
@@ -197,6 +198,7 @@ part 'serializers.g.dart';
   QuestionPage,
   QuestionPatch,
   SchoolBoard,
+  SchoolCodeFinalization,
   SchoolManagementType,
   SchoolProfile,
   SchoolProfilePatch,

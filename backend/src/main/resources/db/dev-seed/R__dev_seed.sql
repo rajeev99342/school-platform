@@ -6,7 +6,8 @@
 --
 -- Scenarios:
 --   user 1  dev.platform.admin   platform admin, no school membership
---   user 2  dev.school.admin     SCHOOL_ADMIN in A; also SCHOOL_ADMIN in suspended school S (hidden by /me)
+--   user 2  dev.school.admin     SCHOOL_ADMIN + PRINCIPAL in A (M2-01b, ADR-029: can set the permanent code);
+--                                also SCHOOL_ADMIN in suspended school S (hidden by /me)
 --   user 3  dev.teacher          TEACHER in A; SUSPENDED membership in B (hidden by /me)
 --   user 4  dev.parent           PARENT in A
 --   user 5  dev.teacher.parent   TEACHER + PARENT in A (role switcher), TEACHER in B (school switcher)
@@ -48,6 +49,7 @@ ON DUPLICATE KEY UPDATE status = new.status;
 
 INSERT INTO membership_roles (school_id, membership_id, role_code) VALUES
   (1, 1, 'SCHOOL_ADMIN'),
+  (1, 1, 'PRINCIPAL'),
   (1, 2, 'TEACHER'),
   (1, 3, 'PARENT'),
   (1, 4, 'TEACHER'),

@@ -12,6 +12,8 @@ class _$SchoolProfile extends SchoolProfile {
   @override
   final String code;
   @override
+  final DateTime? codeFinalizedAt;
+  @override
   final String name;
   @override
   final String? shortName;
@@ -48,6 +50,7 @@ class _$SchoolProfile extends SchoolProfile {
   _$SchoolProfile._(
       {required this.id,
       required this.code,
+      this.codeFinalizedAt,
       required this.name,
       this.shortName,
       required this.board,
@@ -77,6 +80,7 @@ class _$SchoolProfile extends SchoolProfile {
     return other is SchoolProfile &&
         id == other.id &&
         code == other.code &&
+        codeFinalizedAt == other.codeFinalizedAt &&
         name == other.name &&
         shortName == other.shortName &&
         board == other.board &&
@@ -99,6 +103,7 @@ class _$SchoolProfile extends SchoolProfile {
     var _$hash = 0;
     _$hash = $jc(_$hash, id.hashCode);
     _$hash = $jc(_$hash, code.hashCode);
+    _$hash = $jc(_$hash, codeFinalizedAt.hashCode);
     _$hash = $jc(_$hash, name.hashCode);
     _$hash = $jc(_$hash, shortName.hashCode);
     _$hash = $jc(_$hash, board.hashCode);
@@ -123,6 +128,7 @@ class _$SchoolProfile extends SchoolProfile {
     return (newBuiltValueToStringHelper(r'SchoolProfile')
           ..add('id', id)
           ..add('code', code)
+          ..add('codeFinalizedAt', codeFinalizedAt)
           ..add('name', name)
           ..add('shortName', shortName)
           ..add('board', board)
@@ -153,6 +159,11 @@ class SchoolProfileBuilder
   String? _code;
   String? get code => _$this._code;
   set code(String? code) => _$this._code = code;
+
+  DateTime? _codeFinalizedAt;
+  DateTime? get codeFinalizedAt => _$this._codeFinalizedAt;
+  set codeFinalizedAt(DateTime? codeFinalizedAt) =>
+      _$this._codeFinalizedAt = codeFinalizedAt;
 
   String? _name;
   String? get name => _$this._name;
@@ -228,6 +239,7 @@ class SchoolProfileBuilder
     if ($v != null) {
       _id = $v.id;
       _code = $v.code;
+      _codeFinalizedAt = $v.codeFinalizedAt;
       _name = $v.name;
       _shortName = $v.shortName;
       _board = $v.board;
@@ -267,6 +279,7 @@ class SchoolProfileBuilder
           id: BuiltValueNullFieldError.checkNotNull(id, r'SchoolProfile', 'id'),
           code: BuiltValueNullFieldError.checkNotNull(
               code, r'SchoolProfile', 'code'),
+          codeFinalizedAt: codeFinalizedAt,
           name: BuiltValueNullFieldError.checkNotNull(
               name, r'SchoolProfile', 'name'),
           shortName: shortName,

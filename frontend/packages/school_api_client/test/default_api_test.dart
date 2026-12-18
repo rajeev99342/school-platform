@@ -172,6 +172,15 @@ void main() {
       // TODO
     });
 
+    // Set the selected school's permanent code (once)
+    //
+    // Replaces the school's temporary code with the permanent code chosen by the Principal (ADR-029). Requires SCHOOL_CODE_FINALIZE, held only by PRINCIPAL; every other role, including School Admin, gets 403 PERMISSION_DENIED. The code can be set only once: any later attempt, even with the same code, returns 409 SCHOOL_CODE_STATE_CONFLICT, which is checked before uniqueness. An invalid code (see SchoolCodeFinalization) returns 400 VALIDATION_FAILED with a fieldErrors entry for `code`; the server never trims or changes the case of the code. A code already used by another school, in any letter case, returns 409 DUPLICATE_CODE with a fieldErrors entry for `code`. The body must carry the school `version` last read (SchoolProfile.version, shared with updateSchoolProfile); a stale version returns 409 VERSION_CONFLICT. One SCHOOL_CODE_FINALIZED audit row is written in the same transaction. There is no code-availability endpoint. Returns the whole updated profile with its new code, `codeFinalizedAt` and new version.
+    //
+    //Future<SchoolProfile> finalizeSchoolCode(int xSchoolId, SchoolCodeFinalization schoolCodeFinalization) async
+    test('test finalizeSchoolCode', () async {
+      // TODO
+    });
+
     // Get AI job progress and generated draft candidates
     //
     //Future<AiJob> getAiJob(int xSchoolId, int jobId) async

@@ -70,6 +70,7 @@ import 'package:school_api_client/src/model/question_create.dart';
 import 'package:school_api_client/src/model/question_generation_request.dart';
 import 'package:school_api_client/src/model/question_page.dart';
 import 'package:school_api_client/src/model/question_patch.dart';
+import 'package:school_api_client/src/model/school_code_finalization.dart';
 import 'package:school_api_client/src/model/school_profile.dart';
 import 'package:school_api_client/src/model/school_profile_patch.dart';
 import 'package:school_api_client/src/model/school_status.dart';
@@ -2448,6 +2449,110 @@ class DefaultApi {
     }
 
     return Response<AttendanceSession>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Set the selected school&#39;s permanent code (once)
+  /// Replaces the school&#39;s temporary code with the permanent code chosen by the Principal (ADR-029). Requires SCHOOL_CODE_FINALIZE, held only by PRINCIPAL; every other role, including School Admin, gets 403 PERMISSION_DENIED. The code can be set only once: any later attempt, even with the same code, returns 409 SCHOOL_CODE_STATE_CONFLICT, which is checked before uniqueness. An invalid code (see SchoolCodeFinalization) returns 400 VALIDATION_FAILED with a fieldErrors entry for &#x60;code&#x60;; the server never trims or changes the case of the code. A code already used by another school, in any letter case, returns 409 DUPLICATE_CODE with a fieldErrors entry for &#x60;code&#x60;. The body must carry the school &#x60;version&#x60; last read (SchoolProfile.version, shared with updateSchoolProfile); a stale version returns 409 VERSION_CONFLICT. One SCHOOL_CODE_FINALIZED audit row is written in the same transaction. There is no code-availability endpoint. Returns the whole updated profile with its new code, &#x60;codeFinalizedAt&#x60; and new version.
+  ///
+  /// Parameters:
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+  /// * [schoolCodeFinalization] 
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [SchoolProfile] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<SchoolProfile>> finalizeSchoolCode({ 
+    required int xSchoolId,
+    required SchoolCodeFinalization schoolCodeFinalization,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/school/code-finalization';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        r'X-School-Id': xSchoolId,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'bearerAuth',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(SchoolCodeFinalization);
+      _bodyData = _serializers.serialize(schoolCodeFinalization, specifiedType: _type);
+
+    } catch(error, stackTrace) {
+      throw DioException(
+         requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    SchoolProfile? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(SchoolProfile),
+      ) as SchoolProfile;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<SchoolProfile>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

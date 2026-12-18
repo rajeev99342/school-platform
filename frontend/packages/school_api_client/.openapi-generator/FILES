@@ -80,6 +80,7 @@ doc/QuestionGenerationRequestQuestionCounts.md
 doc/QuestionPage.md
 doc/QuestionPatch.md
 doc/SchoolBoard.md
+doc/SchoolCodeFinalization.md
 doc/SchoolManagementType.md
 doc/SchoolProfile.md
 doc/SchoolProfilePatch.md
@@ -193,6 +194,7 @@ lib/src/model/question_generation_request_question_counts.dart
 lib/src/model/question_page.dart
 lib/src/model/question_patch.dart
 lib/src/model/school_board.dart
+lib/src/model/school_code_finalization.dart
 lib/src/model/school_management_type.dart
 lib/src/model/school_profile.dart
 lib/src/model/school_profile_patch.dart
@@ -298,6 +300,7 @@ test/question_page_test.dart
 test/question_patch_test.dart
 test/question_test.dart
 test/school_board_test.dart
+test/school_code_finalization_test.dart
 test/school_management_type_test.dart
 test/school_profile_patch_test.dart
 test/school_profile_test.dart

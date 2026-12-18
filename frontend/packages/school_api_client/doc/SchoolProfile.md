@@ -9,7 +9,8 @@ import 'package:school_api_client/api.dart';
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
 **id** | **int** | Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership. | 
-**code** | **String** | School code. Not editable here (the one-time permanent code is M2-01b). | 
+**code** | **String** | School code. Read-only in every PATCH. A new school starts with a temporary `TMP-` code; the Principal sets the permanent code once through finalizeSchoolCode (ADR-029). Schools created before M2-01a may keep a legacy code. | 
+**codeFinalizedAt** | [**DateTime**](DateTime.md) | When the permanent code was set through finalizeSchoolCode; null or absent while the code is temporary or legacy (ADR-029). Once set, the code never changes. | [optional] 
 **name** | **String** |  | 
 **shortName** | **String** |  | [optional] 
 **board** | [**SchoolBoard**](SchoolBoard.md) |  | 

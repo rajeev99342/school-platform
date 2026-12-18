@@ -89,6 +89,7 @@ export 'package:school_api_client/src/model/question_generation_request_question
 export 'package:school_api_client/src/model/question_page.dart';
 export 'package:school_api_client/src/model/question_patch.dart';
 export 'package:school_api_client/src/model/school_board.dart';
+export 'package:school_api_client/src/model/school_code_finalization.dart';
 export 'package:school_api_client/src/model/school_management_type.dart';
 export 'package:school_api_client/src/model/school_profile.dart';
 export 'package:school_api_client/src/model/school_profile_patch.dart';

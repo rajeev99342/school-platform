@@ -13,9 +13,15 @@ void main() {
       // TODO
     });
 
-    // School code. Not editable here (the one-time permanent code is M2-01b).
+    // School code. Read-only in every PATCH. A new school starts with a temporary `TMP-` code; the Principal sets the permanent code once through finalizeSchoolCode (ADR-029). Schools created before M2-01a may keep a legacy code.
     // String code
     test('to test the property `code`', () async {
+      // TODO
+    });
+
+    // When the permanent code was set through finalizeSchoolCode; null or absent while the code is temporary or legacy (ADR-029). Once set, the code never changes.
+    // DateTime codeFinalizedAt
+    test('to test the property `codeFinalizedAt`', () async {
       // TODO
     });
 

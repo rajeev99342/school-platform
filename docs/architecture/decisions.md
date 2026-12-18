@@ -445,3 +445,23 @@ Kept in its own file: [`ADR-010-openapi-3.0.3-for-dart-codegen.md`](ADR-010-open
 **Reason:** the M2-01a architecture and database design review, Q-ONB-1, Q-ONB-8, Q-ID-4, ADR-017, ADR-019, ADR-020, ADR-027, and DPDP data minimisation.
 
 **Consequences:** a retried create can make two schools (the client disables the button while saving). The School Admin and the Platform Admin share `schools.version`, so 409s are expected and the UI reloads. Fields required at creation can still be cleared later through the ADR-027 profile PATCH.
+
+## ADR-029 — One-time permanent school code (M2-01b)
+
+**Status:** ACCEPTED (Team Lead, 2026-12-18, under the owner's instruction to apply reversible defaults without waiting). The correction path is an open owner question (Q-M2-6).
+
+**Context:** Q-ONB-2 (owner direction): the Principal chooses the school's permanent code. ADR-028 gives every new school a temporary `TMP-` code. The plan item says the code is set once, with a warning before saving.
+
+**Decision:**
+- `POST /api/v1/school/code-finalization` (`finalizeSchoolCode`), school context required, body `{code, version}`, returns the updated `SchoolProfile`. It requires the new `SCHOOL_CODE_FINALIZE` permission, held only by PRINCIPAL (`RolePermissions.VERSION` 3). A dedicated command, not a profile PATCH field: its permission differs from `SCHOOL_PROFILE_MANAGE`, it runs once, and it has its own audit action. `code` stays read-only in every PATCH.
+- Rules: 4 to 20 characters matching `^[A-Z0-9][A-Z0-9-]{2,18}[A-Z0-9]$`, no `--`, at least one letter (a code must not look like a phone or UDISE number), no `TMP-` prefix, not a reserved word (ADMIN, PLATFORM, SYSTEM, SUPPORT, ROOT, API, TEST, DEMO, NULL, NONE). Upper case only; the server never trims or changes case. Unique across the platform, case-insensitively, through `uq_schools_code`; the pre-check excludes the caller's own school so it can keep its legacy code.
+- Set once: any later attempt, even with the same code, gets 409 `SCHOOL_CODE_STATE_CONFLICT` (checked before uniqueness). Changing a code and the 90-day redirect are out of scope.
+- Migration V6: `schools.code_finalized_at DATETIME(6) NULL` and `ck_schools_final_code`, which checks the format and the `TMP-` prefix only for finalized rows (temporary, legacy and test codes stay valid). No backfill. The dev seed gives `dev.school.admin` the PRINCIPAL role in school A so the flow can be shown.
+- `SchoolProfile.codeFinalizedAt` (read-only, nullable) is also visible to the Platform Admin through `PlatformSchool.profile`. The platform cannot set or change a code. `/me` is unchanged.
+- Audit action `SCHOOL_CODE_FINALIZED` (codes are not personal data). No code-availability endpoint (it would be an enumeration oracle). Optimistic `@Version` locking; the unique key catches races.
+- Flutter: the profile screen shows "Temporary" or "Permanent since …"; a "Set school code" button for PRINCIPAL only (UX; the server enforces) opens a dialog with a permanence and personal-data warning that must be confirmed. The Platform Admin list shows Temporary or Permanent.
+- Contract 1.4.0 (additive).
+
+**Reason:** the M2-01b architecture and database design review, Q-ONB-2, ADR-017, ADR-027, ADR-028.
+
+**Consequences:** until Q-M2-6 is answered, a wrong code can be corrected only by a documented support database fix. The School Admin and the Principal share `schools.version`. No real Principal exists before M2-03 invitations, so schools keep `TMP-` codes until then except in seed data. DUPLICATE_CODE reveals that a code exists to an authenticated Principal before finalization; rate limiting is deferred.

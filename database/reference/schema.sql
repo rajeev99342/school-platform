@@ -12,6 +12,8 @@
 -- V5__m2_campuses.sql. The two blocks below mirror those migrations (profile fields, byte-exact CHECKs,
 -- campus address columns, one default per school). Campus ids stay BIGINT, so the composite
 -- (school_id, campus_id) references from sections, students and staff below are unchanged.
+-- M2-01b (ADR-029): schools.code_finalized_at and ck_schools_final_code mirror
+-- V6__m2_school_code_finalization.sql.
 -- Do not use Hibernate schema generation in production.
 
 SET NAMES utf8mb4;
@@ -19,6 +21,8 @@ SET NAMES utf8mb4;
 CREATE TABLE schools (
   id BIGINT NOT NULL AUTO_INCREMENT,
   code VARCHAR(40) NOT NULL,
+  -- NULL while the code is temporary (TMP-, ADR-028); set once when the Principal finalizes it (ADR-029).
+  code_finalized_at DATETIME(6) NULL,
   name VARCHAR(200) NOT NULL,
   short_name VARCHAR(40) NULL,
   board VARCHAR(20) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'CBSE',
@@ -46,7 +50,12 @@ CREATE TABLE schools (
   CONSTRAINT ck_schools_udise_code CHECK (udise_code IS NULL OR REGEXP_LIKE(udise_code, '^[0-9]{11}$', 'c')),
   CONSTRAINT ck_schools_established_year CHECK (established_year IS NULL OR established_year BETWEEN 1800 AND 2100),
   CONSTRAINT ck_schools_contact_phone CHECK (contact_phone_e164 IS NULL
-    OR REGEXP_LIKE(contact_phone_e164, '^[+][1-9][0-9]{7,14}$', 'c'))
+    OR REGEXP_LIKE(contact_phone_e164, '^[+][1-9][0-9]{7,14}$', 'c')),
+  -- Finalized codes only: 4-20 upper-case chars, no '--', no TMP- prefix ('c' = case-sensitive on ai_ci).
+  CONSTRAINT ck_schools_final_code CHECK (code_finalized_at IS NULL
+    OR (REGEXP_LIKE(code, '^[A-Z0-9][A-Z0-9-]{2,18}[A-Z0-9]$', 'c')
+        AND NOT REGEXP_LIKE(code, '^TMP-', 'c')
+        AND NOT REGEXP_LIKE(code, '--', 'c')))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE users (
