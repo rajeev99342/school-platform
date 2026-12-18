@@ -13,6 +13,8 @@ import 'package:school_api_client/src/api_util.dart';
 import 'package:school_api_client/src/model/academic_year.dart';
 import 'package:school_api_client/src/model/academic_year_create.dart';
 import 'package:school_api_client/src/model/academic_year_page.dart';
+import 'package:school_api_client/src/model/academic_year_patch.dart';
+import 'package:school_api_client/src/model/academic_year_status.dart';
 import 'package:school_api_client/src/model/ai_job.dart';
 import 'package:school_api_client/src/model/ai_question_review.dart';
 import 'package:school_api_client/src/model/ai_question_review_result.dart';
@@ -50,6 +52,8 @@ import 'package:school_api_client/src/model/file_upload_intent.dart';
 import 'package:school_api_client/src/model/file_upload_intent_request.dart';
 import 'package:school_api_client/src/model/grade_level.dart';
 import 'package:school_api_client/src/model/grade_level_create.dart';
+import 'package:school_api_client/src/model/grade_level_patch.dart';
+import 'package:school_api_client/src/model/grade_level_status.dart';
 import 'package:school_api_client/src/model/guardian.dart';
 import 'package:school_api_client/src/model/guardian_create.dart';
 import 'package:school_api_client/src/model/learning_resource.dart';
@@ -76,7 +80,9 @@ import 'package:school_api_client/src/model/school_profile_patch.dart';
 import 'package:school_api_client/src/model/school_status.dart';
 import 'package:school_api_client/src/model/section.dart';
 import 'package:school_api_client/src/model/section_create.dart';
+import 'package:school_api_client/src/model/section_patch.dart';
 import 'package:school_api_client/src/model/section_performance.dart';
+import 'package:school_api_client/src/model/section_status.dart';
 import 'package:school_api_client/src/model/staff.dart';
 import 'package:school_api_client/src/model/staff_create.dart';
 import 'package:school_api_client/src/model/staff_page.dart';
@@ -88,9 +94,12 @@ import 'package:school_api_client/src/model/student_patch.dart';
 import 'package:school_api_client/src/model/student_progress.dart';
 import 'package:school_api_client/src/model/subject.dart';
 import 'package:school_api_client/src/model/subject_create.dart';
+import 'package:school_api_client/src/model/subject_patch.dart';
+import 'package:school_api_client/src/model/subject_status.dart';
 import 'package:school_api_client/src/model/submission_review.dart';
 import 'package:school_api_client/src/model/teaching_assignment.dart';
 import 'package:school_api_client/src/model/teaching_assignment_create.dart';
+import 'package:school_api_client/src/model/versioned_command.dart';
 
 class DefaultApi {
 
@@ -99,6 +108,218 @@ class DefaultApi {
   final Serializers _serializers;
 
   const DefaultApi(this._dio, this._serializers);
+
+  /// Archive an academic year
+  /// Requires ACADEMIC_STRUCTURE_MANAGE. Sets the status to ARCHIVED; the year then becomes read-only and stops counting for date overlap. Archiving the current year or an already ARCHIVED year returns 409 ACADEMIC_YEAR_STATE_CONFLICT. Years are never deleted. A stale &#x60;version&#x60; returns 409 VERSION_CONFLICT; a missing or foreign id returns 404 NOT_FOUND. Returns the whole updated year.
+  ///
+  /// Parameters:
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+  /// * [academicYearId] 
+  /// * [versionedCommand] 
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [AcademicYear] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<AcademicYear>> archiveAcademicYear({ 
+    required int xSchoolId,
+    required int academicYearId,
+    required VersionedCommand versionedCommand,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/academic-years/{academicYearId}/archive'.replaceAll('{' r'academicYearId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, academicYearId, const FullType(int)).toString()),);
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        r'X-School-Id': xSchoolId,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'bearerAuth',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(VersionedCommand);
+      _bodyData = _serializers.serialize(versionedCommand, specifiedType: _type);
+
+    } catch(error, stackTrace) {
+      throw DioException(
+         requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    AcademicYear? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(AcademicYear),
+      ) as AcademicYear;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AcademicYear>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Archive a section
+  /// Requires ACADEMIC_STRUCTURE_MANAGE. Sets the status to ARCHIVED; sections are never deleted. Archiving an already ARCHIVED section, or a section of an ARCHIVED year, returns 409 SECTION_STATE_CONFLICT. A stale &#x60;version&#x60; returns 409 VERSION_CONFLICT; a missing or foreign id returns 404 NOT_FOUND. Returns the whole updated section.
+  ///
+  /// Parameters:
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+  /// * [sectionId] 
+  /// * [versionedCommand] 
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Section] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Section>> archiveSection({ 
+    required int xSchoolId,
+    required int sectionId,
+    required VersionedCommand versionedCommand,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/sections/{sectionId}/archive'.replaceAll('{' r'sectionId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, sectionId, const FullType(int)).toString()),);
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        r'X-School-Id': xSchoolId,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'bearerAuth',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(VersionedCommand);
+      _bodyData = _serializers.serialize(versionedCommand, specifiedType: _type);
+
+    } catch(error, stackTrace) {
+      throw DioException(
+         requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Section? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(Section),
+      ) as Section;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Section>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
 
   /// Confirm upload and initiate malware/content checks
   /// 
@@ -185,7 +406,7 @@ class DefaultApi {
   }
 
   /// Create an academic year
-  /// 
+  /// Requires ACADEMIC_STRUCTURE_MANAGE. The new year is PLANNED and not current; use setCurrentAcademicYear to make it current. endsOn must be after startsOn (otherwise 400 VALIDATION_FAILED with a fieldErrors entry for &#x60;endsOn&#x60;). A name already used in the school (case-insensitively, including by an ARCHIVED year) returns 409 DUPLICATE_NAME with a fieldErrors entry for &#x60;name&#x60;. A date range that overlaps another non-ARCHIVED year of the school returns 409 ACADEMIC_YEAR_OVERLAP with fieldErrors entries for &#x60;startsOn&#x60; and &#x60;endsOn&#x60;.
   ///
   /// Parameters:
   /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
@@ -916,7 +1137,7 @@ class DefaultApi {
   }
 
   /// Create a grade level
-  /// 
+  /// Requires ACADEMIC_STRUCTURE_MANAGE. The new grade level is ACTIVE. A code already used in the school (case-insensitively, including by an INACTIVE grade) returns 409 DUPLICATE_CODE with a fieldErrors entry for &#x60;code&#x60;. A displayOrder already used in the school returns 409 DUPLICATE_DISPLAY_ORDER with a fieldErrors entry for &#x60;displayOrder&#x60;.
   ///
   /// Parameters:
   /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
@@ -1643,8 +1864,8 @@ class DefaultApi {
     );
   }
 
-  /// Create a class section
-  /// 
+  /// Create a class section in an academic year
+  /// Requires ACADEMIC_STRUCTURE_MANAGE. The new section is ACTIVE. academicYearId, gradeLevelId and campusId must belong to the selected school; any id that does not exist or belongs to another school returns the same 404 NOT_FOUND. An ARCHIVED year, an INACTIVE grade level or an INACTIVE campus returns 409 SECTION_STATE_CONFLICT with a fieldErrors entry for the offending field. A name already used by a section of the same year and grade (case-insensitively, including ARCHIVED sections) returns 409 DUPLICATE_NAME with a fieldErrors entry for &#x60;name&#x60;.
   ///
   /// Parameters:
   /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
@@ -1959,7 +2180,7 @@ class DefaultApi {
   }
 
   /// Create a subject
-  /// 
+  /// Requires ACADEMIC_STRUCTURE_MANAGE. The new subject is ACTIVE. A code already used in the school (case-insensitively, including by an INACTIVE subject) returns 409 DUPLICATE_CODE with a fieldErrors entry for &#x60;code&#x60;.
   ///
   /// Parameters:
   /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
@@ -2564,6 +2785,90 @@ class DefaultApi {
     );
   }
 
+  /// Get an academic year
+  /// Requires ACADEMIC_STRUCTURE_READ. An id that does not exist or belongs to another school returns the same 404 NOT_FOUND.
+  ///
+  /// Parameters:
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+  /// * [academicYearId] 
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [AcademicYear] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<AcademicYear>> getAcademicYear({ 
+    required int xSchoolId,
+    required int academicYearId,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/academic-years/{academicYearId}'.replaceAll('{' r'academicYearId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, academicYearId, const FullType(int)).toString()),);
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        r'X-School-Id': xSchoolId,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'bearerAuth',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    AcademicYear? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(AcademicYear),
+      ) as AcademicYear;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AcademicYear>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Get AI job progress and generated draft candidates
   /// 
   ///
@@ -2972,6 +3277,90 @@ class DefaultApi {
     );
   }
 
+  /// Get a section
+  /// Requires ACADEMIC_STRUCTURE_READ. An id that does not exist or belongs to another school returns the same 404 NOT_FOUND.
+  ///
+  /// Parameters:
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+  /// * [sectionId] 
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Section] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Section>> getSection({ 
+    required int xSchoolId,
+    required int sectionId,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/sections/{sectionId}'.replaceAll('{' r'sectionId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, sectionId, const FullType(int)).toString()),);
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        r'X-School-Id': xSchoolId,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'bearerAuth',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Section? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(Section),
+      ) as Section;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Section>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Get section-level assessment and topic performance aggregates
   /// 
   ///
@@ -3333,10 +3722,11 @@ class DefaultApi {
   }
 
   /// List academic years
-  /// 
+  /// Paged list of the selected school&#39;s academic years, newest first (startsOn descending). Requires ACADEMIC_STRUCTURE_READ (ADR-030).
   ///
   /// Parameters:
   /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+  /// * [status] - Only years with this status. Omit to list all.
   /// * [page] 
   /// * [size] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -3350,6 +3740,7 @@ class DefaultApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<AcademicYearPage>> listAcademicYears({ 
     required int xSchoolId,
+    AcademicYearStatus? status,
     int? page = 0,
     int? size = 20,
     CancelToken? cancelToken,
@@ -3380,6 +3771,7 @@ class DefaultApi {
     );
 
     final _queryParameters = <String, dynamic>{
+      if (status != null) r'status': encodeQueryParameter(_serializers, status, const FullType(AcademicYearStatus)),
       if (page != null) r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       if (size != null) r'size': encodeQueryParameter(_serializers, size, const FullType(int)),
     };
@@ -3990,11 +4382,12 @@ class DefaultApi {
     );
   }
 
-  /// List configured grades
-  /// 
+  /// List the school&#39;s grade levels
+  /// All grade levels of the selected school, ordered by displayOrder ascending. Requires ACADEMIC_STRUCTURE_READ. Not paged: a school has at most 1000 grade levels (displayOrder 0..999 is unique).
   ///
   /// Parameters:
   /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+  /// * [status] - Only grade levels with this status. Omit to list all.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -4006,6 +4399,7 @@ class DefaultApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BuiltList<GradeLevel>>> listGradeLevels({ 
     required int xSchoolId,
+    GradeLevelStatus? status,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -4033,9 +4427,14 @@ class DefaultApi {
       validateStatus: validateStatus,
     );
 
+    final _queryParameters = <String, dynamic>{
+      if (status != null) r'status': encodeQueryParameter(_serializers, status, const FullType(GradeLevelStatus)),
+    };
+
     final _response = await _dio.request<Object>(
       _path,
       options: _options,
+      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
@@ -4819,13 +5218,14 @@ class DefaultApi {
     );
   }
 
-  /// List sections, optionally by grade or campus
-  /// 
+  /// List the sections of one academic year
+  /// Sections of one academic year, ordered by grade displayOrder, then name. Requires ACADEMIC_STRUCTURE_READ. Without &#x60;academicYearId&#x60; the school&#39;s current year is used; if the school has no current year the result is an empty array. An &#x60;academicYearId&#x60; that does not exist or belongs to another school returns 404 NOT_FOUND. &#x60;gradeLevelId&#x60; only filters (an unknown id gives an empty array). Not paged: at most 500 sections are returned.
   ///
   /// Parameters:
   /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
-  /// * [gradeLevelId] 
-  /// * [campusId] 
+  /// * [academicYearId] - The academic year; defaults to the school's current year.
+  /// * [gradeLevelId] - Only sections of this grade level.
+  /// * [status] - Only sections with this status. Omit to list all.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -4837,8 +5237,9 @@ class DefaultApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BuiltList<Section>>> listSections({ 
     required int xSchoolId,
+    int? academicYearId,
     int? gradeLevelId,
-    int? campusId,
+    SectionStatus? status,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -4867,8 +5268,9 @@ class DefaultApi {
     );
 
     final _queryParameters = <String, dynamic>{
+      if (academicYearId != null) r'academicYearId': encodeQueryParameter(_serializers, academicYearId, const FullType(int)),
       if (gradeLevelId != null) r'gradeLevelId': encodeQueryParameter(_serializers, gradeLevelId, const FullType(int)),
-      if (campusId != null) r'campusId': encodeQueryParameter(_serializers, campusId, const FullType(int)),
+      if (status != null) r'status': encodeQueryParameter(_serializers, status, const FullType(SectionStatus)),
     };
 
     final _response = await _dio.request<Object>(
@@ -5191,11 +5593,12 @@ class DefaultApi {
     );
   }
 
-  /// List subjects
-  /// 
+  /// List the school&#39;s subjects
+  /// All subjects of the selected school, ordered by code. Requires ACADEMIC_STRUCTURE_READ.
   ///
   /// Parameters:
   /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+  /// * [status] - Only subjects with this status. Omit to list all.
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -5207,6 +5610,7 @@ class DefaultApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<BuiltList<Subject>>> listSubjects({ 
     required int xSchoolId,
+    SubjectStatus? status,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -5234,9 +5638,14 @@ class DefaultApi {
       validateStatus: validateStatus,
     );
 
+    final _queryParameters = <String, dynamic>{
+      if (status != null) r'status': encodeQueryParameter(_serializers, status, const FullType(SubjectStatus)),
+    };
+
     final _response = await _dio.request<Object>(
       _path,
       options: _options,
+      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
@@ -5943,6 +6352,112 @@ class DefaultApi {
     return _response;
   }
 
+  /// Make an academic year the school&#39;s current year
+  /// Requires ACADEMIC_STRUCTURE_MANAGE. Makes this year current and clears the previous current year in one transaction (at most one current year per school), which also increments the previous year&#39;s version. A PLANNED year becomes ACTIVE; the previous current year keeps its status. Setting an ARCHIVED year current returns 409 ACADEMIC_YEAR_STATE_CONFLICT. If the year is already current, returns it unchanged. A stale &#x60;version&#x60; returns 409 VERSION_CONFLICT; a missing or foreign id returns 404 NOT_FOUND. Returns the whole updated year.
+  ///
+  /// Parameters:
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+  /// * [academicYearId] 
+  /// * [versionedCommand] 
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [AcademicYear] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<AcademicYear>> setCurrentAcademicYear({ 
+    required int xSchoolId,
+    required int academicYearId,
+    required VersionedCommand versionedCommand,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/academic-years/{academicYearId}/current'.replaceAll('{' r'academicYearId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, academicYearId, const FullType(int)).toString()),);
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        r'X-School-Id': xSchoolId,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'bearerAuth',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(VersionedCommand);
+      _bodyData = _serializers.serialize(versionedCommand, specifiedType: _type);
+
+    } catch(error, stackTrace) {
+      throw DioException(
+         requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    AcademicYear? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(AcademicYear),
+      ) as AcademicYear;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AcademicYear>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Start an assessment attempt for the authenticated student
   /// 
   ///
@@ -6248,6 +6763,112 @@ class DefaultApi {
     );
   }
 
+  /// Update an academic year
+  /// JSON merge patch (RFC 7396); requires ACADEMIC_STRUCTURE_MANAGE. The body must carry the &#x60;version&#x60; last read; a stale version returns 409 VERSION_CONFLICT. An id that does not exist or belongs to another school returns the same 404 NOT_FOUND. An ARCHIVED year is read-only: any patch returns 409 ACADEMIC_YEAR_STATE_CONFLICT. The resulting dates must satisfy endsOn &gt; startsOn (400 VALIDATION_FAILED) and must not overlap another non-ARCHIVED year (409 ACADEMIC_YEAR_OVERLAP); a duplicate name returns 409 DUPLICATE_NAME. Returns the whole updated year.
+  ///
+  /// Parameters:
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+  /// * [academicYearId] 
+  /// * [academicYearPatch] 
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [AcademicYear] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<AcademicYear>> updateAcademicYear({ 
+    required int xSchoolId,
+    required int academicYearId,
+    required AcademicYearPatch academicYearPatch,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/academic-years/{academicYearId}'.replaceAll('{' r'academicYearId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, academicYearId, const FullType(int)).toString()),);
+    final _options = Options(
+      method: r'PATCH',
+      headers: <String, dynamic>{
+        r'X-School-Id': xSchoolId,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'bearerAuth',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/merge-patch+json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(AcademicYearPatch);
+      _bodyData = _serializers.serialize(academicYearPatch, specifiedType: _type);
+
+    } catch(error, stackTrace) {
+      throw DioException(
+         requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    AcademicYear? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(AcademicYear),
+      ) as AcademicYear;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AcademicYear>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Update a campus
   /// JSON merge patch (RFC 7396); requires SCHOOL_PROFILE_MANAGE. The body must carry the &#x60;version&#x60; last read; a stale version returns 409 VERSION_CONFLICT. A campus id that does not exist or belongs to another school returns the same 404 NOT_FOUND. State rules return 409 CAMPUS_STATE_CONFLICT: deactivating the default campus, deactivating the last ACTIVE campus, setting &#x60;isDefault: false&#x60; on the default campus (make another campus the default instead), or making an INACTIVE campus the default. Setting &#x60;isDefault: true&#x60; makes this campus the default and clears the previous default in one transaction, which also increments the previous default&#39;s version. Returns the whole updated campus.
   ///
@@ -6343,6 +6964,112 @@ class DefaultApi {
     }
 
     return Response<Campus>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Update a grade level
+  /// JSON merge patch (RFC 7396); requires ACADEMIC_STRUCTURE_MANAGE. The body must carry the &#x60;version&#x60; last read; a stale version returns 409 VERSION_CONFLICT. An id that does not exist or belongs to another school returns the same 404 NOT_FOUND. A displayOrder used by another grade returns 409 DUPLICATE_DISPLAY_ORDER. Deactivating a grade does not change its existing sections; new sections need an ACTIVE grade. Returns the whole updated grade level.
+  ///
+  /// Parameters:
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+  /// * [gradeLevelId] 
+  /// * [gradeLevelPatch] 
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [GradeLevel] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<GradeLevel>> updateGradeLevel({ 
+    required int xSchoolId,
+    required int gradeLevelId,
+    required GradeLevelPatch gradeLevelPatch,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/grade-levels/{gradeLevelId}'.replaceAll('{' r'gradeLevelId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, gradeLevelId, const FullType(int)).toString()),);
+    final _options = Options(
+      method: r'PATCH',
+      headers: <String, dynamic>{
+        r'X-School-Id': xSchoolId,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'bearerAuth',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/merge-patch+json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(GradeLevelPatch);
+      _bodyData = _serializers.serialize(gradeLevelPatch, specifiedType: _type);
+
+    } catch(error, stackTrace) {
+      throw DioException(
+         requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    GradeLevel? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(GradeLevel),
+      ) as GradeLevel;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<GradeLevel>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -6770,6 +7497,112 @@ class DefaultApi {
     );
   }
 
+  /// Update a section
+  /// JSON merge patch (RFC 7396); requires ACADEMIC_STRUCTURE_MANAGE. The body must carry the &#x60;version&#x60; last read; a stale version returns 409 VERSION_CONFLICT. An id that does not exist or belongs to another school returns the same 404 NOT_FOUND (also for a foreign campusId). An ARCHIVED section, or any section of an ARCHIVED year, is read-only and returns 409 SECTION_STATE_CONFLICT; moving to an INACTIVE campus returns 409 SECTION_STATE_CONFLICT with a fieldErrors entry for &#x60;campusId&#x60;. A duplicate name in the same year and grade returns 409 DUPLICATE_NAME. Returns the whole updated section.
+  ///
+  /// Parameters:
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+  /// * [sectionId] 
+  /// * [sectionPatch] 
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Section] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Section>> updateSection({ 
+    required int xSchoolId,
+    required int sectionId,
+    required SectionPatch sectionPatch,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/sections/{sectionId}'.replaceAll('{' r'sectionId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, sectionId, const FullType(int)).toString()),);
+    final _options = Options(
+      method: r'PATCH',
+      headers: <String, dynamic>{
+        r'X-School-Id': xSchoolId,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'bearerAuth',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/merge-patch+json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(SectionPatch);
+      _bodyData = _serializers.serialize(sectionPatch, specifiedType: _type);
+
+    } catch(error, stackTrace) {
+      throw DioException(
+         requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Section? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(Section),
+      ) as Section;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Section>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Update editable student profile fields
   /// 
   ///
@@ -6865,6 +7698,112 @@ class DefaultApi {
     }
 
     return Response<Student>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Update a subject
+  /// JSON merge patch (RFC 7396); requires ACADEMIC_STRUCTURE_MANAGE. The body must carry the &#x60;version&#x60; last read; a stale version returns 409 VERSION_CONFLICT. An id that does not exist or belongs to another school returns the same 404 NOT_FOUND. Returns the whole updated subject.
+  ///
+  /// Parameters:
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+  /// * [subjectId] 
+  /// * [subjectPatch] 
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Subject] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Subject>> updateSubject({ 
+    required int xSchoolId,
+    required int subjectId,
+    required SubjectPatch subjectPatch,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/subjects/{subjectId}'.replaceAll('{' r'subjectId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, subjectId, const FullType(int)).toString()),);
+    final _options = Options(
+      method: r'PATCH',
+      headers: <String, dynamic>{
+        r'X-School-Id': xSchoolId,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'bearerAuth',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/merge-patch+json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(SubjectPatch);
+      _bodyData = _serializers.serialize(subjectPatch, specifiedType: _type);
+
+    } catch(error, stackTrace) {
+      throw DioException(
+         requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Subject? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(Subject),
+      ) as Subject;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Subject>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

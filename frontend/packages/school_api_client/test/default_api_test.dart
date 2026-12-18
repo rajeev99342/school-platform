@@ -7,6 +7,24 @@ void main() {
   final instance = SchoolApiClient().getDefaultApi();
 
   group(DefaultApi, () {
+    // Archive an academic year
+    //
+    // Requires ACADEMIC_STRUCTURE_MANAGE. Sets the status to ARCHIVED; the year then becomes read-only and stops counting for date overlap. Archiving the current year or an already ARCHIVED year returns 409 ACADEMIC_YEAR_STATE_CONFLICT. Years are never deleted. A stale `version` returns 409 VERSION_CONFLICT; a missing or foreign id returns 404 NOT_FOUND. Returns the whole updated year.
+    //
+    //Future<AcademicYear> archiveAcademicYear(int xSchoolId, int academicYearId, VersionedCommand versionedCommand) async
+    test('test archiveAcademicYear', () async {
+      // TODO
+    });
+
+    // Archive a section
+    //
+    // Requires ACADEMIC_STRUCTURE_MANAGE. Sets the status to ARCHIVED; sections are never deleted. Archiving an already ARCHIVED section, or a section of an ARCHIVED year, returns 409 SECTION_STATE_CONFLICT. A stale `version` returns 409 VERSION_CONFLICT; a missing or foreign id returns 404 NOT_FOUND. Returns the whole updated section.
+    //
+    //Future<Section> archiveSection(int xSchoolId, int sectionId, VersionedCommand versionedCommand) async
+    test('test archiveSection', () async {
+      // TODO
+    });
+
     // Confirm upload and initiate malware/content checks
     //
     //Future<FileAsset> completeFileUpload(int xSchoolId, int fileId) async
@@ -15,6 +33,8 @@ void main() {
     });
 
     // Create an academic year
+    //
+    // Requires ACADEMIC_STRUCTURE_MANAGE. The new year is PLANNED and not current; use setCurrentAcademicYear to make it current. endsOn must be after startsOn (otherwise 400 VALIDATION_FAILED with a fieldErrors entry for `endsOn`). A name already used in the school (case-insensitively, including by an ARCHIVED year) returns 409 DUPLICATE_NAME with a fieldErrors entry for `name`. A date range that overlaps another non-ARCHIVED year of the school returns 409 ACADEMIC_YEAR_OVERLAP with fieldErrors entries for `startsOn` and `endsOn`.
     //
     //Future<AcademicYear> createAcademicYear(int xSchoolId, AcademicYearCreate academicYearCreate) async
     test('test createAcademicYear', () async {
@@ -67,6 +87,8 @@ void main() {
 
     // Create a grade level
     //
+    // Requires ACADEMIC_STRUCTURE_MANAGE. The new grade level is ACTIVE. A code already used in the school (case-insensitively, including by an INACTIVE grade) returns 409 DUPLICATE_CODE with a fieldErrors entry for `code`. A displayOrder already used in the school returns 409 DUPLICATE_DISPLAY_ORDER with a fieldErrors entry for `displayOrder`.
+    //
     //Future<GradeLevel> createGradeLevel(int xSchoolId, GradeLevelCreate gradeLevelCreate) async
     test('test createGradeLevel', () async {
       // TODO
@@ -116,7 +138,9 @@ void main() {
       // TODO
     });
 
-    // Create a class section
+    // Create a class section in an academic year
+    //
+    // Requires ACADEMIC_STRUCTURE_MANAGE. The new section is ACTIVE. academicYearId, gradeLevelId and campusId must belong to the selected school; any id that does not exist or belongs to another school returns the same 404 NOT_FOUND. An ARCHIVED year, an INACTIVE grade level or an INACTIVE campus returns 409 SECTION_STATE_CONFLICT with a fieldErrors entry for the offending field. A name already used by a section of the same year and grade (case-insensitively, including ARCHIVED sections) returns 409 DUPLICATE_NAME with a fieldErrors entry for `name`.
     //
     //Future<Section> createSection(int xSchoolId, SectionCreate sectionCreate) async
     test('test createSection', () async {
@@ -138,6 +162,8 @@ void main() {
     });
 
     // Create a subject
+    //
+    // Requires ACADEMIC_STRUCTURE_MANAGE. The new subject is ACTIVE. A code already used in the school (case-insensitively, including by an INACTIVE subject) returns 409 DUPLICATE_CODE with a fieldErrors entry for `code`.
     //
     //Future<Subject> createSubject(int xSchoolId, SubjectCreate subjectCreate) async
     test('test createSubject', () async {
@@ -178,6 +204,15 @@ void main() {
     //
     //Future<SchoolProfile> finalizeSchoolCode(int xSchoolId, SchoolCodeFinalization schoolCodeFinalization) async
     test('test finalizeSchoolCode', () async {
+      // TODO
+    });
+
+    // Get an academic year
+    //
+    // Requires ACADEMIC_STRUCTURE_READ. An id that does not exist or belongs to another school returns the same 404 NOT_FOUND.
+    //
+    //Future<AcademicYear> getAcademicYear(int xSchoolId, int academicYearId) async
+    test('test getAcademicYear', () async {
       // TODO
     });
 
@@ -222,6 +257,15 @@ void main() {
       // TODO
     });
 
+    // Get a section
+    //
+    // Requires ACADEMIC_STRUCTURE_READ. An id that does not exist or belongs to another school returns the same 404 NOT_FOUND.
+    //
+    //Future<Section> getSection(int xSchoolId, int sectionId) async
+    test('test getSection', () async {
+      // TODO
+    });
+
     // Get section-level assessment and topic performance aggregates
     //
     //Future<SectionPerformance> getSectionPerformance(int xSchoolId, int sectionId, { Date from, Date to }) async
@@ -252,7 +296,9 @@ void main() {
 
     // List academic years
     //
-    //Future<AcademicYearPage> listAcademicYears(int xSchoolId, { int page, int size }) async
+    // Paged list of the selected school's academic years, newest first (startsOn descending). Requires ACADEMIC_STRUCTURE_READ (ADR-030).
+    //
+    //Future<AcademicYearPage> listAcademicYears(int xSchoolId, { AcademicYearStatus status, int page, int size }) async
     test('test listAcademicYears', () async {
       // TODO
     });
@@ -301,9 +347,11 @@ void main() {
       // TODO
     });
 
-    // List configured grades
+    // List the school's grade levels
     //
-    //Future<BuiltList<GradeLevel>> listGradeLevels(int xSchoolId) async
+    // All grade levels of the selected school, ordered by displayOrder ascending. Requires ACADEMIC_STRUCTURE_READ. Not paged: a school has at most 1000 grade levels (displayOrder 0..999 is unique).
+    //
+    //Future<BuiltList<GradeLevel>> listGradeLevels(int xSchoolId, { GradeLevelStatus status }) async
     test('test listGradeLevels', () async {
       // TODO
     });
@@ -366,9 +414,11 @@ void main() {
       // TODO
     });
 
-    // List sections, optionally by grade or campus
+    // List the sections of one academic year
     //
-    //Future<BuiltList<Section>> listSections(int xSchoolId, { int gradeLevelId, int campusId }) async
+    // Sections of one academic year, ordered by grade displayOrder, then name. Requires ACADEMIC_STRUCTURE_READ. Without `academicYearId` the school's current year is used; if the school has no current year the result is an empty array. An `academicYearId` that does not exist or belongs to another school returns 404 NOT_FOUND. `gradeLevelId` only filters (an unknown id gives an empty array). Not paged: at most 500 sections are returned.
+    //
+    //Future<BuiltList<Section>> listSections(int xSchoolId, { int academicYearId, int gradeLevelId, SectionStatus status }) async
     test('test listSections', () async {
       // TODO
     });
@@ -394,9 +444,11 @@ void main() {
       // TODO
     });
 
-    // List subjects
+    // List the school's subjects
     //
-    //Future<BuiltList<Subject>> listSubjects(int xSchoolId) async
+    // All subjects of the selected school, ordered by code. Requires ACADEMIC_STRUCTURE_READ.
+    //
+    //Future<BuiltList<Subject>> listSubjects(int xSchoolId, { SubjectStatus status }) async
     test('test listSubjects', () async {
       // TODO
     });
@@ -457,6 +509,15 @@ void main() {
       // TODO
     });
 
+    // Make an academic year the school's current year
+    //
+    // Requires ACADEMIC_STRUCTURE_MANAGE. Makes this year current and clears the previous current year in one transaction (at most one current year per school), which also increments the previous year's version. A PLANNED year becomes ACTIVE; the previous current year keeps its status. Setting an ARCHIVED year current returns 409 ACADEMIC_YEAR_STATE_CONFLICT. If the year is already current, returns it unchanged. A stale `version` returns 409 VERSION_CONFLICT; a missing or foreign id returns 404 NOT_FOUND. Returns the whole updated year.
+    //
+    //Future<AcademicYear> setCurrentAcademicYear(int xSchoolId, int academicYearId, VersionedCommand versionedCommand) async
+    test('test setCurrentAcademicYear', () async {
+      // TODO
+    });
+
     // Start an assessment attempt for the authenticated student
     //
     //Future<AssessmentAttempt> startAssessmentAttempt(int xSchoolId, int assessmentId, { String idempotencyKey }) async
@@ -478,12 +539,30 @@ void main() {
       // TODO
     });
 
+    // Update an academic year
+    //
+    // JSON merge patch (RFC 7396); requires ACADEMIC_STRUCTURE_MANAGE. The body must carry the `version` last read; a stale version returns 409 VERSION_CONFLICT. An id that does not exist or belongs to another school returns the same 404 NOT_FOUND. An ARCHIVED year is read-only: any patch returns 409 ACADEMIC_YEAR_STATE_CONFLICT. The resulting dates must satisfy endsOn > startsOn (400 VALIDATION_FAILED) and must not overlap another non-ARCHIVED year (409 ACADEMIC_YEAR_OVERLAP); a duplicate name returns 409 DUPLICATE_NAME. Returns the whole updated year.
+    //
+    //Future<AcademicYear> updateAcademicYear(int xSchoolId, int academicYearId, AcademicYearPatch academicYearPatch) async
+    test('test updateAcademicYear', () async {
+      // TODO
+    });
+
     // Update a campus
     //
     // JSON merge patch (RFC 7396); requires SCHOOL_PROFILE_MANAGE. The body must carry the `version` last read; a stale version returns 409 VERSION_CONFLICT. A campus id that does not exist or belongs to another school returns the same 404 NOT_FOUND. State rules return 409 CAMPUS_STATE_CONFLICT: deactivating the default campus, deactivating the last ACTIVE campus, setting `isDefault: false` on the default campus (make another campus the default instead), or making an INACTIVE campus the default. Setting `isDefault: true` makes this campus the default and clears the previous default in one transaction, which also increments the previous default's version. Returns the whole updated campus.
     //
     //Future<Campus> updateCampus(int xSchoolId, int campusId, CampusPatch campusPatch) async
     test('test updateCampus', () async {
+      // TODO
+    });
+
+    // Update a grade level
+    //
+    // JSON merge patch (RFC 7396); requires ACADEMIC_STRUCTURE_MANAGE. The body must carry the `version` last read; a stale version returns 409 VERSION_CONFLICT. An id that does not exist or belongs to another school returns the same 404 NOT_FOUND. A displayOrder used by another grade returns 409 DUPLICATE_DISPLAY_ORDER. Deactivating a grade does not change its existing sections; new sections need an ACTIVE grade. Returns the whole updated grade level.
+    //
+    //Future<GradeLevel> updateGradeLevel(int xSchoolId, int gradeLevelId, GradeLevelPatch gradeLevelPatch) async
+    test('test updateGradeLevel', () async {
       // TODO
     });
 
@@ -521,10 +600,28 @@ void main() {
       // TODO
     });
 
+    // Update a section
+    //
+    // JSON merge patch (RFC 7396); requires ACADEMIC_STRUCTURE_MANAGE. The body must carry the `version` last read; a stale version returns 409 VERSION_CONFLICT. An id that does not exist or belongs to another school returns the same 404 NOT_FOUND (also for a foreign campusId). An ARCHIVED section, or any section of an ARCHIVED year, is read-only and returns 409 SECTION_STATE_CONFLICT; moving to an INACTIVE campus returns 409 SECTION_STATE_CONFLICT with a fieldErrors entry for `campusId`. A duplicate name in the same year and grade returns 409 DUPLICATE_NAME. Returns the whole updated section.
+    //
+    //Future<Section> updateSection(int xSchoolId, int sectionId, SectionPatch sectionPatch) async
+    test('test updateSection', () async {
+      // TODO
+    });
+
     // Update editable student profile fields
     //
     //Future<Student> updateStudent(int xSchoolId, int studentId, StudentPatch studentPatch) async
     test('test updateStudent', () async {
+      // TODO
+    });
+
+    // Update a subject
+    //
+    // JSON merge patch (RFC 7396); requires ACADEMIC_STRUCTURE_MANAGE. The body must carry the `version` last read; a stale version returns 409 VERSION_CONFLICT. An id that does not exist or belongs to another school returns the same 404 NOT_FOUND. Returns the whole updated subject.
+    //
+    //Future<Subject> updateSubject(int xSchoolId, int subjectId, SubjectPatch subjectPatch) async
+    test('test updateSubject', () async {
       // TODO
     });
 

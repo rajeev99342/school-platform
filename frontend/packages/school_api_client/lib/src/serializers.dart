@@ -17,6 +17,8 @@ import 'package:school_api_client/src/model/date.dart';
 import 'package:school_api_client/src/model/academic_year.dart';
 import 'package:school_api_client/src/model/academic_year_create.dart';
 import 'package:school_api_client/src/model/academic_year_page.dart';
+import 'package:school_api_client/src/model/academic_year_patch.dart';
+import 'package:school_api_client/src/model/academic_year_status.dart';
 import 'package:school_api_client/src/model/ai_job.dart';
 import 'package:school_api_client/src/model/ai_job_candidate_questions_inner.dart';
 import 'package:school_api_client/src/model/ai_question_review.dart';
@@ -61,6 +63,8 @@ import 'package:school_api_client/src/model/file_upload_intent.dart';
 import 'package:school_api_client/src/model/file_upload_intent_request.dart';
 import 'package:school_api_client/src/model/grade_level.dart';
 import 'package:school_api_client/src/model/grade_level_create.dart';
+import 'package:school_api_client/src/model/grade_level_patch.dart';
+import 'package:school_api_client/src/model/grade_level_status.dart';
 import 'package:school_api_client/src/model/guardian.dart';
 import 'package:school_api_client/src/model/guardian_create.dart';
 import 'package:school_api_client/src/model/learning_resource.dart';
@@ -98,8 +102,10 @@ import 'package:school_api_client/src/model/school_profile_patch.dart';
 import 'package:school_api_client/src/model/school_status.dart';
 import 'package:school_api_client/src/model/section.dart';
 import 'package:school_api_client/src/model/section_create.dart';
+import 'package:school_api_client/src/model/section_patch.dart';
 import 'package:school_api_client/src/model/section_performance.dart';
 import 'package:school_api_client/src/model/section_performance_topic_breakdown_inner.dart';
+import 'package:school_api_client/src/model/section_status.dart';
 import 'package:school_api_client/src/model/staff.dart';
 import 'package:school_api_client/src/model/staff_create.dart';
 import 'package:school_api_client/src/model/staff_page.dart';
@@ -114,16 +120,21 @@ import 'package:school_api_client/src/model/student_progress_subjects_inner.dart
 import 'package:school_api_client/src/model/student_progress_subjects_inner_topics_inner.dart';
 import 'package:school_api_client/src/model/subject.dart';
 import 'package:school_api_client/src/model/subject_create.dart';
+import 'package:school_api_client/src/model/subject_patch.dart';
+import 'package:school_api_client/src/model/subject_status.dart';
 import 'package:school_api_client/src/model/submission_review.dart';
 import 'package:school_api_client/src/model/teaching_assignment.dart';
 import 'package:school_api_client/src/model/teaching_assignment_create.dart';
+import 'package:school_api_client/src/model/versioned_command.dart';
 
 part 'serializers.g.dart';
 
 @SerializersFor([
   AcademicYear,
-  AcademicYearCreate,$AcademicYearCreate,
+  AcademicYearCreate,
   AcademicYearPage,
+  AcademicYearPatch,
+  AcademicYearStatus,
   AiJob,
   AiJobCandidateQuestionsInner,
   AiQuestionReview,
@@ -167,7 +178,9 @@ part 'serializers.g.dart';
   FileUploadIntent,
   FileUploadIntentRequest,
   GradeLevel,
-  GradeLevelCreate,$GradeLevelCreate,
+  GradeLevelCreate,
+  GradeLevelPatch,
+  GradeLevelStatus,
   Guardian,
   GuardianCreate,$GuardianCreate,
   LearningResource,
@@ -204,9 +217,11 @@ part 'serializers.g.dart';
   SchoolProfilePatch,
   SchoolStatus,
   Section,
-  SectionCreate,$SectionCreate,
+  SectionCreate,
+  SectionPatch,
   SectionPerformance,
   SectionPerformanceTopicBreakdownInner,
+  SectionStatus,
   Staff,
   StaffCreate,$StaffCreate,
   StaffPage,
@@ -220,10 +235,13 @@ part 'serializers.g.dart';
   StudentProgressSubjectsInner,
   StudentProgressSubjectsInnerTopicsInner,
   Subject,
-  SubjectCreate,$SubjectCreate,
+  SubjectCreate,
+  SubjectPatch,
+  SubjectStatus,
   SubmissionReview,
   TeachingAssignment,
   TeachingAssignmentCreate,
+  VersionedCommand,
 ])
 Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
@@ -370,21 +388,17 @@ Serializers serializers = (_$serializers.toBuilder()
         const FullType(BuiltList, [FullType(String)]),
         () => ListBuilder<String>(),
       )
-      ..add(AcademicYearCreate.serializer)
       ..add(AnnouncementCreate.serializer)
       ..add(AssessmentCreate.serializer)
       ..add(AssignmentCreate.serializer)
       ..add(AttendanceSessionCreate.serializer)
       ..add(EnrollmentCreate.serializer)
-      ..add(GradeLevelCreate.serializer)
       ..add(GuardianCreate.serializer)
       ..add(LearningResourceCreate.serializer)
       ..add(LeaveRequestCreate.serializer)
       ..add(QuestionCreate.serializer)
-      ..add(SectionCreate.serializer)
       ..add(StaffCreate.serializer)
       ..add(StudentCreate.serializer)
-      ..add(SubjectCreate.serializer)
       ..add(const OneOfSerializer())
       ..add(const AnyOfSerializer())
       ..add(const DateSerializer())

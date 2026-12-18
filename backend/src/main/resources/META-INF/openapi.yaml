@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: School Management Platform API
-  version: 1.4.0
+  version: 1.5.0
   description: >-
     Versioned REST API for the India-first multi-school academic management platform.
     School context is selected through X-School-Id and validated against the authenticated
@@ -62,23 +62,39 @@ paths:
     get:
       operationId: listAcademicYears
       summary: List academic years
+      description: >-
+        Paged list of the selected school's academic years, newest first (startsOn descending).
+        Requires ACADEMIC_STRUCTURE_READ (ADR-030).
       parameters:
         - $ref: '#/components/parameters/SchoolContext'
+        - name: status
+          in: query
+          required: false
+          description: Only years with this status. Omit to list all.
+          schema: { $ref: '#/components/schemas/AcademicYearStatus' }
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/Size'
       responses:
         '200':
-          description: Academic years
+          description: Paginated academic year list
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AcademicYearPage' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
     post:
       operationId: createAcademicYear
       summary: Create an academic year
-      parameters:
-        - $ref: '#/components/parameters/SchoolContext'
+      description: >-
+        Requires ACADEMIC_STRUCTURE_MANAGE. The new year is PLANNED and not current; use
+        setCurrentAcademicYear to make it current. endsOn must be after startsOn (otherwise 400
+        VALIDATION_FAILED with a fieldErrors entry for `endsOn`). A name already used in the
+        school (case-insensitively, including by an ARCHIVED year) returns 409 DUPLICATE_NAME
+        with a fieldErrors entry for `name`. A date range that overlaps another non-ARCHIVED
+        year of the school returns 409 ACADEMIC_YEAR_OVERLAP with fieldErrors entries for
+        `startsOn` and `endsOn`.
+      parameters: [{ $ref: '#/components/parameters/SchoolContext' }]
       requestBody:
         required: true
         content:
@@ -91,7 +107,129 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/AcademicYear' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+  /academic-years/{academicYearId}:
+    parameters:
+      - $ref: '#/components/parameters/SchoolContext'
+      - name: academicYearId
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/Id' }
+    get:
+      operationId: getAcademicYear
+      summary: Get an academic year
+      description: >-
+        Requires ACADEMIC_STRUCTURE_READ. An id that does not exist or belongs to another school
+        returns the same 404 NOT_FOUND.
+      responses:
+        '200':
+          description: Academic year
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AcademicYear' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      operationId: updateAcademicYear
+      summary: Update an academic year
+      description: >-
+        JSON merge patch (RFC 7396); requires ACADEMIC_STRUCTURE_MANAGE. The body must carry the
+        `version` last read; a stale version returns 409 VERSION_CONFLICT. An id that does not
+        exist or belongs to another school returns the same 404 NOT_FOUND. An ARCHIVED year is
+        read-only: any patch returns 409 ACADEMIC_YEAR_STATE_CONFLICT. The resulting dates must
+        satisfy endsOn > startsOn (400 VALIDATION_FAILED) and must not overlap another
+        non-ARCHIVED year (409 ACADEMIC_YEAR_OVERLAP); a duplicate name returns 409
+        DUPLICATE_NAME. Returns the whole updated year.
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema: { $ref: '#/components/schemas/AcademicYearPatch' }
+      responses:
+        '200':
+          description: Updated academic year
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AcademicYear' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+  /academic-years/{academicYearId}/current:
+    parameters:
+      - $ref: '#/components/parameters/SchoolContext'
+      - name: academicYearId
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/Id' }
+    post:
+      operationId: setCurrentAcademicYear
+      summary: Make an academic year the school's current year
+      description: >-
+        Requires ACADEMIC_STRUCTURE_MANAGE. Makes this year current and clears the previous
+        current year in one transaction (at most one current year per school), which also
+        increments the previous year's version. A PLANNED year becomes ACTIVE; the previous
+        current year keeps its status. Setting an ARCHIVED year current returns 409
+        ACADEMIC_YEAR_STATE_CONFLICT. If the year is already current, returns it unchanged.
+        A stale `version` returns 409 VERSION_CONFLICT; a missing or foreign id returns 404
+        NOT_FOUND. Returns the whole updated year.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VersionedCommand' }
+      responses:
+        '200':
+          description: The year, now current
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AcademicYear' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+  /academic-years/{academicYearId}/archive:
+    parameters:
+      - $ref: '#/components/parameters/SchoolContext'
+      - name: academicYearId
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/Id' }
+    post:
+      operationId: archiveAcademicYear
+      summary: Archive an academic year
+      description: >-
+        Requires ACADEMIC_STRUCTURE_MANAGE. Sets the status to ARCHIVED; the year then becomes
+        read-only and stops counting for date overlap. Archiving the current year or an already
+        ARCHIVED year returns 409 ACADEMIC_YEAR_STATE_CONFLICT. Years are never deleted. A
+        stale `version` returns 409 VERSION_CONFLICT; a missing or foreign id returns 404
+        NOT_FOUND. Returns the whole updated year.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VersionedCommand' }
+      responses:
+        '200':
+          description: The archived year
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AcademicYear' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
   /students:
     get:
       operationId: listStudents
@@ -1073,15 +1211,37 @@ paths:
   /grade-levels:
     get:
       operationId: listGradeLevels
-      summary: List configured grades
-      parameters: [{ $ref: '#/components/parameters/SchoolContext' }]
+      summary: List the school's grade levels
+      description: >-
+        All grade levels of the selected school, ordered by displayOrder ascending. Requires
+        ACADEMIC_STRUCTURE_READ. Not paged: a school has at most 1000 grade levels
+        (displayOrder 0..999 is unique).
+      parameters:
+        - $ref: '#/components/parameters/SchoolContext'
+        - name: status
+          in: query
+          required: false
+          description: Only grade levels with this status. Omit to list all.
+          schema: { $ref: '#/components/schemas/GradeLevelStatus' }
       responses:
-        '200': { description: Grade levels, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/GradeLevel' } } } } }
+        '200':
+          description: Grade levels ordered by displayOrder
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/GradeLevel' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
     post:
       operationId: createGradeLevel
       summary: Create a grade level
+      description: >-
+        Requires ACADEMIC_STRUCTURE_MANAGE. The new grade level is ACTIVE. A code already used in
+        the school (case-insensitively, including by an INACTIVE grade) returns 409
+        DUPLICATE_CODE with a fieldErrors entry for `code`. A displayOrder already used in the
+        school returns 409 DUPLICATE_DISPLAY_ORDER with a fieldErrors entry for `displayOrder`.
       parameters: [{ $ref: '#/components/parameters/SchoolContext' }]
       requestBody:
         required: true
@@ -1089,24 +1249,102 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/GradeLevelCreate' }
       responses:
-        '201': { description: Created grade, content: { application/json: { schema: { $ref: '#/components/schemas/GradeLevel' } } } }
+        '201':
+          description: Created grade level
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GradeLevel' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+  /grade-levels/{gradeLevelId}:
+    parameters:
+      - $ref: '#/components/parameters/SchoolContext'
+      - name: gradeLevelId
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/Id' }
+    patch:
+      operationId: updateGradeLevel
+      summary: Update a grade level
+      description: >-
+        JSON merge patch (RFC 7396); requires ACADEMIC_STRUCTURE_MANAGE. The body must carry the
+        `version` last read; a stale version returns 409 VERSION_CONFLICT. An id that does not
+        exist or belongs to another school returns the same 404 NOT_FOUND. A displayOrder used
+        by another grade returns 409 DUPLICATE_DISPLAY_ORDER. Deactivating a grade does not
+        change its existing sections; new sections need an ACTIVE grade. Returns the whole
+        updated grade level.
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema: { $ref: '#/components/schemas/GradeLevelPatch' }
+      responses:
+        '200':
+          description: Updated grade level
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GradeLevel' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
   /sections:
     get:
       operationId: listSections
-      summary: List sections, optionally by grade or campus
+      summary: List the sections of one academic year
+      description: >-
+        Sections of one academic year, ordered by grade displayOrder, then name. Requires
+        ACADEMIC_STRUCTURE_READ. Without `academicYearId` the school's current year is used;
+        if the school has no current year the result is an empty array. An `academicYearId`
+        that does not exist or belongs to another school returns 404 NOT_FOUND. `gradeLevelId`
+        only filters (an unknown id gives an empty array). Not paged: at most 500 sections are
+        returned.
       parameters:
-        - { $ref: '#/components/parameters/SchoolContext' }
-        - { name: gradeLevelId, in: query, schema: { $ref: '#/components/schemas/Id' } }
-        - { name: campusId, in: query, schema: { $ref: '#/components/schemas/Id' } }
+        - $ref: '#/components/parameters/SchoolContext'
+        - name: academicYearId
+          in: query
+          required: false
+          description: The academic year; defaults to the school's current year.
+          schema: { $ref: '#/components/schemas/Id' }
+        - name: gradeLevelId
+          in: query
+          required: false
+          description: Only sections of this grade level.
+          schema: { $ref: '#/components/schemas/Id' }
+        - name: status
+          in: query
+          required: false
+          description: Only sections with this status. Omit to list all.
+          schema: { $ref: '#/components/schemas/SectionStatus' }
       responses:
-        '200': { description: Sections, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Section' } } } } }
+        '200':
+          description: Sections of the academic year
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 500
+                items: { $ref: '#/components/schemas/Section' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
     post:
       operationId: createSection
-      summary: Create a class section
+      summary: Create a class section in an academic year
+      description: >-
+        Requires ACADEMIC_STRUCTURE_MANAGE. The new section is ACTIVE. academicYearId,
+        gradeLevelId and campusId must belong to the selected school; any id that does not
+        exist or belongs to another school returns the same 404 NOT_FOUND. An ARCHIVED year, an
+        INACTIVE grade level or an INACTIVE campus returns 409 SECTION_STATE_CONFLICT with a
+        fieldErrors entry for the offending field. A name already used by a section of the same
+        year and grade (case-insensitively, including ARCHIVED sections) returns 409
+        DUPLICATE_NAME with a fieldErrors entry for `name`.
       parameters: [{ $ref: '#/components/parameters/SchoolContext' }]
       requestBody:
         required: true
@@ -1114,21 +1352,131 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/SectionCreate' }
       responses:
-        '201': { description: Created section, content: { application/json: { schema: { $ref: '#/components/schemas/Section' } } } }
+        '201':
+          description: Created section
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Section' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+  /sections/{sectionId}:
+    parameters:
+      - $ref: '#/components/parameters/SchoolContext'
+      - name: sectionId
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/Id' }
+    get:
+      operationId: getSection
+      summary: Get a section
+      description: >-
+        Requires ACADEMIC_STRUCTURE_READ. An id that does not exist or belongs to another school
+        returns the same 404 NOT_FOUND.
+      responses:
+        '200':
+          description: Section
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Section' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      operationId: updateSection
+      summary: Update a section
+      description: >-
+        JSON merge patch (RFC 7396); requires ACADEMIC_STRUCTURE_MANAGE. The body must carry the
+        `version` last read; a stale version returns 409 VERSION_CONFLICT. An id that does not
+        exist or belongs to another school returns the same 404 NOT_FOUND (also for a foreign
+        campusId). An ARCHIVED section, or any section of an ARCHIVED year, is read-only and
+        returns 409 SECTION_STATE_CONFLICT; moving to an INACTIVE campus returns 409
+        SECTION_STATE_CONFLICT with a fieldErrors entry for `campusId`. A duplicate name in the
+        same year and grade returns 409 DUPLICATE_NAME. Returns the whole updated section.
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema: { $ref: '#/components/schemas/SectionPatch' }
+      responses:
+        '200':
+          description: Updated section
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Section' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+  /sections/{sectionId}/archive:
+    parameters:
+      - $ref: '#/components/parameters/SchoolContext'
+      - name: sectionId
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/Id' }
+    post:
+      operationId: archiveSection
+      summary: Archive a section
+      description: >-
+        Requires ACADEMIC_STRUCTURE_MANAGE. Sets the status to ARCHIVED; sections are never
+        deleted. Archiving an already ARCHIVED section, or a section of an ARCHIVED year,
+        returns 409 SECTION_STATE_CONFLICT. A stale `version` returns 409 VERSION_CONFLICT; a
+        missing or foreign id returns 404 NOT_FOUND. Returns the whole updated section.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VersionedCommand' }
+      responses:
+        '200':
+          description: The archived section
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Section' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
   /subjects:
     get:
       operationId: listSubjects
-      summary: List subjects
-      parameters: [{ $ref: '#/components/parameters/SchoolContext' }]
+      summary: List the school's subjects
+      description: >-
+        All subjects of the selected school, ordered by code. Requires ACADEMIC_STRUCTURE_READ.
+      parameters:
+        - $ref: '#/components/parameters/SchoolContext'
+        - name: status
+          in: query
+          required: false
+          description: Only subjects with this status. Omit to list all.
+          schema: { $ref: '#/components/schemas/SubjectStatus' }
       responses:
-        '200': { description: Subjects, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Subject' } } } } }
+        '200':
+          description: Subjects ordered by code
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Subject' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
     post:
       operationId: createSubject
       summary: Create a subject
+      description: >-
+        Requires ACADEMIC_STRUCTURE_MANAGE. The new subject is ACTIVE. A code already used in the
+        school (case-insensitively, including by an INACTIVE subject) returns 409 DUPLICATE_CODE
+        with a fieldErrors entry for `code`.
       parameters: [{ $ref: '#/components/parameters/SchoolContext' }]
       requestBody:
         required: true
@@ -1136,9 +1484,48 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/SubjectCreate' }
       responses:
-        '201': { description: Created subject, content: { application/json: { schema: { $ref: '#/components/schemas/Subject' } } } }
+        '201':
+          description: Created subject
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Subject' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+  /subjects/{subjectId}:
+    parameters:
+      - $ref: '#/components/parameters/SchoolContext'
+      - name: subjectId
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/Id' }
+    patch:
+      operationId: updateSubject
+      summary: Update a subject
+      description: >-
+        JSON merge patch (RFC 7396); requires ACADEMIC_STRUCTURE_MANAGE. The body must carry the
+        `version` last read; a stale version returns 409 VERSION_CONFLICT. An id that does not
+        exist or belongs to another school returns the same 404 NOT_FOUND. Returns the whole
+        updated subject.
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema: { $ref: '#/components/schemas/SubjectPatch' }
+      responses:
+        '200':
+          description: Updated subject
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Subject' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
   /staff:
     get:
       operationId: listStaff
@@ -1465,11 +1852,17 @@ components:
         code already used in the school, with a fieldErrors entry for `code`), VERSION_CONFLICT
         (the `version` sent is stale; re-read and retry), CAMPUS_STATE_CONFLICT (a campus
         state rule), SCHOOL_STATE_CONFLICT (a school status rule; ADR-028) and
-        SCHOOL_CODE_STATE_CONFLICT (the school code has already been set; ADR-029); other
-        resources use `<RESOURCE>_STATE_CONFLICT`. For CAMPUS_STATE_CONFLICT,
-        SCHOOL_STATE_CONFLICT and SCHOOL_CODE_STATE_CONFLICT, clients show their own message
-        based on the action they attempted; `detail` is for logs and support, not for display
-        (ADR-022).
+        SCHOOL_CODE_STATE_CONFLICT (the school code has already been set; ADR-029),
+        DUPLICATE_NAME (a name already used in its uniqueness scope, with a fieldErrors entry
+        for `name`), DUPLICATE_DISPLAY_ORDER (a grade displayOrder already used, with a
+        fieldErrors entry for `displayOrder`), ACADEMIC_YEAR_OVERLAP (the dates overlap another
+        non-archived year, with fieldErrors entries for `startsOn` and `endsOn`),
+        ACADEMIC_YEAR_STATE_CONFLICT (an academic year state rule; ADR-030) and
+        SECTION_STATE_CONFLICT (a section state rule, with a fieldErrors entry when an
+        inactive or archived referenced year, grade or campus caused it; ADR-030); other
+        resources use `<RESOURCE>_STATE_CONFLICT`. For every `*_STATE_CONFLICT` code, clients
+        show their own message based on the action they attempted; `detail` is for logs and
+        support, not for display (ADR-022).
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -1568,24 +1961,74 @@ components:
         actions:
           type: array
           items: { type: string }
+    VersionedCommand:
+      type: object
+      required: [version]
+      description: Body of a state-change command (set current, archive); carries the version last read.
+      properties:
+        version:
+          type: integer
+          format: int64
+          description: The version last read. A stale value returns 409 VERSION_CONFLICT.
+    AcademicYearStatus:
+      type: string
+      description: >-
+        PLANNED on creation; ACTIVE once the year has been made current; ARCHIVED is read-only
+        and can never be current. Years are never deleted (ADR-030).
+      enum: [PLANNED, ACTIVE, ARCHIVED]
     AcademicYearCreate:
       type: object
       required: [name, startsOn, endsOn]
+      description: >-
+        Unknown fields are ignored; schoolId is never accepted as tenant authority. Names are not
+        trimmed: leading or trailing whitespace returns 400 VALIDATION_FAILED.
       properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+          description: Unique in the school, case-insensitively (for example "2026-27").
+        startsOn: { type: string, format: date }
+        endsOn:
+          type: string
+          format: date
+          description: Must be after startsOn.
+    AcademicYearPatch:
+      type: object
+      required: [version]
+      description: >-
+        JSON merge patch of an academic year; send only the fields to change, plus `version`.
+        An explicit null returns 400 VALIDATION_FAILED; no field can be cleared. `id`,
+        `schoolId`, `status` and `isCurrent` are read-only and return 400 VALIDATION_FAILED with
+        a fieldErrors entry (use setCurrentAcademicYear and archiveAcademicYear instead); any
+        other unknown field is ignored.
+      properties:
+        version:
+          type: integer
+          format: int64
+          description: The version last read. A stale value returns 409 VERSION_CONFLICT.
+        name: { type: string, minLength: 1, maxLength: 80 }
+        startsOn: { type: string, format: date }
+        endsOn: { type: string, format: date }
+    AcademicYear:
+      type: object
+      required: [id, name, startsOn, endsOn, isCurrent, status, version]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
         name: { type: string, maxLength: 80 }
         startsOn: { type: string, format: date }
         endsOn: { type: string, format: date }
-        isCurrent: { type: boolean, default: false }
-    AcademicYear:
-      allOf:
-        - $ref: '#/components/schemas/AcademicYearCreate'
-        - type: object
-          required: [id, status]
-          properties:
-            id: { $ref: '#/components/schemas/Id' }
-            status: { type: string }
+        isCurrent:
+          type: boolean
+          description: At most one year per school is current; an ARCHIVED year never is.
+        status: { $ref: '#/components/schemas/AcademicYearStatus' }
+        version:
+          type: integer
+          format: int64
+          description: Optimistic-lock version. Send it back unchanged in the next PATCH or command.
     AcademicYearPage:
       type: object
+      required: [items, page]
       properties:
         items: { type: array, items: { $ref: '#/components/schemas/AcademicYear' } }
         page: { $ref: '#/components/schemas/PageMeta' }
@@ -2466,34 +2909,196 @@ components:
             returns 409 VERSION_CONFLICT.
         name: { type: string, minLength: 1, maxLength: 160 }
         address: { $ref: '#/components/schemas/PostalAddressPatch' }
+    GradeLevelStatus:
+      type: string
+      description: Grade levels are never deleted; INACTIVE replaces deletion (ADR-030).
+      enum: [ACTIVE, INACTIVE]
     GradeLevelCreate:
       type: object
       required: [code, name, displayOrder]
+      description: >-
+        Unknown fields are ignored; schoolId is never accepted as tenant authority. Names are not
+        trimmed: leading or trailing whitespace returns 400 VALIDATION_FAILED.
       properties:
-        code: { type: string }
-        name: { type: string }
-        displayOrder: { type: integer }
+        code:
+          type: string
+          pattern: '^[A-Z0-9][A-Z0-9-]{0,19}$'
+          description: >-
+            Upper case, unique in the school (case-insensitively), immutable after creation and
+            reserved even after the grade is deactivated.
+        name: { type: string, minLength: 1, maxLength: 80 }
+        displayOrder:
+          type: integer
+          minimum: 0
+          maximum: 999
+          description: Sort position; unique in the school.
+    GradeLevelPatch:
+      type: object
+      required: [version]
+      description: >-
+        JSON merge patch of a grade level; send only the fields to change, plus `version`. An
+        explicit null returns 400 VALIDATION_FAILED; no field can be cleared. `code`, `id` and
+        `schoolId` are read-only and return 400 VALIDATION_FAILED with a fieldErrors entry; any
+        other unknown field is ignored.
+      properties:
+        version:
+          type: integer
+          format: int64
+          description: The version last read. A stale value returns 409 VERSION_CONFLICT.
+        name: { type: string, minLength: 1, maxLength: 80 }
+        displayOrder: { type: integer, minimum: 0, maximum: 999 }
+        status: { $ref: '#/components/schemas/GradeLevelStatus' }
     GradeLevel:
-      allOf: [{ $ref: '#/components/schemas/GradeLevelCreate' }, { type: object, properties: { id: { $ref: '#/components/schemas/Id' } } }]
+      type: object
+      required: [id, code, name, displayOrder, status, version]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        code: { type: string, pattern: '^[A-Z0-9][A-Z0-9-]{0,19}$' }
+        name: { type: string, maxLength: 80 }
+        displayOrder: { type: integer, minimum: 0, maximum: 999 }
+        status: { $ref: '#/components/schemas/GradeLevelStatus' }
+        version:
+          type: integer
+          format: int64
+          description: Optimistic-lock version. Send it back unchanged in the next PATCH.
+    SectionStatus:
+      type: string
+      description: Sections are never deleted; ARCHIVED replaces deletion (ADR-030).
+      enum: [ACTIVE, ARCHIVED]
     SectionCreate:
       type: object
-      required: [campusId, gradeLevelId, name]
+      required: [academicYearId, gradeLevelId, campusId, name]
+      description: >-
+        Unknown fields are ignored; schoolId is never accepted as tenant authority. The year,
+        grade and campus must belong to the selected school. Names are not trimmed: leading or
+        trailing whitespace returns 400 VALIDATION_FAILED.
       properties:
-        campusId: { $ref: '#/components/schemas/Id' }
-        gradeLevelId: { $ref: '#/components/schemas/Id' }
-        name: { type: string }
-        capacity: { type: integer, minimum: 1 }
+        academicYearId:
+          allOf: [{ $ref: '#/components/schemas/Id' }]
+          description: A non-ARCHIVED year; immutable after creation.
+        gradeLevelId:
+          allOf: [{ $ref: '#/components/schemas/Id' }]
+          description: An ACTIVE grade level; immutable after creation.
+        campusId:
+          allOf: [{ $ref: '#/components/schemas/Id' }]
+          description: An ACTIVE campus.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 40
+          description: Unique within the year and grade, case-insensitively (for example "A").
+        capacity:
+          type: integer
+          minimum: 1
+          maximum: 200
+          description: Advisory seat count; omit for none. Enforced by enrollment later (M2-05).
+    SectionPatch:
+      type: object
+      required: [version]
+      description: >-
+        JSON merge patch of a section; send only the fields to change, plus `version`. The
+        generated Dart client cannot send an explicit JSON null, so an explicit null returns 400
+        VALIDATION_FAILED; send `capacity: 0` to clear the capacity. `id`, `schoolId`,
+        `academicYearId`, `gradeLevelId` and `status` are read-only and return 400
+        VALIDATION_FAILED with a fieldErrors entry (use archiveSection to archive); any other
+        unknown field is ignored.
+      properties:
+        version:
+          type: integer
+          format: int64
+          description: The version last read. A stale value returns 409 VERSION_CONFLICT.
+        name: { type: string, minLength: 1, maxLength: 40 }
+        capacity:
+          type: integer
+          minimum: 0
+          maximum: 200
+          description: 1..200 sets the advisory capacity; 0 clears it.
+        campusId:
+          allOf: [{ $ref: '#/components/schemas/Id' }]
+          description: Move the section to another ACTIVE campus of the school.
     Section:
-      allOf: [{ $ref: '#/components/schemas/SectionCreate' }, { type: object, properties: { id: { $ref: '#/components/schemas/Id' }, status: { type: string } } }]
+      type: object
+      required: [id, academicYearId, gradeLevelId, campusId, name, status, version]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        academicYearId: { $ref: '#/components/schemas/Id' }
+        gradeLevelId: { $ref: '#/components/schemas/Id' }
+        campusId: { $ref: '#/components/schemas/Id' }
+        name: { type: string, maxLength: 40 }
+        capacity:
+          type: integer
+          nullable: true
+          minimum: 1
+          maximum: 200
+          description: Advisory capacity; null or absent when not set.
+        status: { $ref: '#/components/schemas/SectionStatus' }
+        version:
+          type: integer
+          format: int64
+          description: Optimistic-lock version. Send it back unchanged in the next PATCH or command.
+    SubjectStatus:
+      type: string
+      description: Subjects are never deleted; INACTIVE replaces deletion (ADR-030).
+      enum: [ACTIVE, INACTIVE]
     SubjectCreate:
       type: object
       required: [code, name]
+      description: >-
+        Unknown fields are ignored; schoolId is never accepted as tenant authority. Values are
+        not trimmed: leading or trailing whitespace in name returns 400 VALIDATION_FAILED.
       properties:
-        code: { type: string }
-        name: { type: string }
-        description: { type: string }
+        code:
+          type: string
+          pattern: '^[A-Z0-9][A-Z0-9-]{0,19}$'
+          description: >-
+            Upper case, unique in the school (case-insensitively), immutable after creation and
+            reserved even after the subject is deactivated.
+        name: { type: string, minLength: 1, maxLength: 120 }
+        description:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Optional; omit for none.
+    SubjectPatch:
+      type: object
+      required: [version]
+      description: >-
+        JSON merge patch of a subject; send only the fields to change, plus `version`. Send an
+        empty string "" to clear description; an explicit null returns 400 VALIDATION_FAILED.
+        name cannot be cleared. `code`, `id`, `schoolId` and `isActive` are read-only and return
+        400 VALIDATION_FAILED with a fieldErrors entry (change `status` instead); any other
+        unknown field is ignored.
+      properties:
+        version:
+          type: integer
+          format: int64
+          description: The version last read. A stale value returns 409 VERSION_CONFLICT.
+        name: { type: string, minLength: 1, maxLength: 120 }
+        description:
+          type: string
+          maxLength: 500
+          description: Empty string clears it.
+        status: { $ref: '#/components/schemas/SubjectStatus' }
     Subject:
-      allOf: [{ $ref: '#/components/schemas/SubjectCreate' }, { type: object, properties: { id: { $ref: '#/components/schemas/Id' }, isActive: { type: boolean } } }]
+      type: object
+      required: [id, code, name, status, isActive, version]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        code: { type: string, pattern: '^[A-Z0-9][A-Z0-9-]{0,19}$' }
+        name: { type: string, maxLength: 120 }
+        description:
+          type: string
+          nullable: true
+          maxLength: 500
+          description: Null or absent when not set.
+        status: { $ref: '#/components/schemas/SubjectStatus' }
+        isActive:
+          type: boolean
+          description: Derived; true exactly when status is ACTIVE. Kept for compatibility.
+        version:
+          type: integer
+          format: int64
+          description: Optimistic-lock version. Send it back unchanged in the next PATCH.
     StaffCreate:
       type: object
       required: [campusId, employeeNumber, firstName]
@@ -2663,13 +3268,18 @@ components:
             SCHOOL_ACCESS_DENIED, PERMISSION_DENIED, ACCOUNT_INACTIVE, METHOD_NOT_ALLOWED,
             VALIDATION_FAILED, INVALID_REQUEST, DUPLICATE_CODE, VERSION_CONFLICT, NOT_FOUND,
             CAMPUS_STATE_CONFLICT, SCHOOL_STATE_CONFLICT (ADR-028), SCHOOL_CODE_STATE_CONFLICT
-            (ADR-029) and UNSUPPORTED_MEDIA_TYPE (ADR-027).
+            (ADR-029), DUPLICATE_NAME, DUPLICATE_DISPLAY_ORDER, ACADEMIC_YEAR_OVERLAP,
+            ACADEMIC_YEAR_STATE_CONFLICT, SECTION_STATE_CONFLICT (ADR-030) and
+            UNSUPPORTED_MEDIA_TYPE (ADR-027).
         traceId: { type: string }
         fieldErrors:
           type: array
           description: >-
-            Present with VALIDATION_FAILED (one entry per invalid field) and DUPLICATE_CODE
-            (an entry for `code`); absent otherwise. `field` is the JSON property path in the
+            Present with VALIDATION_FAILED (one entry per invalid field), DUPLICATE_CODE (an
+            entry for `code`), DUPLICATE_NAME (`name`), DUPLICATE_DISPLAY_ORDER
+            (`displayOrder`), ACADEMIC_YEAR_OVERLAP (`startsOn` and `endsOn`) and
+            SECTION_STATE_CONFLICT when a referenced year, grade or campus is not usable
+            (`academicYearId`, `gradeLevelId` or `campusId`); absent otherwise. `field` is the JSON property path in the
             request body, dot-separated for nested objects (for example `address.pinCode`).
             `message` is human-readable English and not stable; clients key on `field`.
           items:

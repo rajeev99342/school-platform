@@ -465,3 +465,25 @@ Kept in its own file: [`ADR-010-openapi-3.0.3-for-dart-codegen.md`](ADR-010-open
 **Reason:** the M2-01b architecture and database design review, Q-ONB-2, ADR-017, ADR-027, ADR-028.
 
 **Consequences:** until Q-M2-6 is answered, a wrong code can be corrected only by a documented support database fix. The School Admin and the Principal share `schools.version`. No real Principal exists before M2-03 invitations, so schools keep `TMP-` codes until then except in seed data. DUPLICATE_CODE reveals that a code exists to an authenticated Principal before finalization; rate limiting is deferred.
+
+## ADR-030 — Academic structure: years, grade levels, sections, subjects (M2-02)
+
+**Status:** ACCEPTED (Team Lead, 2026-12-19, under the owner's instruction to complete M2 with reversible defaults). Owner questions Q-M2-7 and Q-M2-8 stay open; their defaults are applied.
+
+**Context:** FR-ORG-01 (duplicate grade and subject codes are rejected), FR-ORG-02 (sections per academic year), Q-ACAD-1 (DECIDED: sections are recreated each academic year). Contract 1.4.0 carries unimplemented pre-M2 stubs for `/academic-years`, `/grade-levels`, `/sections` and `/subjects` with no client consumers. The reference schema's `sections` table has no `academic_year_id`.
+
+**Decision:**
+- Migration V7 adds `academic_years`, `grade_levels`, `sections` and `subjects`, every table with `school_id`, `UNIQUE(school_id, id)`, `version`, `created_at` and `updated_at`. Sections carry `academic_year_id` and reference year, grade and campus through composite `(school_id, …)` foreign keys, so a section can never point at another school's rows.
+- Academic years: `PLANNED`, `ACTIVE` or `ARCHIVED`; `ends_on > starts_on`; at most one current year per school, enforced by a functional unique key; setting a year current clears the old one in the same transaction; an archived year cannot be current and is read-only. Date overlap between non-archived years is checked in the application under a school row lock (MySQL cannot express range exclusion).
+- Grade levels and subjects: upper-case code, unique per school, immutable after creation; `ACTIVE` or `INACTIVE`. Grade `display_order` is unique per school. Subjects keep `isActive` in the contract for compatibility and add `status`.
+- Sections: name 1–40 characters, unique per (year, grade) case-insensitively; optional advisory capacity 1–200 (enforced by enrollment in M2-05); year and grade immutable; `ACTIVE` or `ARCHIVED`. A new section needs an active grade, an active campus and a non-archived year.
+- No hard delete in M2-02: archive or deactivate only.
+- Contract 1.5.0, additive in practice: PATCH (merge patch with `version`), set-current and archive commands are added; `listSections` stays an array bounded by an `academicYearId` filter (default: the current year); `createSection` requires `academicYearId` (the stub had no consumers).
+- Permissions reuse `ACADEMIC_STRUCTURE_READ` (School Admin, Principal, teachers) and `ACADEMIC_STRUCTURE_MANAGE` (School Admin) from ADR-017. No new permission.
+- Every create, update, set-current, archive and status change writes an audit event in the same transaction.
+- Dev seed (fictitious): year 2026-27 (1 April 2026 to 31 March 2027, current), grades 1–12, sections A and B for grades 1–5 on campus MAIN, subjects ENG, HIN, MATH, EVS, SCI and SST.
+- Flutter: an Academic structure area in the admin shell with years, grades, sections (year selector) and subjects; write actions only for roles that hold the manage permission (UX only).
+
+**Reason:** the M2-02 architecture design review, Q-ACAD-1, FR-ORG-01/02, ADR-017, ADR-027.
+
+**Consequences:** copying sections to a new year, subject-to-grade curriculum mapping, timetable and capacity enforcement are later work (M2-05, M2-07 or follow-ups). Year overlap correctness relies on application locking, not a database constraint.

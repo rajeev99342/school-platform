@@ -68,3 +68,45 @@ SELECT s.id, 'MAIN', 'Main campus', TRUE, 'ACTIVE'
 FROM schools s
 WHERE s.id IN (1, 2, 3)
   AND NOT EXISTS (SELECT 1 FROM campuses c WHERE c.school_id = s.id);
+
+-- M2-02 (ADR-030): fictitious academic structure per seed school. Every statement is guarded by NOT EXISTS
+-- on the natural keys (no explicit ids), so a re-run never duplicates rows and never collides with rows
+-- created in the dev UI. The year is made current only when the school has no current year.
+INSERT INTO academic_years (school_id, name, starts_on, ends_on, is_current, status)
+SELECT s.id, '2026-27', '2026-04-01', '2027-03-31',
+       NOT EXISTS (SELECT 1 FROM academic_years c WHERE c.school_id = s.id AND c.is_current),
+       'ACTIVE'
+FROM schools s
+WHERE s.id IN (1, 2, 3)
+  AND NOT EXISTS (SELECT 1 FROM academic_years y WHERE y.school_id = s.id AND y.name = '2026-27');
+
+INSERT INTO grade_levels (school_id, code, name, display_order, status)
+SELECT s.id, CAST(n.n AS CHAR), CONCAT('Class ', n.n), n.n, 'ACTIVE'
+FROM schools s
+JOIN (SELECT 1 AS n UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6
+      UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9 UNION ALL SELECT 10 UNION ALL SELECT 11
+      UNION ALL SELECT 12) n
+WHERE s.id IN (1, 2, 3)
+  AND NOT EXISTS (SELECT 1 FROM grade_levels g
+                  WHERE g.school_id = s.id AND (g.code = CAST(n.n AS CHAR) OR g.display_order = n.n));
+
+INSERT INTO sections (school_id, academic_year_id, campus_id, grade_level_id, name, status)
+SELECT s.id, y.id, c.id, g.id, sec.name, 'ACTIVE'
+FROM schools s
+JOIN academic_years y ON y.school_id = s.id AND y.name = '2026-27'
+JOIN campuses c ON c.school_id = s.id AND c.code = 'MAIN'
+JOIN grade_levels g ON g.school_id = s.id AND g.code IN ('1', '2', '3', '4', '5')
+JOIN (SELECT 'A' AS name UNION ALL SELECT 'B') sec
+WHERE s.id IN (1, 2, 3)
+  AND NOT EXISTS (SELECT 1 FROM sections x
+                  WHERE x.school_id = s.id AND x.academic_year_id = y.id
+                    AND x.grade_level_id = g.id AND x.name = sec.name);
+
+INSERT INTO subjects (school_id, code, name, status)
+SELECT s.id, sub.code, sub.name, 'ACTIVE'
+FROM schools s
+JOIN (SELECT 'ENG' AS code, 'English' AS name UNION ALL SELECT 'HIN', 'Hindi'
+      UNION ALL SELECT 'MATH', 'Mathematics' UNION ALL SELECT 'EVS', 'Environmental Studies'
+      UNION ALL SELECT 'SCI', 'Science' UNION ALL SELECT 'SST', 'Social Studies') sub
+WHERE s.id IN (1, 2, 3)
+  AND NOT EXISTS (SELECT 1 FROM subjects x WHERE x.school_id = s.id AND x.code = sub.code);
