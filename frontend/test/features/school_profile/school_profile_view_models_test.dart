@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -13,6 +15,7 @@ import 'package:school_platform/shared/school_config/campus_form.dart';
 import 'package:school_platform/shared/school_config/profile_form.dart';
 import 'package:school_platform/features/school_profile/presentation/view_models/campus_edit_view_model.dart';
 import 'package:school_platform/features/school_profile/presentation/view_models/profile_edit_view_model.dart';
+import 'package:school_platform/features/school_profile/presentation/view_models/school_code_view_model.dart';
 import 'package:school_platform/features/school_profile/presentation/view_models/school_profile_view_model.dart';
 
 import 'package:school_platform/shared/forms/current_year.dart';
@@ -419,6 +422,256 @@ void main() {
         await vm.reload();
         expect(sub.read().original?.version, 7);
         expect(sub.read().form.failure, isNull);
+      },
+    );
+  });
+
+  group('set school code (M2-01b)', () {
+    late SchoolProfile original;
+    late ProviderSubscription<SchoolCodeState> sub;
+
+    Future<void> open() async {
+      await start(withRoles: const <String>['PRINCIPAL']);
+      original = await c.read(schoolProfileControllerProvider.future);
+      sub = c.listen(schoolCodeViewModelProvider(original), (_, _) {});
+    }
+
+    SchoolCodeState state() => sub.read();
+    SchoolCodeViewModel vm() =>
+        c.read(schoolCodeViewModelProvider(original).notifier);
+    SchoolProfile shown() => c.read(schoolProfileControllerProvider).value!;
+
+    SchoolProfile finalizedProfile({int version = 4}) => profileOf(
+      profileJson(
+        code: 'OTHER-1',
+        codeFinalizedAt: '2026-12-17T12:00:00Z',
+        version: version,
+      ),
+    );
+
+    Future<void> confirmCode(String code) async {
+      vm().change(code);
+      vm().review();
+      expect(state().step, SchoolCodeStep.confirm);
+      await vm().confirm();
+    }
+
+    test('only PRINCIPAL is shown the action (UX only)', () async {
+      await start(withRoles: const <String>['PRINCIPAL']);
+      expect(c.read(canFinalizeSchoolCodeProvider), isTrue);
+    });
+
+    for (final String role in <String>[
+      'SCHOOL_ADMIN',
+      'TEACHER',
+      'NON_TEACHING_STAFF',
+      'STUDENT',
+      'PARENT',
+    ]) {
+      test('$role is not shown the action', () async {
+        await start(withRoles: <String>[role]);
+        expect(c.read(canFinalizeSchoolCodeProvider), isFalse);
+      });
+    }
+
+    test('invalid codes stay on the field and send nothing', () async {
+      await open();
+      expect(state().canReview, isFalse);
+      for (final (String code, String error) in <(String, String)>[
+        ('TMP-ABCD', Strings.errSchoolCodeTemporary),
+        ('ADMIN', Strings.errSchoolCodeReserved),
+        ('abcd', Strings.errSchoolCodeFormat),
+        ('1234', Strings.errSchoolCodeLetter),
+      ]) {
+        vm().change(code);
+        vm().review();
+        expect(state().step, SchoolCodeStep.entry, reason: code);
+        expect(state().codeError, error, reason: code);
+      }
+      await vm().confirm();
+      expect(repo.finalizations, isEmpty);
+    });
+
+    test('confirm is required: review alone sends nothing; back keeps the '
+        'code', () async {
+      await open();
+      vm().change('SPS-BLR');
+      vm().review();
+      expect(state().step, SchoolCodeStep.confirm);
+      vm().back();
+      expect(state().step, SchoolCodeStep.entry);
+      expect(state().code, 'SPS-BLR');
+      expect(repo.finalizations, isEmpty);
+    });
+
+    test('success: the code and version are sent once; the screen shows '
+        'the permanent code', () async {
+      await open();
+      await confirmCode('SPS-BLR');
+      expect(repo.finalizations, <(String, int)>[('SPS-BLR', 3)]);
+      expect(state().form.done, isTrue);
+      expect(shown().code, 'SPS-BLR');
+      expect(shown().codeFinalizedAt, isNotNull);
+    });
+
+    test('a second confirm while saving is ignored', () async {
+      await open();
+      repo.writeGate = Completer<void>();
+      vm().change('SPS-BLR');
+      vm().review();
+      final Future<void> first = vm().confirm();
+      expect(state().form.saving, isTrue);
+      expect(state().canConfirm, isFalse);
+      await vm().confirm();
+      repo.writeGate!.complete();
+      await first;
+      expect(repo.finalizations, hasLength(1));
+    });
+
+    test('DUPLICATE_CODE: back to the field with the client string', () async {
+      await open();
+      repo.finalizeFailures.add(
+        const ApiFailure(
+          ApiFailureKind.duplicateCode,
+          code: 'DUPLICATE_CODE',
+          fieldErrors: <String, String>{'code': 'server text'},
+        ),
+      );
+      await confirmCode('SPS-BLR');
+      expect(state().step, SchoolCodeStep.entry);
+      expect(state().codeError, Strings.errSchoolCodeUsed);
+      expect(state().message, isNull);
+      expect(state().form.saving, isFalse);
+      vm().change('SPS-BLR2');
+      expect(state().codeError, isNull);
+    });
+
+    test(
+      'server VALIDATION_FAILED: back to the field with its error',
+      () async {
+        await open();
+        repo.finalizeFailures.add(
+          const ApiFailure(
+            ApiFailureKind.validation,
+            code: 'VALIDATION_FAILED',
+            fieldErrors: <String, String>{'code': 'Not allowed.'},
+          ),
+        );
+        await confirmCode('SPS-BLR');
+        expect(state().step, SchoolCodeStep.entry);
+        expect(state().codeError, 'Not allowed.');
+      },
+    );
+
+    test('SCHOOL_CODE_STATE_CONFLICT: reload, already-set message, nothing '
+        'more can be sent', () async {
+      await open();
+      repo.finalizeFailures.add(
+        const ApiFailure(
+          ApiFailureKind.stateConflict,
+          code: 'SCHOOL_CODE_STATE_CONFLICT',
+        ),
+      );
+      repo.profile = finalizedProfile();
+      await confirmCode('SPS-BLR');
+      expect(state().alreadySet, isTrue);
+      expect(state().message, Strings.errSchoolCodeAlreadySet);
+      expect(state().canConfirm, isFalse);
+      expect(state().canReview, isFalse);
+      expect(shown().codeFinalizedAt, isNotNull);
+      await vm().confirm();
+      expect(repo.finalizations, hasLength(1));
+    });
+
+    test('VERSION_CONFLICT: reload, back to the confirmation with the same '
+        'code and the new version; never resent automatically', () async {
+      await open();
+      repo.finalizeFailures.add(
+        const ApiFailure(ApiFailureKind.versionConflict),
+      );
+      // Someone edited the profile meanwhile.
+      repo.profile = profileOf(profileJson(version: 5));
+      final int loads = repo.loads;
+      await confirmCode('SPS-BLR');
+
+      expect(repo.loads, loads + 1);
+      expect(repo.finalizations, <(String, int)>[('SPS-BLR', 3)]);
+      expect(state().step, SchoolCodeStep.confirm);
+      expect(state().code, 'SPS-BLR');
+      expect(state().original.version, 5);
+      expect(state().message, Strings.errSchoolCodeDetailsChanged);
+      expect(state().offerReload, isFalse);
+      expect(state().form.saving, isFalse);
+      expect(state().form.done, isFalse);
+      expect(state().canConfirm, isTrue);
+
+      // Only a new confirmation sends it, with the new version.
+      await vm().confirm();
+      expect(repo.finalizations, <(String, int)>[
+        ('SPS-BLR', 3),
+        ('SPS-BLR', 5),
+      ]);
+      expect(state().form.done, isTrue);
+      expect(shown().code, 'SPS-BLR');
+    });
+
+    test('VERSION_CONFLICT with a failed reload: the conflict message and '
+        'Reload are offered', () async {
+      await open();
+      repo
+        ..finalizeFailures.add(const ApiFailure(ApiFailureKind.versionConflict))
+        ..loadFailure = const ApiFailure(ApiFailureKind.network);
+      await confirmCode('SPS-BLR');
+      expect(repo.finalizations, hasLength(1));
+      expect(state().message, Strings.errVersionConflict);
+      expect(state().offerReload, isTrue);
+      await vm().reload();
+      expect(state().message, isNull);
+      expect(state().form.saving, isFalse);
+    });
+
+    test('VERSION_CONFLICT after someone set the code: no retry, '
+        'already set', () async {
+      await open();
+      repo.finalizeFailures.add(
+        const ApiFailure(ApiFailureKind.versionConflict),
+      );
+      repo.profile = finalizedProfile();
+      await confirmCode('SPS-BLR');
+      expect(repo.finalizations, hasLength(1));
+      expect(state().alreadySet, isTrue);
+    });
+
+    test('PERMISSION_DENIED and network failures keep the confirmation with '
+        'a fixed message', () async {
+      await open();
+      repo.finalizeFailures.add(
+        const ApiFailure(
+          ApiFailureKind.permissionDenied,
+          detail: 'SERVER DETAIL',
+        ),
+      );
+      await confirmCode('SPS-BLR');
+      expect(state().step, SchoolCodeStep.confirm);
+      expect(state().message, Strings.errPermissionDenied);
+      expect(state().form.saving, isFalse);
+
+      repo.finalizeFailures.add(const ApiFailure(ApiFailureKind.network));
+      await vm().confirm();
+      expect(state().message, Strings.errNetwork);
+      // Retrying works once the connection is back.
+      await vm().confirm();
+      expect(state().form.done, isTrue);
+    });
+
+    test(
+      'the profile shown elsewhere is untouched by a failed attempt',
+      () async {
+        await open();
+        repo.finalizeFailures.add(const ApiFailure(ApiFailureKind.network));
+        await confirmCode('SPS-BLR');
+        expect(shown().code, 'SPS-001');
+        expect(shown().codeFinalizedAt, isNull);
       },
     );
   });

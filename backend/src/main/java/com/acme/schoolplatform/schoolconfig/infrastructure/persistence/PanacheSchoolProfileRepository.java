@@ -10,6 +10,8 @@ import io.quarkus.hibernate.orm.panache.PanacheRepositoryBase;
 import io.quarkus.panache.common.Page;
 import io.quarkus.panache.common.Sort;
 import jakarta.enterprise.context.ApplicationScoped;
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 @ApplicationScoped
@@ -17,6 +19,15 @@ public class PanacheSchoolProfileRepository
         implements SchoolProfileRepository, PanacheRepositoryBase<SchoolEntity, Long> {
 
     private static final Sort BY_NAME = Sort.ascending("name").and("id");
+
+    /** One UPDATE writes the code, its finalization instant and the version (ADR-029). */
+    private static final String FINALIZE_CODE = "UPDATE SchoolEntity s SET s.code = :code,"
+            + " s.codeFinalizedAt = :finalizedAt, s.version = s.version + 1"
+            + " WHERE s.id = :id AND s.version = :version AND s.codeFinalizedAt IS NULL";
+
+    /** A current (locking) read, so it sees a finalization committed after this transaction began. */
+    private static final String CODE_FINALIZED_FOR_UPDATE =
+            "SELECT code_finalized_at IS NOT NULL FROM schools WHERE id = ?1 FOR UPDATE";
 
     @Override
     public Optional<SchoolProfile> find(Long schoolId) {
@@ -39,6 +50,34 @@ public class PanacheSchoolProfileRepository
     @Override
     public boolean existsByCode(String code) {
         return count("code", code) > 0;
+    }
+
+    @Override
+    public boolean existsByCodeOtherThan(String code, Long schoolId) {
+        return count("code = ?1 AND id <> ?2", code, schoolId) > 0;
+    }
+
+    @Override
+    public Optional<SchoolProfile> finalizeCode(Long schoolId, long expectedVersion, String code,
+            Instant finalizedAt) {
+        // A concurrent finalization of the same code by another school fails here on uq_schools_code.
+        int updated = getEntityManager().createQuery(FINALIZE_CODE).setParameter("code", code)
+                .setParameter("finalizedAt", finalizedAt).setParameter("id", schoolId)
+                .setParameter("version", expectedVersion).executeUpdate();
+        if (updated == 0) {
+            return Optional.empty();
+        }
+        SchoolEntity entity = findById(schoolId);
+        // The bulk update bypassed the persistence context: reload the managed row.
+        getEntityManager().refresh(entity);
+        return Optional.of(toDomain(entity));
+    }
+
+    @Override
+    public boolean isCodeFinalizedForUpdate(Long schoolId) {
+        List<?> rows = getEntityManager().createNativeQuery(CODE_FINALIZED_FOR_UPDATE).setParameter(1, schoolId)
+                .getResultList();
+        return !rows.isEmpty() && rows.get(0) instanceof Number n && n.intValue() == 1;
     }
 
     @Override
@@ -85,9 +124,9 @@ public class PanacheSchoolProfileRepository
     }
 
     static SchoolProfile toDomain(SchoolEntity e) {
-        return new SchoolProfile(e.id, e.code, e.name, e.shortName, e.board, e.managementType, e.affiliationNumber,
-                e.udiseCode, e.establishedYear, e.mediumOfInstruction, e.contactPhoneE164, e.contactEmail,
-                e.websiteUrl, e.timezone, e.defaultLanguage, e.status, e.version);
+        return new SchoolProfile(e.id, e.code, e.codeFinalizedAt, e.name, e.shortName, e.board, e.managementType,
+                e.affiliationNumber, e.udiseCode, e.establishedYear, e.mediumOfInstruction, e.contactPhoneE164,
+                e.contactEmail, e.websiteUrl, e.timezone, e.defaultLanguage, e.status, e.version);
     }
 
     static RegisteredSchool toRegistered(SchoolEntity e) {

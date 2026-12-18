@@ -14,6 +14,27 @@ abstract final class FieldRules {
   static final RegExp _httpsUrl = RegExp(r'^https://[^\s]+$');
   static final RegExp _campusCode = RegExp(r'^[A-Z0-9][A-Z0-9-]{1,19}$');
   static final RegExp _separators = RegExp(r'[\s-]');
+  static final RegExp _schoolCode = RegExp(
+    r'^[A-Z0-9][A-Z0-9-]{2,18}[A-Z0-9]$',
+  );
+  static final RegExp _letter = RegExp(r'[A-Z]');
+
+  /// Prefix of the temporary codes issued at school creation (ADR-028).
+  static const String temporarySchoolCodePrefix = 'TMP-';
+
+  /// Words a permanent school code may not be (ADR-029).
+  static const Set<String> reservedSchoolCodes = <String>{
+    'ADMIN',
+    'PLATFORM',
+    'SYSTEM',
+    'SUPPORT',
+    'ROOT',
+    'API',
+    'TEST',
+    'DEMO',
+    'NULL',
+    'NONE',
+  };
 
   /// Text that is stored as sent: never only spaces, never padded (values
   /// are not trimmed, ADR-015), at most [max] characters.
@@ -96,4 +117,30 @@ abstract final class FieldRules {
 
   static String? campusCode(String value) =>
       _campusCode.hasMatch(value) ? null : Strings.errCampusCode;
+
+  /// The permanent school code (ADR-029): 4 to 20 upper-case letters,
+  /// digits and hyphens, starting and ending with a letter or digit, no
+  /// `--`, at least one letter, no `TMP-` prefix, not a reserved word. Never
+  /// trimmed or upper-cased here: the input formatter upper-cases as typed.
+  static String? schoolCode(String value) {
+    if (value.isEmpty) {
+      return Strings.errRequired;
+    }
+    if (!_schoolCode.hasMatch(value)) {
+      return Strings.errSchoolCodeFormat;
+    }
+    if (value.contains('--')) {
+      return Strings.errSchoolCodeDoubleHyphen;
+    }
+    if (!_letter.hasMatch(value)) {
+      return Strings.errSchoolCodeLetter;
+    }
+    if (value.startsWith(temporarySchoolCodePrefix)) {
+      return Strings.errSchoolCodeTemporary;
+    }
+    if (reservedSchoolCodes.contains(value)) {
+      return Strings.errSchoolCodeReserved;
+    }
+    return null;
+  }
 }

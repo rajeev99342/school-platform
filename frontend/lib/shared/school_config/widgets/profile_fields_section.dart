@@ -6,6 +6,7 @@ import '../../forms/edit_form_state.dart';
 import '../../forms/form_dialog.dart';
 import '../profile_form.dart';
 import '../reference_data.dart';
+import 'school_code_status_chip.dart';
 
 /// The school profile fields (ADR-027) of a form: text fields, the board,
 /// management type and time zone dropdowns. Used by the School Admin's
@@ -21,6 +22,8 @@ class ProfileFieldsSection extends StatefulWidget {
     this.keyPrefix = 'profile-field',
     this.schoolCode,
     this.managementTypeUnset = true,
+    this.showCodeStatus = false,
+    this.codeFinalizedAt,
   });
 
   final EditFormState form;
@@ -35,6 +38,12 @@ class ProfileFieldsSection extends StatefulWidget {
   /// Offer "Not set" for the management type: only while it is unset (it
   /// cannot be cleared once set).
   final bool managementTypeUnset;
+
+  /// Show the Temporary or Permanent chip next to [schoolCode] (ADR-029).
+  final bool showCodeStatus;
+
+  /// When the code was made permanent; null while it is temporary.
+  final DateTime? codeFinalizedAt;
 
   @override
   State<ProfileFieldsSection> createState() => _ProfileFieldsSectionState();
@@ -133,10 +142,22 @@ class _ProfileFieldsSectionState extends State<ProfileFieldsSection> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         if (code != null) ...<Widget>[
-          Text(
-            '${Strings.fieldSchoolCode}: $code',
-            key: const Key('profile-code-readonly'),
-            style: Theme.of(context).textTheme.bodyMedium,
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              Text(
+                '${Strings.fieldSchoolCode}: $code',
+                key: const Key('profile-code-readonly'),
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              if (widget.showCodeStatus)
+                SchoolCodeStatusChip(
+                  key: const Key('profile-code-status'),
+                  finalizedAt: widget.codeFinalizedAt,
+                ),
+            ],
           ),
           const SizedBox(height: 16),
         ],

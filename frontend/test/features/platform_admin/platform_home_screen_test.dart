@@ -58,6 +58,67 @@ void main() {
   }
 
   group('school list', () {
+    testWidgets('Temporary or Permanent code chip per school (M2-01b), also '
+        'in the edit dialog; mobile width', (WidgetTester tester) async {
+      repo.schools = <PlatformSchool>[
+        platformSchoolOf(platformSchoolJson()),
+        platformSchoolOf(
+          platformSchoolJson(
+            id: 2,
+            name: 'Second Synthetic School',
+            code: 'SSS-BLR',
+            codeFinalizedAt: '2026-12-01T12:00:00Z',
+          ),
+        ),
+      ];
+      await pump(tester, size: const Size(400, 800));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('school-code-status-1')),
+          matching: find.text(Strings.codeTemporary),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('school-code-status-2')),
+          matching: find.text(Strings.codePermanent),
+        ),
+        findsOneWidget,
+      );
+
+      await openMenu(tester, 2, 'edit');
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('profile-code-status')),
+          matching: find.text(Strings.codePermanent),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('${Strings.fieldSchoolCode}: SSS-BLR'), findsOneWidget);
+      await tester.tap(find.byTooltip(Strings.cancel));
+      await tester.pumpAndSettle();
+
+      await openMenu(tester, 1, 'edit');
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('profile-code-status')),
+          matching: find.text(Strings.codeTemporary),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Add school shows no code chip', (WidgetTester tester) async {
+      await pump(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('add-school')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('profile-code-status')), findsNothing);
+    });
+
     testWidgets('loading, then name, code, place and status chip', (
       WidgetTester tester,
     ) async {

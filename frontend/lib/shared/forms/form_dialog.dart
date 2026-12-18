@@ -38,6 +38,9 @@ class FormDialogFrame extends StatelessWidget {
     this.message,
     this.onReload,
     this.saveKey,
+    this.saveLabel = Strings.save,
+    this.cancelLabel = Strings.cancel,
+    this.onCancel,
   });
 
   final String title;
@@ -52,6 +55,11 @@ class FormDialogFrame extends StatelessWidget {
   /// Shown next to [message] when a reload is offered (version conflict).
   final VoidCallback? onReload;
   final Key? saveKey;
+  final String saveLabel;
+  final String cancelLabel;
+
+  /// The secondary action; null closes the dialog.
+  final VoidCallback? onCancel;
 
   @override
   Widget build(BuildContext context) {
@@ -116,14 +124,17 @@ class FormDialogFrame extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.end,
               children: <Widget>[
                 TextButton(
-                  onPressed: saving ? null : () => Navigator.of(context).pop(),
-                  child: const Text(Strings.cancel),
+                  key: const Key('form-cancel'),
+                  onPressed: saving
+                      ? null
+                      : onCancel ?? () => Navigator.of(context).pop(),
+                  child: Text(cancelLabel),
                 ),
                 const SizedBox(width: 12),
                 FilledButton(
                   key: saveKey,
                   onPressed: canSave ? onSave : null,
-                  child: const Text(Strings.save),
+                  child: Text(saveLabel),
                 ),
               ],
             ),

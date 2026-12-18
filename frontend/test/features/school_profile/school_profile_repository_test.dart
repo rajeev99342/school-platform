@@ -311,4 +311,93 @@ void main() {
       );
     });
   });
+
+  group('finalizeCode (M2-01b)', () {
+    test('POST /school/code-finalization with X-School-Id; code and version '
+        'sent as given; codeFinalizedAt read back', () async {
+      setUpWith(<CannedResponse>[
+        CannedResponse(
+          200,
+          profileJson(
+            version: 4,
+            code: 'SPS-BLR',
+            codeFinalizedAt: '2026-12-18T12:00:00Z',
+          ),
+        ),
+      ]);
+
+      final SchoolProfile profile = await repository.finalizeCode(
+        code: 'SPS-BLR',
+        version: 3,
+      );
+
+      expect(lastRequest().method, 'POST');
+      expect(lastRequest().uri.path, '/api/v1/school/code-finalization');
+      expect(lastRequest().contentType, startsWith('application/json'));
+      expect(header(lastRequest(), 'x-school-id'), '7');
+      expect(lastBody(), <String, Object?>{'code': 'SPS-BLR', 'version': 3});
+      expect(profile.code, 'SPS-BLR');
+      expect(profile.codeFinalizedAt, DateTime.utc(2026, 12, 18, 12));
+      expect(profile.version, 4);
+    });
+
+    test('the code is never trimmed or upper-cased by the client', () async {
+      setUpWith(<CannedResponse>[CannedResponse(200, profileJson())]);
+      await repository.finalizeCode(code: ' sps-blr', version: 3);
+      expect(lastBody()['code'], ' sps-blr');
+    });
+
+    test('a temporary profile has no codeFinalizedAt', () async {
+      setUpWith(<CannedResponse>[
+        CannedResponse(200, profileJson(code: 'TMP-23456789')),
+      ]);
+      final SchoolProfile profile = await repository.getProfile();
+      expect(profile.codeFinalizedAt, isNull);
+    });
+
+    Future<ApiFailure> failureOf(CannedResponse response) async {
+      setUpWith(<CannedResponse>[response]);
+      try {
+        await repository.finalizeCode(code: 'SPS-BLR', version: 3);
+      } on ApiFailure catch (f) {
+        return f;
+      }
+      fail('expected an ApiFailure');
+    }
+
+    final Map<String, (int, ApiFailureKind)> cases =
+        <String, (int, ApiFailureKind)>{
+          'SCHOOL_CODE_STATE_CONFLICT': (409, ApiFailureKind.stateConflict),
+          'DUPLICATE_CODE': (409, ApiFailureKind.duplicateCode),
+          'VERSION_CONFLICT': (409, ApiFailureKind.versionConflict),
+          'PERMISSION_DENIED': (403, ApiFailureKind.permissionDenied),
+          'INVALID_REQUEST': (400, ApiFailureKind.invalidRequest),
+        };
+    cases.forEach((String code, (int, ApiFailureKind) c) {
+      test('$code -> ${c.$2}', () async {
+        final ApiFailure f = await failureOf(
+          CannedResponse(c.$1, problemJson(c.$1, code, detail: 'why')),
+        );
+        expect(f.kind, c.$2);
+        expect(f.code, code);
+      });
+    });
+
+    test('VALIDATION_FAILED keeps the code field error', () async {
+      final ApiFailure f = await failureOf(
+        CannedResponse(
+          400,
+          problemJson(
+            400,
+            'VALIDATION_FAILED',
+            fieldErrors: <String, String>{'code': 'must not start with TMP-'},
+          ),
+        ),
+      );
+      expect(f.kind, ApiFailureKind.validation);
+      expect(f.fieldErrors, <String, String>{
+        'code': 'must not start with TMP-',
+      });
+    });
+  });
 }

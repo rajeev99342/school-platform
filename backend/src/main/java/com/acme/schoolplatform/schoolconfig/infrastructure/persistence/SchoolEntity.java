@@ -16,9 +16,11 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 /**
- * Maps the Flyway-owned {@code schools} table (V1, V4). Schools are inserted only by the platform
- * create (ADR-028); {@code code} and {@code default_language} are set at insert and never updated,
- * and {@code status} is written only by the platform status change. Identity keeps reading schools
+ * Maps the Flyway-owned {@code schools} table (V1, V4, V6). Schools are inserted only by the platform
+ * create (ADR-028); {@code default_language} is set at insert and never updated, and {@code status}
+ * is written only by the platform status change. {@code code} and {@code code_finalized_at} are not
+ * updatable through this entity, so no profile PATCH can change them: only the bulk update of
+ * {@code PanacheSchoolProfileRepository.finalizeCode} (ADR-029) writes them, together. Identity keeps reading schools
  * through native joins.
  */
 @Entity
@@ -33,6 +35,10 @@ public class SchoolEntity {
 
     @Column(name = "code", length = 40, nullable = false, updatable = false)
     public String code;
+
+    /** Null until the Principal sets the permanent code (ADR-029); DATETIME(6), UTC. */
+    @Column(name = "code_finalized_at", insertable = false, updatable = false)
+    public Instant codeFinalizedAt;
 
     @Column(name = "name", length = 200, nullable = false)
     public String name;

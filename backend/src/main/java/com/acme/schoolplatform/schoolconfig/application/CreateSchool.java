@@ -85,8 +85,8 @@ public class CreateSchool {
         PlatformAccess access = platformAdmin.require(PlatformPermission.SCHOOL_CREATE);
 
         FieldErrors errors = new FieldErrors(c.inputErrors());
-        SchoolProfile blank = new SchoolProfile(null, null, null, null, SchoolBoard.CBSE, null, null, null, null,
-                null, null, null, null, DEFAULT_TIMEZONE, PlatformSchoolRules.DEFAULT_LANGUAGE,
+        SchoolProfile blank = new SchoolProfile(null, null, null, null, null, SchoolBoard.CBSE, null, null, null,
+                null, null, null, null, null, DEFAULT_TIMEZONE, PlatformSchoolRules.DEFAULT_LANGUAGE,
                 PlatformSchoolRules.ACTIVE, 0);
         SchoolProfile profile = SchoolProfilePatcher.apply(blank, new SchoolProfilePatcher.Patch(
                 requiredText(errors, "name", c.name()), requiredText(errors, "shortName", c.shortName()), c.board(),
@@ -97,9 +97,9 @@ public class CreateSchool {
         errors.throwIfAny();
 
         String code = temporaryCode();
-        RegisteredSchool school = profiles.insert(new SchoolProfile(null, code, profile.name(), profile.shortName(),
-                profile.board(), profile.managementType(), profile.affiliationNumber(), profile.udiseCode(),
-                profile.establishedYear(), profile.mediumOfInstruction(), profile.contactPhone(),
+        RegisteredSchool school = profiles.insert(new SchoolProfile(null, code, null, profile.name(),
+                profile.shortName(), profile.board(), profile.managementType(), profile.affiliationNumber(),
+                profile.udiseCode(), profile.establishedYear(), profile.mediumOfInstruction(), profile.contactPhone(),
                 profile.contactEmail(), profile.website(), profile.timezone(), profile.defaultLanguage(),
                 profile.status(), 0));
         Long schoolId = school.profile().id();

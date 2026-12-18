@@ -80,8 +80,8 @@ class PlatformSchoolResourceTest {
     private static final Pattern TEMPORARY_CODE = Pattern.compile("^TMP-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8}$");
     private static final AtomicLong SEQ = new AtomicLong();
 
-    private static final Set<String> PROFILE_KEYS = Set.of("id", "code", "name", "shortName", "board",
-            "managementType", "affiliationNumber", "udiseCode", "establishedYear", "mediumOfInstruction",
+    private static final Set<String> PROFILE_KEYS = Set.of("id", "code", "codeFinalizedAt", "name", "shortName",
+            "board", "managementType", "affiliationNumber", "udiseCode", "establishedYear", "mediumOfInstruction",
             "contactPhone", "contactEmail", "website", "timezone", "defaultLanguage", "status", "version");
     private static final Set<String> CAMPUS_KEYS = Set.of("id", "code", "name", "address", "isDefault", "status",
             "version");
@@ -231,6 +231,8 @@ class PlatformSchoolResourceTest {
         String id = profile.get("id").asText();
         assertEquals(new TreeSet<>(PROFILE_KEYS), keys(profile));
         assertTrue(TEMPORARY_CODE.matcher(profile.get("code").asText()).matches(), profile.get("code").asText());
+        // ADR-029: a new school's temporary code is not finalized.
+        assertTrue(profile.get("codeFinalizedAt").isNull());
         assertEquals(name, profile.get("name").asText());
         assertEquals("PSS", profile.get("shortName").asText());
         assertEquals("CBSE", profile.get("board").asText());

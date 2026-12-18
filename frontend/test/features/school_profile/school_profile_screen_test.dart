@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -37,6 +39,7 @@ void main() {
   Future<void> pump(
     WidgetTester tester, {
     bool canEdit = true,
+    bool canFinalize = false,
     Size size = const Size(1200, 1000),
   }) async {
     tester.view.physicalSize = size;
@@ -49,6 +52,7 @@ void main() {
           schoolProfileRepositoryProvider.overrideWithValue(repo),
           activeSchoolControllerProvider.overrideWith(_FixedSchool.new),
           canEditSchoolProfileProvider.overrideWithValue(canEdit),
+          canFinalizeSchoolCodeProvider.overrideWithValue(canFinalize),
           currentYearProvider.overrideWithValue(2026),
         ],
         child: const MaterialApp(home: Scaffold(body: SchoolProfileScreen())),
@@ -383,6 +387,243 @@ void main() {
       await tester.pumpAndSettle();
       expect(repo.campusPatches.single.$2.name, 'Annex Block');
       expect(find.text('Annex Block'), findsOneWidget);
+    });
+  });
+
+  group('permanent school code (M2-01b)', () {
+    const String warning =
+        'Your school code will be SPS-BLR. This is permanent. It cannot be '
+        'changed later, by you or anyone else. Staff and parents will use '
+        'it to find your school. Do not include student or staff names, '
+        'phone numbers or other personal details.';
+
+    setUp(() {
+      repo.profile = profileOf(profileJson(code: 'TMP-23456789'));
+    });
+
+    Finder codeField() => find.byKey(const Key('school-code-field'));
+
+    Future<void> openDialog(WidgetTester tester) async {
+      await tester.tap(find.byKey(const Key('school-code-set')));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> enterAndContinue(WidgetTester tester, String code) async {
+      await type(tester, codeField(), code);
+      await tester.tap(find.byKey(const Key('school-code-continue')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('Principal: Temporary chip, set the code after the '
+        'permanence warning; then Permanent since and no button', (
+      WidgetTester tester,
+    ) async {
+      await pump(tester, canFinalize: true);
+      await tester.pumpAndSettle();
+      expect(find.text('TMP-23456789'), findsOneWidget);
+      expect(find.text(Strings.codeTemporary), findsOneWidget);
+      expect(find.byKey(const Key('school-code-hint')), findsNothing);
+
+      await openDialog(tester);
+      expect(find.text('Current code: TMP-23456789'), findsOneWidget);
+      // Typed in lower case: the formatter upper-cases it.
+      await enterAndContinue(tester, 'sps-blr');
+
+      expect(find.text(Strings.confirmSchoolCodeTitle), findsOneWidget);
+      expect(find.text(warning), findsOneWidget);
+      expect(find.text(Strings.goBack), findsOneWidget);
+      expect(find.text(Strings.setCodePermanently), findsOneWidget);
+      expect(repo.finalizations, isEmpty);
+
+      await tester.tap(find.byKey(const Key('school-code-confirm')));
+      await tester.pumpAndSettle();
+
+      expect(repo.finalizations, <(String, int)>[('SPS-BLR', 3)]);
+      expect(find.byType(Dialog), findsNothing);
+      expect(find.text(Strings.schoolCodeSet), findsOneWidget);
+      expect(find.text('SPS-BLR'), findsOneWidget);
+      expect(find.text('Permanent since 18 Dec 2026'), findsOneWidget);
+      expect(find.byKey(const Key('school-code-set')), findsNothing);
+      expect(find.byKey(const Key('school-code-hint')), findsNothing);
+    });
+
+    testWidgets('other roles: read-only code with the hint, no button', (
+      WidgetTester tester,
+    ) async {
+      await pump(tester);
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.codeTemporary), findsOneWidget);
+      expect(find.byKey(const Key('school-code-set')), findsNothing);
+      expect(find.text(Strings.schoolCodeFinalizerHint), findsOneWidget);
+    });
+
+    testWidgets('a finalized code shows Permanent since, for every role', (
+      WidgetTester tester,
+    ) async {
+      repo.profile = profileOf(
+        profileJson(code: 'SPS-BLR', codeFinalizedAt: '2026-11-02T12:00:00Z'),
+      );
+      await pump(tester, canFinalize: true);
+      await tester.pumpAndSettle();
+      expect(find.text('Permanent since 2 Nov 2026'), findsOneWidget);
+      expect(find.byKey(const Key('school-code-set')), findsNothing);
+      expect(find.byKey(const Key('school-code-hint')), findsNothing);
+    });
+
+    testWidgets('client rules block the request: TMP- prefix, reserved word '
+        'and format', (WidgetTester tester) async {
+      await pump(tester, canFinalize: true);
+      await tester.pumpAndSettle();
+      await openDialog(tester);
+
+      await enterAndContinue(tester, 'TMP-ABCD');
+      expect(find.text(Strings.errSchoolCodeTemporary), findsOneWidget);
+      expect(find.text(Strings.confirmSchoolCodeTitle), findsNothing);
+
+      await type(tester, codeField(), 'admin');
+      expect(find.text(Strings.errSchoolCodeReserved), findsOneWidget);
+
+      await type(tester, codeField(), 'AB--CD');
+      expect(find.text(Strings.errSchoolCodeDoubleHyphen), findsOneWidget);
+
+      await type(tester, codeField(), '-AB');
+      expect(find.text(Strings.errSchoolCodeFormat), findsOneWidget);
+      await tester.tap(find.byKey(const Key('school-code-continue')));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.confirmSchoolCodeTitle), findsNothing);
+      expect(repo.finalizations, isEmpty);
+    });
+
+    testWidgets('Go back keeps the code; nothing is sent', (
+      WidgetTester tester,
+    ) async {
+      await pump(tester, canFinalize: true);
+      await tester.pumpAndSettle();
+      await openDialog(tester);
+      await enterAndContinue(tester, 'SPS-BLR');
+      await tester.tap(find.byKey(const Key('form-cancel')));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.setSchoolCode), findsWidgets);
+      expect(tester.widget<TextField>(codeField()).controller!.text, 'SPS-BLR');
+      expect(repo.finalizations, isEmpty);
+    });
+
+    testWidgets('DUPLICATE_CODE: back to the field with its error', (
+      WidgetTester tester,
+    ) async {
+      repo.finalizeFailures.add(
+        const ApiFailure(
+          ApiFailureKind.duplicateCode,
+          code: 'DUPLICATE_CODE',
+          detail: 'SERVER DETAIL',
+        ),
+      );
+      await pump(tester, canFinalize: true);
+      await tester.pumpAndSettle();
+      await openDialog(tester);
+      await enterAndContinue(tester, 'SPS-BLR');
+      await tester.tap(find.byKey(const Key('school-code-confirm')));
+      await tester.pumpAndSettle();
+
+      expect(find.text(Strings.errSchoolCodeUsed), findsOneWidget);
+      expect(find.byKey(const Key('form-message')), findsNothing);
+      expect(find.textContaining('SERVER DETAIL'), findsNothing);
+      expect(codeField(), findsOneWidget);
+
+      // A new code clears the error and can be sent.
+      await enterAndContinue(tester, 'SPS-BLR2');
+      await tester.tap(find.byKey(const Key('school-code-confirm')));
+      await tester.pumpAndSettle();
+      expect(repo.finalizations.last, ('SPS-BLR2', 3));
+      expect(find.byType(Dialog), findsNothing);
+    });
+
+    testWidgets('SCHOOL_CODE_STATE_CONFLICT: reloads and says the code is '
+        'already set; nothing more can be sent', (WidgetTester tester) async {
+      await pump(tester, canFinalize: true);
+      await tester.pumpAndSettle();
+      await openDialog(tester);
+      await enterAndContinue(tester, 'SPS-BLR');
+      // Someone else set it meanwhile.
+      repo
+        ..finalizeFailures.add(
+          const ApiFailure(
+            ApiFailureKind.stateConflict,
+            code: 'SCHOOL_CODE_STATE_CONFLICT',
+          ),
+        )
+        ..profile = profileOf(
+          profileJson(
+            code: 'OTHER-1',
+            codeFinalizedAt: '2026-12-17T12:00:00Z',
+            version: 4,
+          ),
+        );
+      final int loads = repo.loads;
+      await tester.tap(find.byKey(const Key('school-code-confirm')));
+      await tester.pumpAndSettle();
+
+      expect(repo.loads, loads + 1);
+      expect(find.text(Strings.errSchoolCodeAlreadySet), findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(find.byKey(const Key('school-code-continue')))
+            .onPressed,
+        isNull,
+      );
+      await tester.tap(find.byTooltip(Strings.cancel));
+      await tester.pumpAndSettle();
+      expect(find.text('Permanent since 17 Dec 2026'), findsOneWidget);
+      expect(find.byKey(const Key('school-code-set')), findsNothing);
+    });
+
+    testWidgets('VERSION_CONFLICT: still on the confirmation with a message; '
+        'sent again only when confirmed again', (WidgetTester tester) async {
+      await pump(tester, canFinalize: true);
+      await tester.pumpAndSettle();
+      await openDialog(tester);
+      await enterAndContinue(tester, 'SPS-BLR');
+      repo
+        ..finalizeFailures.add(const ApiFailure(ApiFailureKind.versionConflict))
+        ..profile = profileOf(profileJson(code: 'TMP-23456789', version: 5));
+      await tester.tap(find.byKey(const Key('school-code-confirm')));
+      await tester.pumpAndSettle();
+
+      expect(repo.finalizations, <(String, int)>[('SPS-BLR', 3)]);
+      expect(find.text(Strings.errSchoolCodeDetailsChanged), findsOneWidget);
+      expect(find.text(warning), findsOneWidget);
+      expect(find.byKey(const Key('form-reload')), findsNothing);
+
+      await tester.tap(find.byKey(const Key('school-code-confirm')));
+      await tester.pumpAndSettle();
+      expect(repo.finalizations.last, ('SPS-BLR', 5));
+      expect(find.byType(Dialog), findsNothing);
+    });
+
+    testWidgets('the confirm button is disabled while saving', (
+      WidgetTester tester,
+    ) async {
+      repo.writeGate = Completer<void>();
+      await pump(tester, canFinalize: true);
+      await tester.pumpAndSettle();
+      await openDialog(tester);
+      await enterAndContinue(tester, 'SPS-BLR');
+      await tester.tap(find.byKey(const Key('school-code-confirm')));
+      await tester.pump();
+
+      expect(button(tester, 'school-code-confirm').onPressed, isNull);
+      expect(
+        tester
+            .widget<TextButton>(find.byKey(const Key('form-cancel')))
+            .onPressed,
+        isNull,
+      );
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      await tester.tap(find.byKey(const Key('school-code-confirm')));
+      repo.writeGate!.complete();
+      await tester.pumpAndSettle();
+      expect(repo.finalizations, hasLength(1));
+      expect(find.byType(Dialog), findsNothing);
     });
   });
 }

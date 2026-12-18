@@ -14,9 +14,12 @@ Map<String, Object?> profileJson({
   int? establishedYear,
   String? contactPhone,
   String? website,
+  String code = 'SPS-001',
+  String? codeFinalizedAt,
 }) => <String, Object?>{
   'id': 1,
-  'code': 'SPS-001',
+  'code': code,
+  'codeFinalizedAt': ?codeFinalizedAt,
   'name': name,
   'shortName': ?shortName,
   'board': board,
@@ -93,6 +96,13 @@ class FakeSchoolProfileRepository implements SchoolProfileRepository {
   final List<SchoolProfilePatch> profilePatches = <SchoolProfilePatch>[];
   final List<CampusCreate> creates = <CampusCreate>[];
   final List<(int, CampusPatch)> campusPatches = <(int, CampusPatch)>[];
+  final List<(String, int)> finalizations = <(String, int)>[];
+
+  /// Thrown by the next finalizations in order (one per call), then empty.
+  final List<ApiFailure> finalizeFailures = <ApiFailure>[];
+
+  /// The `codeFinalizedAt` a successful finalization sets.
+  DateTime finalizedAt = DateTime.utc(2026, 12, 18, 12);
 
   /// What a successful profile PATCH returns; defaults to [profile] with
   /// the patched name and a bumped version.
@@ -140,6 +150,25 @@ class FakeSchoolProfileRepository implements SchoolProfileRepository {
             ..name = patch.name ?? profile.name
             ..version = profile.version + 1,
         );
+    return profile;
+  }
+
+  @override
+  Future<SchoolProfile> finalizeCode({
+    required String code,
+    required int version,
+  }) async {
+    finalizations.add((code, version));
+    await writeGate?.future;
+    if (finalizeFailures.isNotEmpty) {
+      throw finalizeFailures.removeAt(0);
+    }
+    profile = profile.rebuild(
+      (SchoolProfileBuilder b) => b
+        ..code = code
+        ..codeFinalizedAt = finalizedAt
+        ..version = profile.version + 1,
+    );
     return profile;
   }
 

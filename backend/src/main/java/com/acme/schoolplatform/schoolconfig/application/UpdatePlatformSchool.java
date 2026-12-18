@@ -146,9 +146,10 @@ public class UpdatePlatformSchool {
     }
 
     private static SchoolProfile withStatus(SchoolProfile p, String status) {
-        return new SchoolProfile(p.id(), p.code(), p.name(), p.shortName(), p.board(), p.managementType(),
-                p.affiliationNumber(), p.udiseCode(), p.establishedYear(), p.mediumOfInstruction(), p.contactPhone(),
-                p.contactEmail(), p.website(), p.timezone(), p.defaultLanguage(), status, p.version());
+        return new SchoolProfile(p.id(), p.code(), p.codeFinalizedAt(), p.name(), p.shortName(), p.board(),
+                p.managementType(), p.affiliationNumber(), p.udiseCode(), p.establishedYear(),
+                p.mediumOfInstruction(), p.contactPhone(), p.contactEmail(), p.website(), p.timezone(),
+                p.defaultLanguage(), status, p.version());
     }
 
     private static StateConflictException conflict(String detail) {

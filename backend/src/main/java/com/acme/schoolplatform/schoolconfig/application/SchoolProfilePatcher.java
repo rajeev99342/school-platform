@@ -80,9 +80,9 @@ final class SchoolProfilePatcher {
                 v -> SchoolConfigRules.timezone(errors, "timezone", v));
         Short establishedYear = required(errors, "establishedYear", p.establishedYear(), c.establishedYear(),
                 v -> establishedYear(errors, v, errors.has("timezone") ? c.timezone() : timezone, clock));
-        return new SchoolProfile(c.id(), c.code(), name, shortName, board, managementType, affiliationNumber,
-                udiseCode, establishedYear, medium, phone, email, website, timezone, c.defaultLanguage(),
-                c.status(), c.version());
+        return new SchoolProfile(c.id(), c.code(), c.codeFinalizedAt(), name, shortName, board, managementType,
+                affiliationNumber, udiseCode, establishedYear, medium, phone, email, website, timezone,
+                c.defaultLanguage(), c.status(), c.version());
     }
 
     private static Optional<Short> establishedYear(FieldErrors errors, long year, String timezone, Clock clock) {

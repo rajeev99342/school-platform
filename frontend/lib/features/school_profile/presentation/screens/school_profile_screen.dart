@@ -7,10 +7,12 @@ import '../../../../core/errors/error_messages.dart';
 import '../../../../core/l10n/strings.dart';
 import '../../../../core/tenancy/active_school_controller.dart';
 import '../../../../shared/school_config/reference_data.dart';
+import '../../../../shared/school_config/widgets/school_code_status_chip.dart';
 import '../../domain/campus_actions.dart';
 import '../view_models/school_profile_view_model.dart';
 import '../widgets/campus_edit_dialog.dart';
 import '../widgets/profile_edit_dialog.dart';
+import '../widgets/school_code_dialog.dart';
 
 /// The School page of the `/admin` and `/principal` groups: the profile
 /// and a campuses section. Edit controls follow a UX-only role map; the
@@ -117,7 +119,6 @@ class _ProfileDetails extends StatelessWidget {
     final List<(String, String?)> rows = <(String, String?)>[
       (Strings.fieldName, profile.name),
       (Strings.fieldShortName, profile.shortName),
-      (Strings.fieldSchoolCode, profile.code),
       (Strings.fieldBoard, Strings.boardLabel(profile.board.name)),
       (
         Strings.fieldManagementType,
@@ -145,6 +146,10 @@ class _ProfileDetails extends StatelessWidget {
           spacing: 24,
           runSpacing: 12,
           children: <Widget>[
+            SizedBox(
+              width: width,
+              child: _SchoolCodeRow(profile: profile),
+            ),
             for (final (String label, String? value) in rows)
               SizedBox(
                 width: width,
@@ -167,6 +172,62 @@ class _ProfileDetails extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// The school code with its Temporary or Permanent status; for the
+/// Principal, "Set school code" while it is temporary (ADR-029). Other
+/// roles read the hint instead. UX only: the server authorizes.
+class _SchoolCodeRow extends ConsumerWidget {
+  const _SchoolCodeRow({required this.profile});
+
+  final SchoolProfile profile;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bool finalized = profile.codeFinalizedAt != null;
+    final bool canFinalize = ref.watch(canFinalizeSchoolCodeProvider);
+    final ThemeData theme = Theme.of(context);
+    return Column(
+      key: const Key('school-code-row'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(Strings.fieldSchoolCode, style: theme.textTheme.labelMedium),
+        const SizedBox(height: 2),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: <Widget>[
+            Text(profile.code, style: theme.textTheme.bodyLarge),
+            SchoolCodeStatusChip(
+              key: const Key('school-code-status'),
+              finalizedAt: profile.codeFinalizedAt,
+              showDate: true,
+            ),
+          ],
+        ),
+        if (!finalized && canFinalize) ...<Widget>[
+          const SizedBox(height: 8),
+          FilledButton.tonalIcon(
+            key: const Key('school-code-set'),
+            onPressed: () => showSchoolCodeDialog(context, profile),
+            icon: const Icon(Icons.lock_outline),
+            label: const Text(Strings.setSchoolCode),
+          ),
+        ],
+        if (!finalized && !canFinalize) ...<Widget>[
+          const SizedBox(height: 4),
+          Text(
+            Strings.schoolCodeFinalizerHint,
+            key: const Key('school-code-hint'),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

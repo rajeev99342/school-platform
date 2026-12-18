@@ -21,6 +21,15 @@ final Provider<bool> canEditSchoolProfileProvider = Provider<bool>(
   (Ref ref) => schoolProfileEditorRoles.contains(ref.watch(activeRoleProvider)),
 );
 
+/// Roles shown "Set school code" (ADR-029: `SCHOOL_CODE_FINALIZE`, held only
+/// by the Principal). UX only: the backend authorizes the request.
+const Set<String> schoolCodeFinalizerRoles = <String>{'PRINCIPAL'};
+
+/// Whether the active role may set the permanent school code.
+final Provider<bool> canFinalizeSchoolCodeProvider = Provider<bool>(
+  (Ref ref) => schoolCodeFinalizerRoles.contains(ref.watch(activeRoleProvider)),
+);
+
 /// The selected school's profile. Reloads when the school changes.
 class SchoolProfileController extends AsyncNotifier<SchoolProfile> {
   @override

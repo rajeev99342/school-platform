@@ -35,6 +35,24 @@ class SchoolProfileRepository {
     'PATCH /school/profile',
   );
 
+  /// Sets the permanent school code once (ADR-029), sent exactly as given
+  /// (never trimmed or upper-cased here) with the profile [version] last
+  /// read. Returns the updated profile with `codeFinalizedAt` set.
+  Future<SchoolProfile> finalizeCode({
+    required String code,
+    required int version,
+  }) => callApi(
+    () => _api.finalizeSchoolCode(
+      xSchoolId: _schoolId(),
+      schoolCodeFinalization: SchoolCodeFinalization(
+        (SchoolCodeFinalizationBuilder b) => b
+          ..code = code
+          ..version = version,
+      ),
+    ),
+    'POST /school/code-finalization',
+  );
+
   /// The campuses, default first, then by code (the server's order).
   Future<List<Campus>> listCampuses() async {
     final CampusPage page = await callApi(

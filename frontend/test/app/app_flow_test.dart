@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -502,6 +503,99 @@ void main() {
         expect(app.harness.adapter.requestsTo('/school/profile'), isEmpty);
       });
     }
+
+    testWidgets('PRINCIPAL sets the permanent school code (M2-01b): '
+        'warning, POST with X-School-Id, then Permanent', (
+      WidgetTester tester,
+    ) async {
+      Map<String, Object?> profile = profileJson(code: 'TMP-23456789');
+      final FakeApi api = FakeApi(
+        meOf(<Map<String, Object?>>[
+          membershipJson(1, 'Alpha School', <String>['PRINCIPAL']),
+        ]),
+      );
+      api.school = (RequestOptions r) {
+        if (r.method == 'POST' &&
+            r.uri.path.endsWith('/school/code-finalization')) {
+          profile = profileJson(
+            version: 4,
+            code: 'ALPHA-BLR',
+            codeFinalizedAt: '2026-12-18T12:00:00Z',
+          );
+          return CannedResponse(200, profile);
+        }
+        if (r.uri.path.endsWith('/school/profile')) {
+          return CannedResponse(200, profile);
+        }
+        return schoolApi(r);
+      };
+      final AppUnderTest app = await pumpApp(
+        tester,
+        api,
+        size: const Size(1200, 1000),
+      );
+      await app.signIn();
+      await app.go('/principal/school');
+      expect(find.text(Strings.codeTemporary), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('school-code-set')));
+      await app.settleFrames();
+      await tester.enterText(
+        find.byKey(const Key('school-code-field')),
+        'alpha-blr',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('school-code-continue')));
+      await app.settleFrames();
+      expect(find.text(Strings.confirmSchoolCodeTitle), findsOneWidget);
+      expect(
+        find.text(Strings.confirmSchoolCodeBody('ALPHA-BLR')),
+        findsOneWidget,
+      );
+      expect(
+        app.harness.adapter.requestsTo('/school/code-finalization'),
+        isEmpty,
+      );
+
+      await tester.tap(find.byKey(const Key('school-code-confirm')));
+      await app.settleFrames();
+
+      final RequestOptions post = app.harness.adapter
+          .requestsTo('/school/code-finalization')
+          .single;
+      expect(post.method, 'POST');
+      expect(post.headers['X-School-Id'], 1);
+      final String? body = app
+          .harness
+          .adapter
+          .bodies[app.harness.adapter.requests.indexOf(post)];
+      expect(jsonDecode(body!), <String, Object?>{
+        'code': 'ALPHA-BLR',
+        'version': 3,
+      });
+      expect(find.text('ALPHA-BLR'), findsOneWidget);
+      expect(find.text('Permanent since 18 Dec 2026'), findsOneWidget);
+      expect(find.byKey(const Key('school-code-set')), findsNothing);
+    });
+
+    testWidgets('SCHOOL_ADMIN does not see Set school code; the hint '
+        'names the Principal', (WidgetTester tester) async {
+      final FakeApi api = FakeApi(
+        meOf(<Map<String, Object?>>[
+          membershipJson(1, 'Alpha School', <String>['SCHOOL_ADMIN']),
+        ]),
+      )..school = schoolApi;
+      final AppUnderTest app = await pumpApp(
+        tester,
+        api,
+        size: const Size(1200, 1000),
+      );
+      await app.signIn();
+      await app.go('/admin/school');
+      expect(find.byKey(const Key('school-edit')), findsOneWidget);
+      expect(find.byKey(const Key('school-code-set')), findsNothing);
+      expect(find.text(Strings.schoolCodeFinalizerHint), findsOneWidget);
+    });
 
     testWidgets('a School deep link is honoured after sign-in', (
       WidgetTester tester,

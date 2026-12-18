@@ -107,6 +107,8 @@ class _SchoolFieldsState extends State<_SchoolFields> {
           onChanged: widget.onChanged,
           keyPrefix: platformFieldKeyPrefix,
           schoolCode: original?.profile.code,
+          showCodeStatus: true,
+          codeFinalizedAt: original?.profile.codeFinalizedAt,
           managementTypeUnset: original?.profile.managementType == null,
         ),
         const SizedBox(height: 24),

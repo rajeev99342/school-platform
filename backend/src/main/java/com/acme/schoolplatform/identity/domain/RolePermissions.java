@@ -17,8 +17,11 @@ import java.util.Set;
  */
 public final class RolePermissions {
 
-    /** 2: SCHOOL_READ added to the platform admin (ADR-028). */
-    public static final int VERSION = 2;
+    /**
+     * 2: SCHOOL_READ added to the platform admin (ADR-028). 3: SCHOOL_CODE_FINALIZE added to
+     * PRINCIPAL only (ADR-029).
+     */
+    public static final int VERSION = 3;
 
     private static final Map<RoleCode, Set<Permission>> CATALOGUE;
     private static final Set<PlatformPermission> PLATFORM_ADMIN = Collections.unmodifiableSet(EnumSet.of(
@@ -40,6 +43,7 @@ public final class RolePermissions {
 
         EnumSet<Permission> principal = EnumSet.copyOf(schoolAdmin);
         principal.removeAll(EnumSet.of(ACADEMIC_STRUCTURE_MANAGE, ATTENDANCE_OVERRIDE));
+        principal.add(SCHOOL_CODE_FINALIZE);
 
         EnumSet<Permission> teacher = EnumSet.of(
                 SCHOOL_PROFILE_READ, ACADEMIC_STRUCTURE_READ, STAFF_CREATE, ROLE_ASSIGN, STUDENT_READ_ASSIGNED,

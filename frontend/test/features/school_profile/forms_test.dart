@@ -10,6 +10,56 @@ import '../../support/school_fixtures.dart';
 
 void main() {
   group('FieldRules', () {
+    test('school code (ADR-029): format, --, a letter, TMP-, reserved', () {
+      for (final String ok in <String>[
+        'SPS-BLR',
+        'AB1C',
+        'A2345678901234567890',
+        'DEV-A',
+        'TMPX',
+        'TMP1-ABC',
+        'ADMIN-1',
+      ]) {
+        expect(FieldRules.schoolCode(ok), isNull, reason: ok);
+      }
+      expect(FieldRules.schoolCode(''), Strings.errRequired);
+      for (final String bad in <String>[
+        'ABC',
+        'A23456789012345678901',
+        'sps-blr',
+        'Sps-Blr',
+        '-ABC',
+        'ABC-',
+        ' ABCD',
+        'ABCD ',
+        'AB_CD',
+      ]) {
+        expect(
+          FieldRules.schoolCode(bad),
+          Strings.errSchoolCodeFormat,
+          reason: bad,
+        );
+      }
+      expect(
+        FieldRules.schoolCode('AB--CD'),
+        Strings.errSchoolCodeDoubleHyphen,
+      );
+      expect(FieldRules.schoolCode('1234'), Strings.errSchoolCodeLetter);
+      expect(FieldRules.schoolCode('12-345'), Strings.errSchoolCodeLetter);
+      expect(FieldRules.schoolCode('TMP-ABCD'), Strings.errSchoolCodeTemporary);
+      for (final String word in FieldRules.reservedSchoolCodes) {
+        final String? error = FieldRules.schoolCode(word);
+        // API is 3 letters: too short for the format already.
+        expect(
+          error,
+          word.length < 4
+              ? Strings.errSchoolCodeFormat
+              : Strings.errSchoolCodeReserved,
+          reason: word,
+        );
+      }
+    });
+
     test('phone: a 10-digit Indian mobile becomes +91; + numbers are kept', () {
       expect(FieldRules.normalizePhone('9876543210'), '+919876543210');
       expect(FieldRules.normalizePhone('98765 43210'), '+919876543210');

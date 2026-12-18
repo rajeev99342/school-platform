@@ -6,6 +6,7 @@ import '../../../core/errors/api_failure.dart';
 import '../../../core/errors/error_messages.dart';
 import '../../../core/l10n/strings.dart';
 import '../../../shared/school_config/reference_data.dart';
+import '../../../shared/school_config/widgets/school_code_status_chip.dart';
 import '../../sign_in/presentation/sign_out_action.dart';
 import '../domain/platform_school_form.dart';
 import 'view_models/platform_school_list_view_model.dart';
@@ -238,7 +239,18 @@ class _SchoolTile extends ConsumerWidget {
       contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.school_outlined),
       title: Text(profile.name),
-      subtitle: Text(place.isEmpty ? profile.code : '${profile.code} · $place'),
+      subtitle: Wrap(
+        spacing: 8,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: <Widget>[
+          Text(place.isEmpty ? profile.code : '${profile.code} · $place'),
+          SchoolCodeStatusChip(
+            key: Key('school-code-status-${profile.id}'),
+            finalizedAt: profile.codeFinalizedAt,
+          ),
+        ],
+      ),
       trailing: Wrap(
         spacing: 8,
         crossAxisAlignment: WrapCrossAlignment.center,

@@ -1,6 +1,7 @@
 package com.acme.schoolplatform.schoolconfig.domain;
 
 import com.acme.schoolplatform.shared.persistence.PageResult;
+import java.time.Instant;
 import java.util.Optional;
 
 /**
@@ -19,6 +20,26 @@ public interface SchoolProfileRepository {
 
     /** True when a school already has this code (the column collation compares case-insensitively). */
     boolean existsByCode(String code);
+
+    /**
+     * True when a school other than {@code schoolId} has this code, compared case-insensitively
+     * (ADR-029): a school may keep its own legacy code as its permanent code.
+     */
+    boolean existsByCodeOtherThan(String code, Long schoolId);
+
+    /**
+     * Sets the permanent code (ADR-029): writes {@code code} and {@code finalizedAt} and increments
+     * the version in one UPDATE, only if the school's version is still {@code expectedVersion} and
+     * its code is not finalized yet; then flushes and returns the stored profile.
+     *
+     * @return empty when no row matched (a concurrent change or finalization won; see
+     *         {@link #isCodeFinalizedForUpdate(Long)})
+     * @throws jakarta.persistence.PersistenceException on uq_schools_code (409 DUPLICATE_CODE)
+     */
+    Optional<SchoolProfile> finalizeCode(Long schoolId, long expectedVersion, String code, Instant finalizedAt);
+
+    /** Locking read of the latest committed state: true when the school's code is finalized. */
+    boolean isCodeFinalizedForUpdate(Long schoolId);
 
     /**
      * Inserts a new school with {@code school}'s code, profile fields, default language and status

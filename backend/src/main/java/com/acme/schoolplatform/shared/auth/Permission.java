@@ -16,6 +16,8 @@ package com.acme.schoolplatform.shared.auth;
 public enum Permission {
     SCHOOL_PROFILE_READ(false),
     SCHOOL_PROFILE_MANAGE(false),
+    /** Set the school's permanent code, once (ADR-029); PRINCIPAL only. */
+    SCHOOL_CODE_FINALIZE(false),
     ACADEMIC_STRUCTURE_READ(false),
     ACADEMIC_STRUCTURE_MANAGE(false),
     STAFF_READ(false),

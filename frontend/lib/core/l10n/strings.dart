@@ -103,6 +103,67 @@ abstract final class Strings {
   static const String statusReasonHint =
       'Kept in the audit log. Do not include names or phone numbers.';
 
+  // Permanent school code (M2-01b, ADR-029)
+  static const String setSchoolCode = 'Set school code';
+  static const String codeTemporary = 'Temporary';
+  static const String codePermanent = 'Permanent';
+  static String codePermanentSince(DateTime at) =>
+      'Permanent since ${formatDate(at)}';
+  static const String schoolCodeFinalizerHint =
+      'The Principal sets the permanent code.';
+  static String currentSchoolCode(String code) => 'Current code: $code';
+  static const String fieldNewSchoolCode = 'Permanent school code';
+  static const String schoolCodeHelper =
+      '4 to 20 capital letters, digits or hyphens, for example SPS-BLR.';
+  static const String continueAction = 'Continue';
+  static const String confirmSchoolCodeTitle = 'Set the permanent school code?';
+  static String confirmSchoolCodeBody(String code) =>
+      'Your school code will be $code. This is permanent. It cannot be '
+      'changed later, by you or anyone else. Staff and parents will use it '
+      'to find your school. Do not include student or staff names, phone '
+      'numbers or other personal details.';
+  static const String goBack = 'Go back';
+  static const String setCodePermanently = 'Set code permanently';
+  static const String schoolCodeSet = 'School code set.';
+  static const String errSchoolCodeAlreadySet =
+      'The school code has already been set.';
+  static const String errSchoolCodeDetailsChanged =
+      'The school details changed while you were saving. Check the code '
+      'and confirm again.';
+  static const String errSchoolCodeUsed =
+      'This code is already used. Choose another.';
+  static const String errSchoolCodeFormat =
+      'Use 4 to 20 capital letters, digits or hyphens, starting and ending '
+      'with a letter or digit.';
+  static const String errSchoolCodeDoubleHyphen =
+      "Don't use two hyphens in a row.";
+  static const String errSchoolCodeLetter = 'Include at least one letter.';
+  static const String errSchoolCodeTemporary =
+      'Codes starting with TMP- are only for temporary codes.';
+  static const String errSchoolCodeReserved =
+      'This word is reserved. Choose another code.';
+
+  static const List<String> _months = <String>[
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+
+  /// A date such as "18 Dec 2026", in the device's time zone.
+  static String formatDate(DateTime at) {
+    final DateTime local = at.toLocal();
+    return '${local.day} ${_months[local.month - 1]} ${local.year}';
+  }
+
   // Field labels
   static const String fieldName = 'School name';
   static const String fieldShortName = 'Short name';

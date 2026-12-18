@@ -15,6 +15,7 @@ Map<String, Object?> platformSchoolJson({
   String status = 'ACTIVE',
   int version = 3,
   String? managementType,
+  String? codeFinalizedAt,
   Map<String, Object?>? campus = const <String, Object?>{},
 }) => <String, Object?>{
   'profile': <String, Object?>{
@@ -25,6 +26,7 @@ Map<String, Object?> platformSchoolJson({
     ),
     'id': id,
     'code': code,
+    'codeFinalizedAt': ?codeFinalizedAt,
     'status': status,
     'contactPhone': '+919876543210',
   },

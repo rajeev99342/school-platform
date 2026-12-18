@@ -172,8 +172,8 @@ class SchoolProfileResourceTest {
         JsonNode body = JSON.readTree(response.asString());
         Set<String> keys = new TreeSet<>();
         body.fieldNames().forEachRemaining(keys::add);
-        assertEquals(new TreeSet<>(Set.of("id", "code", "name", "shortName", "board", "managementType",
-                "affiliationNumber", "udiseCode", "establishedYear", "mediumOfInstruction", "contactPhone",
+        assertEquals(new TreeSet<>(Set.of("id", "code", "codeFinalizedAt", "name", "shortName", "board",
+                "managementType", "affiliationNumber", "udiseCode", "establishedYear", "mediumOfInstruction", "contactPhone",
                 "contactEmail", "website", "timezone", "defaultLanguage", "status", "version")), keys);
         assertEquals(Long.parseLong(a.schoolId()), body.get("id").asLong());
         assertEquals("GVS", body.get("shortName").asText());
@@ -190,6 +190,7 @@ class SchoolProfileResourceTest {
         assertEquals("en", body.get("defaultLanguage").asText());
         assertEquals("ACTIVE", body.get("status").asText());
         assertEquals(0, body.get("version").asLong());
+        assertTrue(body.get("codeFinalizedAt").isNull());
         assertFalse(response.asString().contains("Other School Name"));
         assertFalse(response.asString().contains("99999999999"));
         assertFalse(response.asString().contains("other@school"));
