@@ -1,6 +1,6 @@
 # Implementation Status
 
-**Current phase:** M1 IN PROGRESS. M0 COMPLETE: tagged `milestone-m0-complete` at `9f11aefe717424902b1c3b21c3d3182c49fe8c0b` on 2026-12-16. M1-01 COMPLETE (commit `787c49b`). M1-07 COMPLETE (2026-12-17). M1-02, M1-03, ADR-018 and M1-04 COMPLETE (2026-12-17, commit `30fa071`). M1-05 COMPLETE (2026-12-17, committed on feature/m1-identity at the owner's request). M1-06 COMPLETE (2026-12-17; its known defect V6-06 was fixed by M1-06a). M1-08 IMPLEMENTED AND VALIDATED (2026-12-18, independent validator PASS WITH NOTES; V8-01 and V8-03 fixed); taken before M1-06a (the owner asked to resume M1-08). M1-06a COMPLETE (2026-12-18, independent validator PASS WITH NOTES). M1-08 security review PASS WITH NOTES (2026-12-18); S8-01 to S8-07 fixed (ADR-026). M1 is not yet closed: see "M1 open items (deferred by the owner)". **M2 started on 2026-12-18 by owner override** (see Prerequisite overrides).
+**Current phase:** M1 IN PROGRESS. M0 COMPLETE: tagged `milestone-m0-complete` at `9f11aefe717424902b1c3b21c3d3182c49fe8c0b` on 2026-12-16. M1-01 COMPLETE (commit `787c49b`). M1-07 COMPLETE (2026-12-17). M1-02, M1-03, ADR-018 and M1-04 COMPLETE (2026-12-17, commit `30fa071`). M1-05 COMPLETE (2026-12-17, committed on feature/m1-identity at the owner's request). M1-06 COMPLETE (2026-12-17; its known defect V6-06 was fixed by M1-06a). M1-08 IMPLEMENTED AND VALIDATED (2026-12-18, independent validator PASS WITH NOTES; V8-01 and V8-03 fixed); taken before M1-06a (the owner asked to resume M1-08). M1-06a COMPLETE (2026-12-18, independent validator PASS WITH NOTES). M1-08 security review PASS WITH NOTES (2026-12-18); S8-01 to S8-07 fixed (ADR-026). M1-08 COMPLETE (owner browser check 2026-12-18). All M1 plan items are ticked; M1 still needs its milestone review and tag (see "M1 open items"). **M2 started on 2026-12-18 by owner override** (see Prerequisite overrides).
 **Application code status:** Foundation only. No school business workflows are implemented.
 
 | ID | Status | Notes |
@@ -500,7 +500,7 @@ The review is in `docs/reviews/milestones/m0/2026-12-16/` (`REVIEW.md`, `REMEDIA
 - Owner questions open: Q-SEC-3 (rotation), Q-SEC-4 (app lock), Q-SEC-5 (production redirect scheme), Q-OPS-2 (web hosting headers).
 - DONE (2026-12-17, Team Lead, config only, no code): environment files per PRD §22.2.1: `frontend/config/{local.web,local.mobile,prod.web.example,prod.mobile.example}.json` + README, `.env.prod.example`, `.gitignore` (real prod files ignored). Check: `flutter build web --release --dart-define-from-file=config/prod.web.example.json`: exit 0; `flutter run -d chrome` with `config/local.web.json` used for the owner's manual test.
 
-## 2026-12-18 — M1-08 Phone number + SMS OTP sign-in inside Keycloak: IMPLEMENTED AND VALIDATED (security review and browser sign-in pending)
+## 2026-12-18 — M1-08 Phone number + SMS OTP sign-in inside Keycloak: COMPLETE
 
 **Design:** ADR-025 (ACCEPTED 2026-12-18 after architecture review APPROVE WITH CHANGES and security design review PASS WITH CHANGES; owner decisions Q-OTP-1, Q-OTP-3, Q-OTP-4, Q-OTP-5). Q-OTP-2 (production SMS provider, MSG91) stays open until deployment; no real SMS is sent.
 
@@ -527,7 +527,7 @@ The review is in `docs/reviews/milestones/m0/2026-12-16/` (`REVIEW.md`, `REMEDIA
 | Disabled accounts and duplicate numbers fail closed | `disabledAccountCannotSignIn`, `twoAccountsWithOneNumberFailClosed` | PASS |
 | OTP stored only as HMAC; key required | `OtpHasherTest` (6); start-up refuses without the key / sender | PASS |
 | Compose Keycloak builds and loads the extension | `docker compose build keycloak` + `up --wait`: healthy; login page shows the phone form, no password field; log shows the dev sender warning | PASS |
-| Browser end-to-end sign-in from the Flutter app | not run in this session | NOT VERIFIED |
+| Browser end-to-end sign-in from the Flutter app | owner manual check 2026-12-18 (dev.school.admin, phone OTP, /me 200) | PASS |
 
 **Commands (real exit codes, Team Lead, 2026-12-18):** `backend/mvnw -B -ntp -f keycloak-extensions/sms-otp/pom.xml verify`: exit 0 (74 unit tests, 7 integration tests against Keycloak 26.8.1 in Testcontainers). `python3 scripts/check-keycloak-realm.py`: exit 0; `--self-test`: exit 0 (31 negative cases). `docker compose build keycloak && docker compose up -d --force-recreate --wait keycloak`: exit 0, healthy. Backend, frontend and contract checks not rerun: no file under `backend/`, `frontend/` or `contracts/` changed.
 
@@ -576,14 +576,14 @@ Commands:
 - `python3 scripts/check-keycloak-realm.py`: exit 0. `--self-test`: exit 0 (37 negative cases).
 - Browser solver: the rendered `phone-otp-pow.ftl` script ran in headless Google Chrome against a local test server. It solved an 18-bit challenge and auto-submitted `phone`, `pow` and `send` in about 2 s, Chrome start-up included. The solution was checked independently: 19 zero bits.
 
-**Still to do before COMPLETE:** a Flutter web sign-in through the new pages; production items stay with deployment (MSG91 provider, DLT, spend caps, `proxy-headers`/trusted proxies, SMS-volume alert).
+**Owner manual check (2026-12-18):** Flutter web sign-in through the phone OTP pages works (see M1 open items, item 1). **M1-08 COMPLETE.** Previously still to do: a Flutter web sign-in through the new pages; production items stay with deployment (MSG91 provider, DLT, spend caps, `proxy-headers`/trusted proxies, SMS-volume alert).
 
 ## M1 open items (deferred by the owner, 2026-12-18)
 
 The owner chose to start M2 now and do these later. M1 is not closed and not tagged until items 1 to 3 are done.
 
-1. **Manual browser sign-in on Flutter web** through the phone OTP pages. This covers the web end-to-end checks of M1-06 and M1-08 (steps in `LOCAL_SETUP.md`). Owner, manual.
-2. **Tick M1-08** in the plan after item 1 passes.
+1. ~~Manual browser sign-in on Flutter web~~ **DONE 2026-12-18 by the owner.** Phone OTP sign-in as `dev.school.admin` (+919999900002) through the new pages at http://localhost:3000, against the Keycloak image with all S8 fixes; `/me` returned 200 and the admin shell loaded. The owner confirmed "it's working".
+2. ~~Tick M1-08~~ **DONE 2026-12-18.**
 3. **M1 milestone review and release check** (`/review-milestone M1`, `/release-readiness M1`). Then, with owner approval, the `milestone-m1-complete` tag. PR #2 merge by the owner.
 4. **V8-02 (LOW):** an automated test for the 5-minute OTP expiry (e.g. an IT that lowers `otpTtlSeconds`), and a log scan showing no full numbers outside `[DEV SMS]` lines.
 5. **V6a-01 (LOW):** a real-client test for the `OidcLibraryClient` epoch and stale-store path.
