@@ -1,6 +1,6 @@
 # Implementation Status
 
-**Current phase:** M1 IN PROGRESS. M0 COMPLETE: tagged `milestone-m0-complete` at `9f11aefe717424902b1c3b21c3d3182c49fe8c0b` on 2026-12-16. M1-01 COMPLETE (commit `787c49b`). M1-07 COMPLETE (2026-12-17). M1-02, M1-03, ADR-018 and M1-04 COMPLETE (2026-12-17, commit `30fa071`). M1-05 COMPLETE (2026-12-17, committed on feature/m1-identity at the owner's request). M1-06 COMPLETE WITH A KNOWN DEFECT (2026-12-17; V6-06 accepted by the owner as a follow-up, M1-06a). M1-08 IMPLEMENTED (2026-12-18), independent validation pending; taken before M1-06a (the owner asked to resume M1-08). M1-06a (V6-06 fix) IMPLEMENTED (2026-12-18), independent validation pending. Next: independent validation of M1-08 and M1-06a.
+**Current phase:** M1 IN PROGRESS. M0 COMPLETE: tagged `milestone-m0-complete` at `9f11aefe717424902b1c3b21c3d3182c49fe8c0b` on 2026-12-16. M1-01 COMPLETE (commit `787c49b`). M1-07 COMPLETE (2026-12-17). M1-02, M1-03, ADR-018 and M1-04 COMPLETE (2026-12-17, commit `30fa071`). M1-05 COMPLETE (2026-12-17, committed on feature/m1-identity at the owner's request). M1-06 COMPLETE WITH A KNOWN DEFECT (2026-12-17; V6-06 accepted by the owner as a follow-up, M1-06a). M1-08 IMPLEMENTED AND VALIDATED (2026-12-18, independent validator PASS WITH NOTES; V8-01 and V8-03 fixed); taken before M1-06a (the owner asked to resume M1-08). M1-06a COMPLETE (2026-12-18, independent validator PASS WITH NOTES). Next for M1-08: security review and a Flutter web sign-in through the new pages; then the M1 milestone review.
 **Application code status:** Foundation only. No school business workflows are implemented.
 
 | ID | Status | Notes |
@@ -500,7 +500,7 @@ The review is in `docs/reviews/milestones/m0/2026-12-16/` (`REVIEW.md`, `REMEDIA
 - Owner questions open: Q-SEC-3 (rotation), Q-SEC-4 (app lock), Q-SEC-5 (production redirect scheme), Q-OPS-2 (web hosting headers).
 - DONE (2026-12-17, Team Lead, config only, no code): environment files per PRD §22.2.1: `frontend/config/{local.web,local.mobile,prod.web.example,prod.mobile.example}.json` + README, `.env.prod.example`, `.gitignore` (real prod files ignored). Check: `flutter build web --release --dart-define-from-file=config/prod.web.example.json`: exit 0; `flutter run -d chrome` with `config/local.web.json` used for the owner's manual test.
 
-## 2026-12-18 — M1-08 Phone number + SMS OTP sign-in inside Keycloak: IMPLEMENTED (independent validation pending)
+## 2026-12-18 — M1-08 Phone number + SMS OTP sign-in inside Keycloak: IMPLEMENTED AND VALIDATED (security review and browser sign-in pending)
 
 **Design:** ADR-025 (ACCEPTED 2026-12-18 after architecture review APPROVE WITH CHANGES and security design review PASS WITH CHANGES; owner decisions Q-OTP-1, Q-OTP-3, Q-OTP-4, Q-OTP-5). Q-OTP-2 (production SMS provider, MSG91) stays open until deployment; no real SMS is sent.
 
@@ -531,7 +531,27 @@ The review is in `docs/reviews/milestones/m0/2026-12-16/` (`REVIEW.md`, `REMEDIA
 
 **Commands (real exit codes, Team Lead, 2026-12-18):** `backend/mvnw -B -ntp -f keycloak-extensions/sms-otp/pom.xml verify`: exit 0 (74 unit tests, 7 integration tests against Keycloak 26.8.1 in Testcontainers). `python3 scripts/check-keycloak-realm.py`: exit 0; `--self-test`: exit 0 (31 negative cases). `docker compose build keycloak && docker compose up -d --force-recreate --wait keycloak`: exit 0, healthy. Backend, frontend and contract checks not rerun: no file under `backend/`, `frontend/` or `contracts/` changed.
 
-**Still to do before COMPLETE:** independent validation (and security review of the implementation); a Flutter web sign-in through the new pages; production items stay with deployment (MSG91 provider, DLT, spend caps, `proxy-headers`/trusted proxies, SMS-volume alert).
+**Independent validation (2026-12-18, read-only validator; it reran every check itself):**
+- Results: frontend format, analyze and test exit 0. `./mvnw -q test` exit 0. Keycloak module `verify` exit 0 (74 unit and 7 integration tests). Docker image build exit 0. `verify-contract-sync.sh` exit 0. Realm checker and its self-test exit 0.
+- **M1-08: PASS WITH NOTES.** Browser sign-in NOT VERIFIED. DLT provider deferred by ADR-025 (Q-OTP-2).
+- **M1-06a: PASS WITH NOTES.** No cross-user race left.
+
+Findings:
+- **V8-01 MEDIUM, FIXED.** `LogSmsSenderFactory` refused to start whenever `KC_SPI_SMS_SENDER__LOG__ENABLED` was not `true`, even when another provider was selected. Keycloak loads every provider factory, so a production start with a real provider would have aborted. Now it refuses only when `log` is the selected provider; otherwise it stays inactive and `create()` throws. Test: `LogSmsSenderFactoryTest` (5 cases: other provider, no provider, selected in production, selected in dev without the flag, selected in dev with the flag).
+- **V8-02 LOW, open.** No automated test for the 5-minute expiry or for full numbers absent from logs. Both are covered only by code review.
+- **V8-03 LOW, FIXED.** ADR-025 named the flag `KC_SPI_SMS_SENDER_LOG_ENABLED`. It is now `KC_SPI_SMS_SENDER__LOG__ENABLED`, with a note on the inactive factory.
+- **V8-04 INFO.** After the 10-failure block, the current OTP keeps its remaining tries (at most 2).
+- **V6a-01 LOW, partly addressed.** Added a real-client test showing `waitForPendingRefresh()` reports idle with no refresh running. The epoch and stale-store path of the real `OidcLibraryClient` is still covered only through the test fakes: driving a real library refresh needs a validly signed ID token.
+- **V6a-02 LOW, accepted.** The fake's wait limit is an opt-in hook (`waitLimitFires`), so tests stay fast. The controller test for the limit uses it.
+- **V6a-03 LOW, by design.** A refresh that never finishes blocks sign-in (failure banner) until the app restarts.
+- **V6a-04 INFO.** A stale event while Authenticating would fail safe as a sign-out. It cannot happen today because of the idle check.
+
+**Commands after the fixes (Team Lead, 2026-12-18):**
+- `cd frontend && dart format --output=none --set-exit-if-changed lib test && flutter analyze && flutter test`: exit 0, 160 tests.
+- `backend/mvnw -B -ntp -f keycloak-extensions/sms-otp/pom.xml verify`: exit 0.
+- A Docker production start with `KC_SPI_SMS_SENDER__PROVIDER=msg91` was attempted. It stops earlier, at Keycloak's own "Failed to find provider msg91", because no MSG91 provider exists yet. The V8-01 fix is therefore proven by the unit test, not by a container start.
+
+**Still to do before COMPLETE:** security review of the implementation; a Flutter web sign-in through the new pages; production items stay with deployment (MSG91 provider, DLT, spend caps, `proxy-headers`/trusted proxies, SMS-volume alert).
 
 ## Prerequisite overrides
 

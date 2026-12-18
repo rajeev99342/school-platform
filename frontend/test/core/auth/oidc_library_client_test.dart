@@ -249,6 +249,17 @@ void main() {
       );
     });
 
+    test('with no refresh running the client reports idle at once, so '
+        'sign-in may start (V6-06)', () async {
+      expect(
+        await client.waitForPendingRefresh().timeout(
+          const Duration(seconds: 1),
+        ),
+        isTrue,
+      );
+      expect(calls, 0);
+    });
+
     test(
       'refresh without a session is refused without a network call',
       () async {
