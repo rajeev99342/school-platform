@@ -52,6 +52,22 @@ class ApiDenyByDefaultTest {
                     .then().extract(), token);
             assertUnauthenticated(request(token).contentType("application/merge-patch+json")
                     .body("{\"version\":0}").when().patch("/api/v1/campuses/1").then().extract(), token);
+            // M2-02: academic structure.
+            for (String path : new String[] {"/api/v1/academic-years", "/api/v1/academic-years/1",
+                    "/api/v1/grade-levels", "/api/v1/sections", "/api/v1/sections/1", "/api/v1/subjects"}) {
+                assertUnauthenticated(request(token).when().get(path).then().extract(), token);
+            }
+            for (String path : new String[] {"/api/v1/academic-years", "/api/v1/academic-years/1/current",
+                    "/api/v1/academic-years/1/archive", "/api/v1/grade-levels", "/api/v1/sections",
+                    "/api/v1/sections/1/archive", "/api/v1/subjects"}) {
+                assertUnauthenticated(request(token).contentType("application/json").body("{\"version\":0}").when()
+                        .post(path).then().extract(), token);
+            }
+            for (String path : new String[] {"/api/v1/academic-years/1", "/api/v1/grade-levels/1",
+                    "/api/v1/sections/1", "/api/v1/subjects/1"}) {
+                assertUnauthenticated(request(token).contentType("application/merge-patch+json")
+                        .body("{\"version\":0}").when().patch(path).then().extract(), token);
+            }
         }
     }
 

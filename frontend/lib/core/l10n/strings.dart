@@ -68,6 +68,92 @@ abstract final class Strings {
   static const String makeDefaultOnCreate = 'Make this the default campus';
   static const String address = 'Address';
 
+  // Academic structure (M2-02, ADR-030)
+  static const String academics = 'Academics';
+  static const String academicStructureTitle = 'Academic structure';
+  static const String tabYears = 'Years';
+  static const String tabGrades = 'Grades';
+  static const String tabSections = 'Sections';
+  static const String tabSubjects = 'Subjects';
+  static const String currentBadge = 'Current';
+  static const String statusPlanned = 'Planned';
+  static const String statusArchived = 'Archived';
+  static const String archive = 'Archive';
+  static const String setCurrent = 'Set as current';
+  static const String yearsEmpty = 'No academic year has been added yet.';
+  static const String gradesEmpty = 'No grade has been added yet.';
+  static const String sectionsEmpty = 'No sections for this selection.';
+  static const String subjectsEmpty = 'No subject has been added yet.';
+  static const String addYear = 'Add academic year';
+  static const String editYear = 'Edit academic year';
+  static const String addGrade = 'Add grade';
+  static const String editGrade = 'Edit grade';
+  static const String addSection = 'Add section';
+  static const String editSection = 'Edit section';
+  static const String addSubject = 'Add subject';
+  static const String editSubject = 'Edit subject';
+  static const String yearActions = 'Year actions';
+  static const String gradeActions = 'Grade actions';
+  static const String sectionActions = 'Section actions';
+  static const String subjectActions = 'Subject actions';
+  static const String fieldYearName = 'Year name';
+  static const String fieldStartsOn = 'Starts on';
+  static const String fieldEndsOn = 'Ends on';
+  static const String fieldGradeCode = 'Grade code';
+  static const String fieldGradeName = 'Grade name';
+  static const String fieldDisplayOrder = 'Display order';
+  static const String fieldSectionName = 'Section name';
+  static const String fieldCapacity = 'Capacity (optional)';
+  static const String fieldAcademicYear = 'Academic year';
+  static const String fieldGrade = 'Grade';
+  static const String fieldCampus = 'Campus';
+  static const String fieldSubjectCode = 'Subject code';
+  static const String fieldSubjectName = 'Subject name';
+  static const String fieldDescription = 'Description (optional)';
+  static const String filterAllGrades = 'All grades';
+  static const String pickDate = 'Choose a date';
+  static const String archiveYearTitle = 'Archive this academic year?';
+  static String archiveYearBody(String name) =>
+      '$name becomes read-only. Its sections can no longer be changed.';
+  static const String archiveSectionTitle = 'Archive this section?';
+  static String archiveSectionBody(String name) => '$name becomes read-only.';
+  static String yearDates(String from, String to) => '$from to $to';
+  static String gradeSubtitle(String code, int order) =>
+      'Code $code · Order $order';
+  static String sectionSubtitle(String campus, int? capacity) =>
+      capacity == null ? campus : '$campus · Capacity $capacity';
+  static const String errGradeCode =
+      'Use up to 20 capital letters, digits or hyphens, starting with a '
+      'letter or digit.';
+  static const String errSubjectCode =
+      'Use up to 20 capital letters, digits or hyphens, starting with a '
+      'letter or digit.';
+  static const String errDate = 'Enter a date as yyyy-mm-dd.';
+  static const String errEndsAfterStart = 'Choose a date after the start date.';
+  static const String errDisplayOrder = 'Enter a whole number from 0 to 999.';
+  static const String errCapacity = 'Enter a whole number from 1 to 200.';
+  static const String errDuplicateName =
+      'This name is already used. Choose another.';
+  static const String errDuplicateDisplayOrder =
+      'This display order is already used by another grade.';
+  static const String errYearOverlap =
+      'These dates overlap another academic year.';
+  static const String errYearOverlapField = 'Overlaps another year.';
+  static const String errYearStateConflict =
+      "This academic year can't be changed right now. Archived years are "
+      'read-only.';
+  static const String errYearArchiveConflict =
+      "The current year can't be archived. Make another year current first.";
+  static const String errYearSetCurrentConflict =
+      "An archived year can't be made current.";
+  static const String errSectionStateConflict =
+      "This section can't be changed right now. Archived sections and "
+      'sections of archived years are read-only.';
+  static const String errSectionYearInactive =
+      'Choose an academic year that is not archived.';
+  static const String errSectionGradeInactive = 'Choose an active grade.';
+  static const String errSectionCampusInactive = 'Choose an active campus.';
+
   // Platform schools (M2-01a)
   static const String schools = 'Schools';
   static const String schoolsEmpty =

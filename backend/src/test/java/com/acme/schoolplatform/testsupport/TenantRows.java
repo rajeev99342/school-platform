@@ -78,6 +78,29 @@ public final class TenantRows {
                 schoolId, code, "Campus " + code, isDefault, status);
     }
 
+    /** An academic year inserted directly (bypassing the application rules). */
+    public String year(String schoolId, String name, String startsOn, String endsOn, boolean current, String status)
+            throws SQLException {
+        return insert("INSERT INTO academic_years (school_id, name, starts_on, ends_on, is_current, status)"
+                + " VALUES (?, ?, ?, ?, ?, ?)", schoolId, name, startsOn, endsOn, current, status);
+    }
+
+    public String grade(String schoolId, String code, int displayOrder, String status) throws SQLException {
+        return insert("INSERT INTO grade_levels (school_id, code, name, display_order, status) VALUES (?, ?, ?, ?, ?)",
+                schoolId, code, "Grade " + code, displayOrder, status);
+    }
+
+    public String section(String schoolId, String yearId, String gradeId, String campusId, String name,
+            String status) throws SQLException {
+        return insert("INSERT INTO sections (school_id, academic_year_id, grade_level_id, campus_id, name, status)"
+                + " VALUES (?, ?, ?, ?, ?, ?)", schoolId, yearId, gradeId, campusId, name, status);
+    }
+
+    public String subject(String schoolId, String code, String status) throws SQLException {
+        return insert("INSERT INTO subjects (school_id, code, name, status) VALUES (?, ?, ?, ?)", schoolId, code,
+                "Subject " + code, status);
+    }
+
     public void platformAdmin(String userId) throws SQLException {
         update("INSERT INTO platform_admins (user_id) VALUES (?)", userId);
     }
@@ -90,6 +113,10 @@ public final class TenantRows {
         for (String school : schoolIds) {
             // Test-only: audit_events is append-only in production.
             update("DELETE FROM audit_events WHERE school_id = ?", school);
+            update("DELETE FROM sections WHERE school_id = ?", school);
+            update("DELETE FROM academic_years WHERE school_id = ?", school);
+            update("DELETE FROM grade_levels WHERE school_id = ?", school);
+            update("DELETE FROM subjects WHERE school_id = ?", school);
             update("DELETE FROM campuses WHERE school_id = ?", school);
             update("DELETE FROM membership_roles WHERE school_id = ?", school);
             update("DELETE FROM school_memberships WHERE school_id = ?", school);

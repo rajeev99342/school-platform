@@ -117,6 +117,32 @@ void main() {
     }
   });
 
+  test('Academics page: admin, principal and teacher only (UX only, '
+      'ADR-030)', () {
+    expect(go('/admin/academics', inSchool('SCHOOL_ADMIN')), isNull);
+    expect(go('/principal/academics', inSchool('PRINCIPAL')), isNull);
+    expect(go('/teacher/academics', inSchool('TEACHER')), isNull);
+    expect(go('/admin/academics', inSchool('TEACHER')), '/teacher');
+    for (final String role in <String>[
+      'NON_TEACHING_STAFF',
+      'STUDENT',
+      'PARENT',
+    ]) {
+      final String home = roleRouteGroups[role]!;
+      expect(go('$home/academics', inSchool(role)), home, reason: role);
+    }
+    expect(sanitizePendingLocation('/teacher/academics'), '/teacher/academics');
+    expect(sanitizePendingLocation('/parent/academics'), isNull);
+    expect(
+      navItemsFor('/teacher').map((RoleNavItem i) => i.path),
+      contains('/teacher/academics'),
+    );
+    expect(
+      navItemsFor('/parent').map((RoleNavItem i) => i.path),
+      isNot(contains('/parent/academics')),
+    );
+  });
+
   test('role mismatch: TEACHER at /parent and /admin goes to /teacher', () {
     expect(go('/parent', inSchool('TEACHER')), '/teacher');
     expect(go('/admin/account', inSchool('TEACHER')), '/teacher');

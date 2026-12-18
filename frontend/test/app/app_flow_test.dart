@@ -15,6 +15,7 @@ import 'package:school_platform/core/l10n/strings.dart';
 import 'package:school_platform/core/network/api_client_provider.dart';
 import 'package:school_platform/core/tenancy/active_school_controller.dart';
 
+import '../support/academic_fixtures.dart';
 import '../support/fake_http_adapter.dart';
 import '../support/platform_fixtures.dart';
 import '../support/school_fixtures.dart';
@@ -872,5 +873,173 @@ void main() {
     expect(app.location, '/sign-in');
     expect(find.text(Strings.expiredBanner), findsOneWidget);
     expect(app.harness.oidc.signInCalls, 1);
+  });
+
+  group('Academic structure (M2-02)', () {
+    CannedResponse academicApi(RequestOptions r) {
+      final String path = r.uri.path;
+      if (path.endsWith('/academic-years')) {
+        return CannedResponse(
+          200,
+          yearPageJson(<Map<String, Object?>>[yearJson()]),
+        );
+      }
+      if (path.endsWith('/grade-levels')) {
+        return CannedResponse(200, <Object?>[gradeJson()]);
+      }
+      if (path.endsWith('/sections')) {
+        return CannedResponse(200, <Object?>[sectionJson()]);
+      }
+      if (path.endsWith('/subjects')) {
+        return CannedResponse(200, <Object?>[subjectJson()]);
+      }
+      if (path.endsWith('/campuses')) {
+        return CannedResponse(
+          200,
+          campusPageJson(<Map<String, Object?>>[campusJson()]),
+        );
+      }
+      return const CannedResponse(404, <String, Object?>{});
+    }
+
+    for (final (String, String, bool) row in <(String, String, bool)>[
+      ('SCHOOL_ADMIN', '/admin', true),
+      ('PRINCIPAL', '/principal', false),
+      ('TEACHER', '/teacher', false),
+    ]) {
+      testWidgets('${row.$1}: Academics nav opens the page '
+          '${row.$3 ? 'with' : 'without'} write controls; requests carry '
+          'X-School-Id', (WidgetTester tester) async {
+        final FakeApi api = FakeApi(
+          meOf(<Map<String, Object?>>[
+            membershipJson(1, 'Alpha School', <String>[row.$1]),
+          ]),
+        )..school = academicApi;
+        final AppUnderTest app = await pumpApp(
+          tester,
+          api,
+          size: const Size(1200, 1000),
+        );
+        await app.signIn();
+        expect(
+          find.widgetWithText(NavigationRail, Strings.academics),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.text(Strings.academics));
+        await app.settleFrames();
+
+        expect(app.location, '${row.$2}/academics');
+        expect(find.byKey(const Key('year-tile-1')), findsOneWidget);
+        expect(
+          find.byKey(const Key('add-year')),
+          row.$3 ? findsOneWidget : findsNothing,
+        );
+        expect(
+          find.byKey(const Key('year-menu-1')),
+          row.$3 ? findsOneWidget : findsNothing,
+        );
+        await tester.tap(find.byKey(const Key('tab-sections')));
+        await app.settleFrames();
+        expect(find.text('Class 1 · A'), findsOneWidget);
+        await tester.tap(find.byKey(const Key('tab-subjects')));
+        await app.settleFrames();
+        expect(find.text('English'), findsOneWidget);
+        for (final String path in <String>[
+          '/academic-years',
+          '/grade-levels',
+          '/sections',
+          '/subjects',
+        ]) {
+          final RequestOptions r = app.harness.adapter.requestsTo(path).last;
+          expect(r.headers['X-School-Id'], 1, reason: path);
+        }
+        final RequestOptions sections = app.harness.adapter
+            .requestsTo('/sections')
+            .last;
+        expect(sections.uri.queryParameters['academicYearId'], '1');
+      });
+    }
+
+    testWidgets('SCHOOL_ADMIN adds a subject: POST with X-School-Id, then it '
+        'is listed', (WidgetTester tester) async {
+      final List<Map<String, Object?>> subjects = <Map<String, Object?>>[
+        subjectJson(),
+      ];
+      final FakeApi api = FakeApi(
+        meOf(<Map<String, Object?>>[
+          membershipJson(1, 'Alpha School', <String>['SCHOOL_ADMIN']),
+        ]),
+      );
+      api.school = (RequestOptions r) {
+        if (r.method == 'POST' && r.uri.path.endsWith('/subjects')) {
+          subjects.add(subjectJson(id: 43, code: 'ART', name: 'Art'));
+          return CannedResponse(201, subjects.last);
+        }
+        if (r.uri.path.endsWith('/subjects')) {
+          return CannedResponse(200, subjects);
+        }
+        return academicApi(r);
+      };
+      final AppUnderTest app = await pumpApp(
+        tester,
+        api,
+        size: const Size(1200, 1000),
+      );
+      await app.signIn();
+      await app.go('/admin/academics');
+      await tester.tap(find.byKey(const Key('tab-subjects')));
+      await app.settleFrames();
+
+      await tester.tap(find.byKey(const Key('add-subject')));
+      await app.settleFrames();
+      await tester.enterText(
+        find.byKey(const Key('subject-field-code')),
+        'art',
+      );
+      await tester.enterText(
+        find.byKey(const Key('subject-field-name')),
+        'Art',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('subject-save')));
+      await app.settleFrames();
+
+      final RequestOptions post = app.harness.adapter
+          .requestsTo('/subjects')
+          .firstWhere((RequestOptions r) => r.method == 'POST');
+      expect(post.headers['X-School-Id'], 1);
+      expect(find.text('Art'), findsOneWidget);
+    });
+
+    for (final String role in <String>[
+      'NON_TEACHING_STAFF',
+      'STUDENT',
+      'PARENT',
+    ]) {
+      testWidgets('$role: no Academics item; the links go home', (
+        WidgetTester tester,
+      ) async {
+        final FakeApi api = FakeApi(
+          meOf(<Map<String, Object?>>[
+            membershipJson(1, 'Alpha School', <String>[role]),
+          ]),
+        )..school = academicApi;
+        final AppUnderTest app = await pumpApp(tester, api);
+        await app.signIn();
+        final String home = app.location;
+        expect(find.text(Strings.academics), findsNothing);
+        for (final String target in <String>[
+          '/admin/academics',
+          '/principal/academics',
+          '/teacher/academics',
+          '$home/academics',
+        ]) {
+          await app.go(target);
+          expect(app.location, home, reason: target);
+        }
+        expect(app.harness.adapter.requestsTo('/academic-years'), isEmpty);
+      });
+    }
   });
 }

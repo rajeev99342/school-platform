@@ -18,7 +18,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * M2-01: V4 school profile CHECKs and V5 campus keys/CHECKs (ADR-027); M2-01b: V6
- * code_finalized_at and ck_schools_final_code (ADR-029). Each test rolls back.
+ * code_finalized_at and ck_schools_final_code (ADR-029); M2-02: V7 academic years, grade levels, sections and
+ * subjects (ADR-030). Each test rolls back.
  */
 @QuarkusTest
 class SchoolConfigSchemaConstraintsTest {
@@ -204,5 +205,106 @@ class SchoolConfigSchemaConstraintsTest {
     void schoolWithCampusesCannotBeDeleted() throws SQLException {
         db.update(CAMPUS, SCHOOL_A, "MAIN", true, "ACTIVE");
         db.assertSqlError(1451, "DELETE FROM schools WHERE id = ?", SCHOOL_A);
+    }
+
+    // --- V7 academic structure (ADR-030) ---------------------------------------------------------------
+
+    private static final String YEAR = "INSERT INTO academic_years (school_id, name, starts_on, ends_on, is_current,"
+            + " status) VALUES (?, ?, ?, ?, ?, ?)";
+    private static final String GRADE =
+            "INSERT INTO grade_levels (school_id, code, name, display_order, status) VALUES (?, ?, 'Grade', ?, ?)";
+    private static final String SECTION = "INSERT INTO sections (school_id, academic_year_id, grade_level_id,"
+            + " campus_id, name, capacity, status) VALUES (?, ?, ?, ?, ?, ?, ?)";
+    private static final String SUBJECT = "INSERT INTO subjects (school_id, code, name, status) VALUES (?, ?, 'S', ?)";
+
+    @Test
+    void yearEndMustBeAfterStart() throws SQLException {
+        db.assertSqlError(CHECK_VIOLATION, YEAR, SCHOOL_A, "Y1", "2026-04-01", "2026-04-01", false, "PLANNED");
+        assertEquals(1, db.update(YEAR, SCHOOL_A, "Y2", "2026-04-01", "2027-03-31", false, "PLANNED"));
+    }
+
+    @Test
+    void yearNameIsUniquePerSchoolCaseInsensitively() throws SQLException {
+        db.update(YEAR, SCHOOL_A, "Year One", "2026-04-01", "2027-03-31", false, "PLANNED");
+        db.assertSqlError(DUPLICATE_KEY, YEAR, SCHOOL_A, "YEAR ONE", "2028-04-01", "2029-03-31", false, "PLANNED");
+        assertEquals(1, db.update(YEAR, SCHOOL_B, "Year One", "2026-04-01", "2027-03-31", false, "PLANNED"));
+    }
+
+    @Test
+    void atMostOneCurrentYearPerSchool() throws SQLException {
+        db.update(YEAR, SCHOOL_A, "Y1", "2025-04-01", "2026-03-31", true, "ACTIVE");
+        db.assertSqlError(DUPLICATE_KEY, YEAR, SCHOOL_A, "Y2", "2026-04-01", "2027-03-31", true, "ACTIVE");
+        assertEquals(1, db.update(YEAR, SCHOOL_A, "Y3", "2027-04-01", "2028-03-31", false, "PLANNED"));
+        assertEquals(1, db.update(YEAR, SCHOOL_A, "Y4", "2028-04-01", "2029-03-31", false, "PLANNED"));
+        assertEquals(1, db.update(YEAR, SCHOOL_B, "Y1", "2025-04-01", "2026-03-31", true, "ACTIVE"));
+    }
+
+    @Test
+    void anArchivedYearCannotBeCurrent() {
+        db.assertSqlError(CHECK_VIOLATION, YEAR, SCHOOL_A, "Y1", "2025-04-01", "2026-03-31", true, "ARCHIVED");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"planned", "ACTIVE ", "DELETED"})
+    void yearStatusCheckIsByteExact(String status) {
+        db.assertSqlError(CHECK_VIOLATION, YEAR, SCHOOL_A, "Y1", "2025-04-01", "2026-03-31", false, status);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"class-1", "-1", "A_B", "A B", "", "ABCDEFGHIJKLMNOPQRSTU"})
+    void gradeAndSubjectCodesMustBeUpperCase(String code) {
+        // Too long fails on the column length (1406) in strict mode, the rest on the CHECK.
+        SQLException grade = org.junit.jupiter.api.Assertions.assertThrows(SQLException.class,
+                () -> db.update(GRADE, SCHOOL_A, code, 1, "ACTIVE"));
+        org.junit.jupiter.api.Assertions.assertTrue(grade.getErrorCode() == CHECK_VIOLATION
+                || grade.getErrorCode() == 1406, grade.getMessage());
+        SQLException subject = org.junit.jupiter.api.Assertions.assertThrows(SQLException.class,
+                () -> db.update(SUBJECT, SCHOOL_A, code, "ACTIVE"));
+        org.junit.jupiter.api.Assertions.assertTrue(subject.getErrorCode() == CHECK_VIOLATION
+                || subject.getErrorCode() == 1406, subject.getMessage());
+    }
+
+    @Test
+    void gradeCodeAndOrderAreUniquePerSchoolAndOrderIsBounded() throws SQLException {
+        db.update(GRADE, SCHOOL_A, "1", 1, "ACTIVE");
+        db.assertSqlError(DUPLICATE_KEY, GRADE, SCHOOL_A, "1", 2, "ACTIVE");
+        db.assertSqlError(DUPLICATE_KEY, GRADE, SCHOOL_A, "2", 1, "ACTIVE");
+        db.assertSqlError(CHECK_VIOLATION, GRADE, SCHOOL_A, "3", 1000, "ACTIVE");
+        db.assertSqlError(CHECK_VIOLATION, GRADE, SCHOOL_A, "3", -1, "ACTIVE");
+        db.assertSqlError(CHECK_VIOLATION, GRADE, SCHOOL_A, "3", 3, "RETIRED");
+        assertEquals(1, db.update(GRADE, SCHOOL_B, "1", 1, "ACTIVE"));
+    }
+
+    @Test
+    void subjectCodeIsUniquePerSchoolCaseInsensitively() throws SQLException {
+        db.update(SUBJECT, SCHOOL_A, "ENG", "ACTIVE");
+        db.assertSqlError(DUPLICATE_KEY, SUBJECT, SCHOOL_A, "ENG", "INACTIVE");
+        assertEquals(1, db.update(SUBJECT, SCHOOL_B, "ENG", "ACTIVE"));
+        db.assertSqlError(CHECK_VIOLATION, SUBJECT, SCHOOL_B, "MATH", "DELETED");
+    }
+
+    @Test
+    void sectionKeysChecksAndTenantAwareForeignKeys() throws SQLException {
+        String yearA = db.insertReturningId(YEAR, SCHOOL_A, "Y1", "2026-04-01", "2027-03-31", false, "PLANNED");
+        String gradeA = db.insertReturningId(GRADE, SCHOOL_A, "1", 1, "ACTIVE");
+        String campusA = db.insertReturningId(CAMPUS, SCHOOL_A, "MAIN", true, "ACTIVE");
+        String yearB = db.insertReturningId(YEAR, SCHOOL_B, "Y1", "2026-04-01", "2027-03-31", false, "PLANNED");
+        String gradeB = db.insertReturningId(GRADE, SCHOOL_B, "1", 1, "ACTIVE");
+        String campusB = db.insertReturningId(CAMPUS, SCHOOL_B, "MAIN", true, "ACTIVE");
+
+        assertEquals(1, db.update(SECTION, SCHOOL_A, yearA, gradeA, campusA, "A", 40, "ACTIVE"));
+        db.assertSqlError(DUPLICATE_KEY, SECTION, SCHOOL_A, yearA, gradeA, campusA, "a", null, "ACTIVE");
+        db.assertSqlError(CHECK_VIOLATION, SECTION, SCHOOL_A, yearA, gradeA, campusA, "B", 0, "ACTIVE");
+        db.assertSqlError(CHECK_VIOLATION, SECTION, SCHOOL_A, yearA, gradeA, campusA, "B", 201, "ACTIVE");
+        db.assertSqlError(CHECK_VIOLATION, SECTION, SCHOOL_A, yearA, gradeA, campusA, "B", null, "DELETED");
+        assertEquals(1, db.update(SECTION, SCHOOL_A, yearA, gradeA, campusA, "B", null, "ARCHIVED"));
+        // A year, grade or campus of another school is refused by the composite foreign keys.
+        db.assertSqlError(FOREIGN_KEY_VIOLATION, SECTION, SCHOOL_A, yearB, gradeA, campusA, "C", null, "ACTIVE");
+        db.assertSqlError(FOREIGN_KEY_VIOLATION, SECTION, SCHOOL_A, yearA, gradeB, campusA, "C", null, "ACTIVE");
+        db.assertSqlError(FOREIGN_KEY_VIOLATION, SECTION, SCHOOL_A, yearA, gradeA, campusB, "C", null, "ACTIVE");
+        assertEquals(1, db.update(SECTION, SCHOOL_B, yearB, gradeB, campusB, "A", null, "ACTIVE"));
+        // Referenced parents cannot be deleted while sections exist.
+        db.assertSqlError(1451, "DELETE FROM academic_years WHERE id = ?", yearA);
+        db.assertSqlError(1451, "DELETE FROM grade_levels WHERE id = ?", gradeA);
     }
 }

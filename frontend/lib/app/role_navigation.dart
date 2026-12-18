@@ -36,6 +36,12 @@ List<RoleNavItem> navItemsFor(String group) => <RoleNavItem>[
       Icons.apartment_outlined,
       AppRoutes.schoolOf(group),
     ),
+  if (AppRoutes.academicsPageGroups.contains(group))
+    RoleNavItem(
+      Strings.academics,
+      Icons.menu_book_outlined,
+      AppRoutes.academicsOf(group),
+    ),
   RoleNavItem(
     Strings.account,
     Icons.person_outline,

@@ -35,7 +35,15 @@ public class PersistenceExceptionMapper implements ExceptionMapper<PersistenceEx
             // A temporary school code collision that slipped past the existence check (ADR-028).
             "uq_schools_code", UniqueKeyProblem.duplicateCode("code"),
             "uq_campuses_one_default_per_school", UniqueKeyProblem.stateConflict("CAMPUS_STATE_CONFLICT",
-                    "Another campus became the default at the same time. Reload and try again."));
+                    "Another campus became the default at the same time. Reload and try again."),
+            // M2-02 (ADR-030): races that slip past the checks made under the school row lock.
+            "uq_academic_years_school_name", UniqueKeyProblem.duplicateName("name"),
+            "uq_sections_school_year_grade_name", UniqueKeyProblem.duplicateName("name"),
+            "uq_grade_levels_school_code", UniqueKeyProblem.duplicateCode("code"),
+            "uq_subjects_school_code", UniqueKeyProblem.duplicateCode("code"),
+            "uq_grade_levels_school_order", new UniqueKeyProblem(new DuplicateDisplayOrderException().toProblem()),
+            "uq_academic_years_one_current_per_school", UniqueKeyProblem.stateConflict("ACADEMIC_YEAR_STATE_CONFLICT",
+                    "Another academic year became the current year at the same time. Reload and try again."));
 
     private final ObjectMapper objectMapper;
 
@@ -101,6 +109,10 @@ public class PersistenceExceptionMapper implements ExceptionMapper<PersistenceEx
 
         static UniqueKeyProblem duplicateCode(String field) {
             return new UniqueKeyProblem(new DuplicateCodeException(field).toProblem());
+        }
+
+        static UniqueKeyProblem duplicateName(String field) {
+            return new UniqueKeyProblem(new DuplicateNameException(field).toProblem());
         }
 
         static UniqueKeyProblem stateConflict(String code, String detail) {

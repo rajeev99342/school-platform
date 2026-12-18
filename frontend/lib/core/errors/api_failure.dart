@@ -30,6 +30,16 @@ enum ApiFailureKind {
   /// 409 `DUPLICATE_CODE`, with a field error for `code`.
   duplicateCode,
 
+  /// 409 `DUPLICATE_NAME`, with a field error for `name`.
+  duplicateName,
+
+  /// 409 `DUPLICATE_DISPLAY_ORDER`, with a field error for `displayOrder`.
+  duplicateDisplayOrder,
+
+  /// 409 `ACADEMIC_YEAR_OVERLAP`, with field errors for `startsOn` and
+  /// `endsOn`.
+  academicYearOverlap,
+
   /// 409 `CAMPUS_STATE_CONFLICT` or another `<THING>_STATE_CONFLICT`.
   stateConflict,
 
@@ -113,6 +123,12 @@ class ApiFailure implements Exception {
         return ApiFailureKind.versionConflict;
       case 'DUPLICATE_CODE':
         return ApiFailureKind.duplicateCode;
+      case 'DUPLICATE_NAME':
+        return ApiFailureKind.duplicateName;
+      case 'DUPLICATE_DISPLAY_ORDER':
+        return ApiFailureKind.duplicateDisplayOrder;
+      case 'ACADEMIC_YEAR_OVERLAP':
+        return ApiFailureKind.academicYearOverlap;
     }
     if (code != null && code.endsWith('_STATE_CONFLICT')) {
       return ApiFailureKind.stateConflict;

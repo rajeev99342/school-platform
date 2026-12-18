@@ -6,13 +6,25 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.acme.schoolplatform.schoolconfig.domain.AcademicYear;
+import com.acme.schoolplatform.schoolconfig.domain.AcademicYearRepository;
+import com.acme.schoolplatform.schoolconfig.domain.AcademicYearStatus;
 import com.acme.schoolplatform.schoolconfig.domain.Campus;
 import com.acme.schoolplatform.schoolconfig.domain.CampusRepository;
 import com.acme.schoolplatform.schoolconfig.domain.CampusStatus;
+import com.acme.schoolplatform.schoolconfig.domain.GradeLevel;
+import com.acme.schoolplatform.schoolconfig.domain.GradeLevelRepository;
+import com.acme.schoolplatform.schoolconfig.domain.GradeLevelStatus;
 import com.acme.schoolplatform.schoolconfig.domain.PostalAddress;
 import com.acme.schoolplatform.schoolconfig.domain.SchoolBoard;
 import com.acme.schoolplatform.schoolconfig.domain.SchoolProfile;
 import com.acme.schoolplatform.schoolconfig.domain.SchoolProfileRepository;
+import com.acme.schoolplatform.schoolconfig.domain.Section;
+import com.acme.schoolplatform.schoolconfig.domain.SectionRepository;
+import com.acme.schoolplatform.schoolconfig.domain.SectionStatus;
+import com.acme.schoolplatform.schoolconfig.domain.Subject;
+import com.acme.schoolplatform.schoolconfig.domain.SubjectRepository;
+import com.acme.schoolplatform.schoolconfig.domain.SubjectStatus;
 import com.acme.schoolplatform.shared.api.PersistenceExceptionMapper;
 import com.acme.schoolplatform.shared.api.Problem;
 import com.acme.schoolplatform.testsupport.TenantRows;
@@ -22,6 +34,7 @@ import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import java.sql.SQLException;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.AfterEach;
@@ -47,6 +60,18 @@ class PersistenceRaceMappingTest {
 
     @Inject
     SchoolProfileRepository schools;
+
+    @Inject
+    AcademicYearRepository years;
+
+    @Inject
+    GradeLevelRepository grades;
+
+    @Inject
+    SectionRepository sections;
+
+    @Inject
+    SubjectRepository subjects;
 
     private TenantRows db;
 
@@ -198,5 +223,61 @@ class PersistenceRaceMappingTest {
         assertNull(problem.detail());
         assertNull(problem.code());
         assertEquals(List.of(), problem.fieldErrors() == null ? List.of() : problem.fieldErrors());
+    }
+
+    // --- M2-02 (ADR-030): races on the academic structure keys ------------------------------------------------
+
+    private static Problem failure(Runnable insert) {
+        return PersistenceExceptionMapper.map(assertThrows(RuntimeException.class,
+                () -> QuarkusTransaction.requiringNew().run(insert)));
+    }
+
+    private static void assertProblem(Problem problem, String code, String field) {
+        assertEquals(409, problem.status());
+        assertEquals(code, problem.code());
+        if (field != null) {
+            assertEquals(field, problem.fieldErrors().get(0).field());
+        }
+    }
+
+    @Test
+    void duplicateYearNameAndSecondCurrentYearMapToConflicts() throws SQLException {
+        Long school = Long.valueOf(db.school("ACTIVE"));
+        db.year(school.toString(), "Y1", "2026-04-01", "2027-03-31", true, "ACTIVE");
+        assertProblem(failure(() -> years.insert(new AcademicYear(null, school, "y1", LocalDate.of(2030, 4, 1),
+                LocalDate.of(2031, 3, 31), false, AcademicYearStatus.PLANNED, 0))), "DUPLICATE_NAME", "name");
+        assertProblem(failure(() -> years.insert(new AcademicYear(null, school, "Y2", LocalDate.of(2030, 4, 1),
+                LocalDate.of(2031, 3, 31), true, AcademicYearStatus.ACTIVE, 0))), "ACADEMIC_YEAR_STATE_CONFLICT",
+                null);
+        assertEquals(1, db.count("SELECT COUNT(*) FROM academic_years WHERE school_id = ?", school));
+    }
+
+    @Test
+    void duplicateGradeCodeAndOrderMapToConflicts() throws SQLException {
+        Long school = Long.valueOf(db.school("ACTIVE"));
+        db.grade(school.toString(), "1", 1, "ACTIVE");
+        assertProblem(failure(() -> grades.insert(new GradeLevel(null, school, "1", "Again", 2,
+                GradeLevelStatus.ACTIVE, 0))), "DUPLICATE_CODE", "code");
+        assertProblem(failure(() -> grades.insert(new GradeLevel(null, school, "2", "Second", 1,
+                GradeLevelStatus.ACTIVE, 0))), "DUPLICATE_DISPLAY_ORDER", "displayOrder");
+        assertEquals(1, db.count("SELECT COUNT(*) FROM grade_levels WHERE school_id = ?", school));
+    }
+
+    @Test
+    void duplicateSectionNameAndSubjectCodeMapToConflicts() throws SQLException {
+        String schoolId = db.school("ACTIVE");
+        Long school = Long.valueOf(schoolId);
+        String year = db.year(schoolId, "Y1", "2026-04-01", "2027-03-31", false, "PLANNED");
+        String grade = db.grade(schoolId, "1", 1, "ACTIVE");
+        String campus = db.campus(schoolId, "MAIN", true, "ACTIVE");
+        db.section(schoolId, year, grade, campus, "A", "ACTIVE");
+        assertProblem(failure(() -> sections.insert(new Section(null, school, Long.valueOf(year),
+                Long.valueOf(grade), Long.valueOf(campus), "a", null, SectionStatus.ACTIVE, 0))), "DUPLICATE_NAME",
+                "name");
+        db.subject(schoolId, "ENG", "ACTIVE");
+        assertProblem(failure(() -> subjects.insert(new Subject(null, school, "ENG", "English", null,
+                SubjectStatus.ACTIVE, 0))), "DUPLICATE_CODE", "code");
+        assertEquals(1, db.count("SELECT COUNT(*) FROM sections WHERE school_id = ?", school));
+        assertEquals(1, db.count("SELECT COUNT(*) FROM subjects WHERE school_id = ?", school));
     }
 }

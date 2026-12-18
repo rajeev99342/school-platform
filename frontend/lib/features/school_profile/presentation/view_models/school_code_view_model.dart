@@ -189,6 +189,9 @@ class SchoolCodeViewModel extends Notifier<SchoolCodeState> {
       case ApiFailureKind.stateConflict:
       case ApiFailureKind.versionConflict:
         await _reloadAfter(failure);
+      case ApiFailureKind.duplicateName:
+      case ApiFailureKind.duplicateDisplayOrder:
+      case ApiFailureKind.academicYearOverlap:
       case ApiFailureKind.invalidRequest:
       case ApiFailureKind.permissionDenied:
       case ApiFailureKind.schoolAccessDenied:

@@ -148,6 +148,15 @@ public final class JsonObjectReader {
         return optionalText(name);
     }
 
+    /** An integer field of a create body; absent and null both mean not sent. */
+    public Optional<Long> optionalLong(String name) {
+        JsonNode value = node.get(name);
+        if (value == null || value.isNull()) {
+            return Optional.empty();
+        }
+        return asLong(name, value);
+    }
+
     public Optional<Boolean> optionalBoolean(String name) {
         JsonNode value = node.get(name);
         if (value == null || value.isNull()) {

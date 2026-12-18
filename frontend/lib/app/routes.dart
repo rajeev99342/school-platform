@@ -40,10 +40,24 @@ abstract final class AppRoutes {
   /// every request.
   static const Set<String> schoolPageGroups = <String>{admin, principal};
 
+  /// The Academic structure page (years, grades, sections, subjects,
+  /// ADR-030): read-only views for Principal and teachers, writes for the
+  /// School Admin (decided by the view model, UX only).
+  static const String academicsSegment = 'academics';
+
+  static String academicsOf(String group) => '$group/$academicsSegment';
+
+  static const Set<String> academicsPageGroups = <String>{
+    admin,
+    principal,
+    teacher,
+  };
+
   /// The feature pages of [group] (beyond its home), as full paths.
   static List<String> pagesOf(String group) => <String>[
     accountOf(group),
     if (schoolPageGroups.contains(group)) schoolOf(group),
+    if (academicsPageGroups.contains(group)) academicsOf(group),
   ];
 
   /// Pages that are shown by the guards themselves (never a pending

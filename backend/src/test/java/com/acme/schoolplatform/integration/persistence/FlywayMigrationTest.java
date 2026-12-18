@@ -18,7 +18,7 @@ import org.flywaydb.core.api.MigrationInfo;
 import org.flywaydb.core.api.MigrationState;
 import org.junit.jupiter.api.Test;
 
-/** M1-07/M1-03/M2-01/M2-01b: Flyway applies V1 to V6 at test start on Dev Services MySQL 8.4; no dev seed in tests. */
+/** M1-07/M1-03/M2-01/M2-01b/M2-02: Flyway applies V1 to V7 at test start on Dev Services MySQL 8.4; no dev seed in tests. */
 @QuarkusTest
 class FlywayMigrationTest {
 
@@ -32,8 +32,8 @@ class FlywayMigrationTest {
     void latestMigrationIsAppliedAndNothingIsPending() {
         MigrationInfo current = flyway.info().current();
         assertNotNull(current, "no migration applied");
-        assertEquals("6", current.getVersion().getVersion());
-        assertEquals("m2 school code finalization", current.getDescription());
+        assertEquals("7", current.getVersion().getVersion());
+        assertEquals("m2 academic structure", current.getDescription());
         assertEquals(MigrationState.SUCCESS, current.getState());
         assertEquals(0, flyway.info().pending().length);
     }
@@ -46,9 +46,10 @@ class FlywayMigrationTest {
                         "db/migration/V3__m1_non_teaching_staff_role.sql",
                         "db/migration/V4__m2_school_profile.sql",
                         "db/migration/V5__m2_campuses.sql",
-                        "db/migration/V6__m2_school_code_finalization.sql"),
+                        "db/migration/V6__m2_school_code_finalization.sql",
+                        "db/migration/V7__m2_academic_structure.sql"),
                 applied.stream().map(MigrationInfo::getScript).toList());
-        assertEquals(List.of("1", "2", "3", "4", "5", "6"),
+        assertEquals(List.of("1", "2", "3", "4", "5", "6", "7"),
                 applied.stream().map(info -> info.getVersion().getVersion()).toList());
         assertTrue(applied.stream().allMatch(info -> info.getState() == MigrationState.SUCCESS));
         assertEquals(List.of("classpath:db/migration"),
@@ -90,6 +91,16 @@ class FlywayMigrationTest {
         assertEquals(0, count("SELECT COUNT(*) FROM platform_admins"));
         assertEquals(0, count("SELECT COUNT(*) FROM campuses c JOIN schools s ON s.id = c.school_id"
                 + " WHERE s.code LIKE 'DEV-%'"));
+    }
+
+    @Test
+    void academicStructureTablesExistAndHaveNoDevSeedInTests() throws SQLException {
+        for (String table : List.of("academic_years", "grade_levels", "sections", "subjects")) {
+            assertEquals(1, count("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()"
+                    + " AND table_name = '" + table + "'"), table);
+            assertEquals(0, count("SELECT COUNT(*) FROM " + table + " t JOIN schools s ON s.id = t.school_id"
+                    + " WHERE s.code LIKE 'DEV-%'"), table);
+        }
     }
 
     @Test
