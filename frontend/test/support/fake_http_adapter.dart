@@ -23,6 +23,10 @@ class FakeHttpAdapter implements HttpClientAdapter {
   final List<CannedResponse> _responses;
   final List<RequestOptions> requests = <RequestOptions>[];
 
+  /// The encoded request body of each request (null when there is none),
+  /// exactly as it went on the wire.
+  final List<String?> bodies = <String?>[];
+
   /// Optional per-request answer; wins over the queue. May delay or throw
   /// (for example a [DioException] of type connectionError).
   Future<CannedResponse> Function(RequestOptions options)? handler;
@@ -46,6 +50,13 @@ class FakeHttpAdapter implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     requests.add(options);
+    bodies.add(
+      requestStream == null
+          ? null
+          : utf8.decode(
+              await requestStream.expand((Uint8List chunk) => chunk).toList(),
+            ),
+    );
     final Future<CannedResponse> Function(RequestOptions)? answer = handler;
     if (answer != null) {
       final CannedResponse response = await answer(options);
@@ -99,11 +110,20 @@ Map<String, Object?> currentUserJson({
   'memberships': memberships,
 };
 
-Map<String, Object?> problemJson(int status, String code, {String? detail}) =>
-    <String, Object?>{
-      'type': 'about:blank',
-      'title': 'Problem',
-      'status': status,
-      'code': code,
-      'detail': ?detail,
-    };
+Map<String, Object?> problemJson(
+  int status,
+  String code, {
+  String? detail,
+  Map<String, String>? fieldErrors,
+}) => <String, Object?>{
+  'type': 'about:blank',
+  'title': 'Problem',
+  'status': status,
+  'code': code,
+  'detail': ?detail,
+  if (fieldErrors != null)
+    'fieldErrors': <Map<String, String>>[
+      for (final MapEntry<String, String> e in fieldErrors.entries)
+        <String, String>{'field': e.key, 'message': e.value},
+    ],
+};

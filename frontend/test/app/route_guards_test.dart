@@ -93,13 +93,29 @@ void main() {
       final String home = role.value;
       for (final String location in locations) {
         final String path = Uri.parse(location).path;
-        final bool own = path == home || path == AppRoutes.accountOf(home);
+        final bool own = path == home || AppRoutes.pagesOf(home).contains(path);
         final bool picker = path == AppRoutes.selectSchool;
         final String expected = own || picker ? path : home;
         expect(Uri.parse(land(location, s)).path, expected, reason: location);
       }
     });
   }
+
+  test('School page: /admin and /principal only (UX only, ADR-027)', () {
+    expect(go('/admin/school', inSchool('SCHOOL_ADMIN')), isNull);
+    expect(go('/principal/school', inSchool('PRINCIPAL')), isNull);
+    expect(go('/admin/school', inSchool('PRINCIPAL')), '/principal');
+    for (final String role in <String>[
+      'TEACHER',
+      'NON_TEACHING_STAFF',
+      'STUDENT',
+      'PARENT',
+    ]) {
+      final String home = roleRouteGroups[role]!;
+      expect(go('/admin/school', inSchool(role)), home, reason: role);
+      expect(go('$home/school', inSchool(role)), home, reason: role);
+    }
+  });
 
   test('role mismatch: TEACHER at /parent and /admin goes to /teacher', () {
     expect(go('/parent', inSchool('TEACHER')), '/teacher');
@@ -138,6 +154,8 @@ void main() {
   test('sanitizePendingLocation', () {
     expect(sanitizePendingLocation('/teacher'), '/teacher');
     expect(sanitizePendingLocation('/teacher/account'), '/teacher/account');
+    expect(sanitizePendingLocation('/admin/school'), '/admin/school');
+    expect(sanitizePendingLocation('/principal/school'), '/principal/school');
     expect(
       sanitizePendingLocation('/select-school?schoolId=12'),
       '/select-school?schoolId=12',
@@ -157,6 +175,9 @@ void main() {
       '/select-school?schoolId=-1',
       '/select-school?schoolId=1&x=2',
       '/teacher?schoolId=1',
+      '/teacher/school',
+      '/parent/school',
+      '/admin/school?campusId=1',
       '/teacher%2F..%2Fadmin',
       '/teacher\u0000',
     ]) {

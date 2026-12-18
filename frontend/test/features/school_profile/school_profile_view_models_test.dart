@@ -1,0 +1,358 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:school_api_client/school_api_client.dart';
+import 'package:school_platform/core/auth/auth_controller.dart';
+import 'package:school_platform/core/errors/api_failure.dart';
+import 'package:school_platform/core/l10n/strings.dart';
+import 'package:school_platform/core/tenancy/active_school_controller.dart';
+import 'package:school_platform/core/tenancy/current_user_repository.dart';
+import 'package:school_platform/features/school_profile/data/school_profile_repository.dart';
+import 'package:school_platform/features/school_profile/domain/campus_form.dart';
+import 'package:school_platform/features/school_profile/domain/profile_form.dart';
+import 'package:school_platform/features/school_profile/presentation/view_models/campus_edit_view_model.dart';
+import 'package:school_platform/features/school_profile/presentation/view_models/profile_edit_view_model.dart';
+import 'package:school_platform/features/school_profile/presentation/view_models/school_profile_view_model.dart';
+
+import '../../support/fake_http_adapter.dart';
+import '../../support/school_fixtures.dart';
+import '../../support/test_container.dart';
+
+Future<CurrentUser> loadMe(ProviderContainer c) =>
+    c.read(currentUserProvider(c.read(sessionKeyProvider)!).future);
+
+void main() {
+  late FakeSchoolProfileRepository repo;
+  late TestHarness harness;
+  late ProviderContainer c;
+  late List<String> roles;
+
+  int meCalls() => harness.adapter.requestsTo('/me').length;
+
+  Future<void> start({
+    List<String> withRoles = const <String>['SCHOOL_ADMIN'],
+  }) async {
+    roles = withRoles;
+    repo = FakeSchoolProfileRepository(
+      profile: profileOf(profileJson(managementType: 'PRIVATE_UNAIDED')),
+      campuses: <Campus>[
+        campusOf(campusJson()),
+        campusOf(campusJson(id: 11, code: 'ANNEX', isDefault: false)),
+      ],
+    );
+    harness = TestHarness(
+      adapter: FakeHttpAdapter(
+        <CannedResponse>[],
+        handler: (RequestOptions r) async => CannedResponse(
+          200,
+          currentUserJson(
+            memberships: <Map<String, Object?>>[
+              membershipJson(1, 'Synthetic Public School', roles),
+            ],
+          ),
+        ),
+      ),
+    );
+    c = ProviderContainer(
+      retry: (_, _) => null,
+      overrides: <Override>[
+        ...harness.overrides,
+        schoolProfileRepositoryProvider.overrideWithValue(repo),
+        currentYearProvider.overrideWithValue(2026),
+      ],
+    );
+    addTearDown(c.dispose);
+    await signInNow(c);
+    c.listen<int?>(activeSchoolControllerProvider, (_, _) {});
+    await loadMe(c);
+    c.listen(schoolProfileControllerProvider, (_, _) {});
+    c.listen(campusListControllerProvider, (_, _) {});
+  }
+
+  group('screen data', () {
+    test('loads the profile and the campuses of the active school', () async {
+      await start();
+      expect(c.read(activeSchoolControllerProvider), 1);
+      final SchoolProfile profile = await c.read(
+        schoolProfileControllerProvider.future,
+      );
+      final List<Campus> campuses = await c.read(
+        campusListControllerProvider.future,
+      );
+      expect(profile.name, 'Synthetic Public School');
+      expect(campuses.map((Campus x) => x.code), <String>['MAIN', 'ANNEX']);
+    });
+
+    test('a load error is kept in the state; reload retries', () async {
+      await start();
+      repo.loadFailure = const ApiFailure(ApiFailureKind.network);
+      c.invalidate(schoolProfileControllerProvider);
+      await expectLater(
+        c.read(schoolProfileControllerProvider.future),
+        throwsA(isA<ApiFailure>()),
+      );
+      expect(c.read(schoolProfileControllerProvider).hasError, isTrue);
+
+      await c.read(schoolProfileControllerProvider.notifier).reload();
+      expect(c.read(schoolProfileControllerProvider).value?.name, isNotNull);
+    });
+
+    test(
+      'edit controls only for School Admin and Principal (UX map)',
+      () async {
+        for (final (List<String>, bool) row in <(List<String>, bool)>[
+          (<String>['SCHOOL_ADMIN'], true),
+          (<String>['PRINCIPAL'], true),
+          (<String>['TEACHER'], false),
+          (<String>['NON_TEACHING_STAFF'], false),
+          (<String>['PARENT'], false),
+        ]) {
+          await start(withRoles: row.$1);
+          expect(
+            c.read(canEditSchoolProfileProvider),
+            row.$2,
+            reason: '${row.$1}',
+          );
+        }
+      },
+    );
+  });
+
+  group('edit profile', () {
+    late SchoolProfile original;
+    late ProviderSubscription<ProfileEditState> sub;
+
+    Future<void> open() async {
+      await start();
+      original = await c.read(schoolProfileControllerProvider.future);
+      sub = c.listen(profileEditViewModelProvider(original), (_, _) {});
+    }
+
+    ProfileEditState state() => sub.read();
+    ProfileEditViewModel vm() =>
+        c.read(profileEditViewModelProvider(original).notifier);
+
+    test('save is disabled until something changes', () async {
+      await open();
+      expect(state().canSave, isFalse);
+      vm().change(ProfileFields.affiliationNumber, 'AFF-1');
+      expect(state().canSave, isTrue);
+      vm().change(ProfileFields.affiliationNumber, '');
+      expect(state().canSave, isFalse);
+    });
+
+    test('save sends only the changed fields with the version; the screen '
+        'shows the result', () async {
+      await open();
+      vm().change(ProfileFields.affiliationNumber, 'AFF-1');
+      await vm().save();
+
+      final SchoolProfilePatch sent = repo.profilePatches.single;
+      expect(sent.version, 3);
+      expect(sent.affiliationNumber, 'AFF-1');
+      expect(sent.name, isNull);
+      expect(state().form.done, isTrue);
+      expect(c.read(schoolProfileControllerProvider).value?.version, 4);
+    });
+
+    test('a rename refreshes /me (switcher shows the new name)', () async {
+      await open();
+      final int before = meCalls();
+      vm().change(ProfileFields.name, 'Renamed Synthetic School');
+      await vm().save();
+      await loadMe(c);
+      expect(meCalls(), before + 1);
+      expect(c.read(activeSchoolControllerProvider), 1);
+    });
+
+    test('a save without a rename does not refresh /me', () async {
+      await open();
+      final int before = meCalls();
+      vm().change(ProfileFields.mediumOfInstruction, 'English');
+      await vm().save();
+      expect(meCalls(), before);
+    });
+
+    test('client errors block the request', () async {
+      await open();
+      vm().change(ProfileFields.name, 'Padded ');
+      vm().change(ProfileFields.managementType, '');
+      await vm().save();
+      expect(repo.profilePatches, isEmpty);
+      expect(state().form.errorFor(ProfileFields.name), Strings.errEdgeSpaces);
+      expect(
+        state().form.errorFor(ProfileFields.managementType),
+        Strings.errCannotClear,
+      );
+      // After the first attempt the rules follow each change.
+      vm().change(ProfileFields.name, 'Fixed Name');
+      expect(state().form.errorFor(ProfileFields.name), isNull);
+    });
+
+    test('VERSION_CONFLICT: message and reload; reload restarts from the '
+        'latest version', () async {
+      await open();
+      repo.writeFailure = const ApiFailure(
+        ApiFailureKind.versionConflict,
+        code: 'VERSION_CONFLICT',
+      );
+      vm().change(ProfileFields.shortName, 'New');
+      await vm().save();
+      expect(state().form.formMessage, Strings.errVersionConflict);
+      expect(state().form.offerReload, isTrue);
+      expect(state().form.done, isFalse);
+
+      repo.profile = profileOf(
+        profileJson(version: 9, name: 'Changed Elsewhere'),
+      );
+      await vm().reload();
+      expect(state().original.version, 9);
+      expect(state().form.value(ProfileFields.name), 'Changed Elsewhere');
+      expect(state().form.formMessage, isNull);
+      expect(state().canSave, isFalse);
+      expect(c.read(schoolProfileControllerProvider).value?.version, 9);
+    });
+
+    test('VALIDATION_FAILED field errors land on their fields and clear on '
+        'edit', () async {
+      await open();
+      repo.writeFailure = const ApiFailure(
+        ApiFailureKind.validation,
+        fieldErrors: <String, String>{
+          'udiseCode': 'UDISE code is not valid',
+          'status': 'read-only',
+        },
+      );
+      vm().change(ProfileFields.udiseCode, '12345678901');
+      await vm().save();
+      expect(
+        state().form.errorFor(ProfileFields.udiseCode),
+        'UDISE code is not valid',
+      );
+      expect(state().form.serverErrors.containsKey('status'), isFalse);
+      expect(state().form.formMessage, Strings.errValidation);
+      vm().change(ProfileFields.udiseCode, '12345678902');
+      expect(state().form.errorFor(ProfileFields.udiseCode), isNull);
+    });
+
+    test('PERMISSION_DENIED shows the permission message', () async {
+      await open();
+      repo.writeFailure = const ApiFailure(ApiFailureKind.permissionDenied);
+      vm().change(ProfileFields.shortName, 'New');
+      await vm().save();
+      expect(state().form.formMessage, Strings.errPermissionDenied);
+      expect(state().form.offerReload, isFalse);
+    });
+  });
+
+  group('campuses', () {
+    test('make default sends the version and reloads the list', () async {
+      await start();
+      final List<Campus> before = await c.read(
+        campusListControllerProvider.future,
+      );
+      final int lists = repo.lists;
+      c.listen(campusActionsControllerProvider, (_, _) {});
+      await c
+          .read(campusActionsControllerProvider.notifier)
+          .makeDefault(before[1]);
+
+      expect(repo.campusPatches.single.$1, 11);
+      expect(repo.campusPatches.single.$2.isDefault, isTrue);
+      expect(repo.campusPatches.single.$2.version, 1);
+      expect(repo.lists, lists + 1);
+      expect(c.read(campusActionsControllerProvider).busy, isFalse);
+    });
+
+    test('CAMPUS_STATE_CONFLICT keeps the detail for the message', () async {
+      await start();
+      final List<Campus> list = await c.read(
+        campusListControllerProvider.future,
+      );
+      c.listen(campusActionsControllerProvider, (_, _) {});
+      repo.writeFailure = const ApiFailure(
+        ApiFailureKind.stateConflict,
+        code: 'CAMPUS_STATE_CONFLICT',
+        detail: 'The last active campus cannot be deactivated.',
+      );
+      await c
+          .read(campusActionsControllerProvider.notifier)
+          .deactivate(list[1]);
+      final CampusActionState s = c.read(campusActionsControllerProvider);
+      expect(s.failure?.kind, ApiFailureKind.stateConflict);
+      expect(
+        s.failure?.detail,
+        'The last active campus cannot be deactivated.',
+      );
+      expect(s.offerReload, isFalse);
+    });
+
+    test('add campus: DUPLICATE_CODE lands on the code field', () async {
+      await start();
+      final ProviderSubscription<CampusEditState> sub = c.listen(
+        campusEditViewModelProvider(null),
+        (_, _) {},
+      );
+      final CampusEditViewModel vm = c.read(
+        campusEditViewModelProvider(null).notifier,
+      );
+      repo.writeFailure = const ApiFailure(
+        ApiFailureKind.duplicateCode,
+        fieldErrors: <String, String>{'code': 'already used'},
+      );
+      vm
+        ..change(CampusFields.code, 'MAIN')
+        ..change(CampusFields.name, 'Main again');
+      await vm.save();
+
+      expect(repo.creates.single.code, 'MAIN');
+      expect(
+        sub.read().form.errorFor(CampusFields.code),
+        Strings.errDuplicateCode,
+      );
+      expect(sub.read().form.done, isFalse);
+
+      vm.change(CampusFields.code, 'NORTH');
+      expect(sub.read().form.errorFor(CampusFields.code), isNull);
+      await vm.save();
+      expect(sub.read().form.done, isTrue);
+      expect(
+        (await c.read(
+          campusListControllerProvider.future,
+        )).map((Campus x) => x.code),
+        contains('NORTH'),
+      );
+    });
+
+    test(
+      'edit campus: VERSION_CONFLICT then reload takes the latest copy',
+      () async {
+        await start();
+        final Campus annex = (await c.read(
+          campusListControllerProvider.future,
+        ))[1];
+        final ProviderSubscription<CampusEditState> sub = c.listen(
+          campusEditViewModelProvider(annex),
+          (_, _) {},
+        );
+        final CampusEditViewModel vm = c.read(
+          campusEditViewModelProvider(annex).notifier,
+        );
+        expect(sub.read().codeEditable, isFalse);
+        repo.writeFailure = const ApiFailure(ApiFailureKind.versionConflict);
+        vm.change(CampusFields.name, 'Annex Renamed');
+        await vm.save();
+        expect(sub.read().form.formMessage, Strings.errVersionConflict);
+
+        repo.campuses = <Campus>[
+          repo.campuses[0],
+          annex.rebuild((CampusBuilder b) => b..version = 7),
+        ];
+        await vm.reload();
+        expect(sub.read().original?.version, 7);
+        expect(sub.read().form.failure, isNull);
+      },
+    );
+  });
+}

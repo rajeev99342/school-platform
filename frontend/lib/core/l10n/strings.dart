@@ -45,6 +45,116 @@ abstract final class Strings {
       'Your dashboard will appear here as features are added.';
   static const String signedInAs = 'Signed in';
 
+  // School profile and campuses (M2-01)
+  static const String school = 'School';
+  static const String schoolProfileTitle = 'School profile';
+  static const String schoolProfileEmpty = 'No school profile is available.';
+  static const String edit = 'Edit';
+  static const String editSchoolProfile = 'Edit school profile';
+  static const String save = 'Save';
+  static const String cancel = 'Cancel';
+  static const String reload = 'Reload';
+  static const String notSet = 'Not set';
+  static const String saved = 'Saved.';
+  static const String campuses = 'Campuses';
+  static const String campusesEmpty = 'No campus has been added yet.';
+  static const String addCampus = 'Add campus';
+  static const String editCampus = 'Edit campus';
+  static const String makeDefault = 'Make default';
+  static const String deactivate = 'Deactivate';
+  static const String reactivate = 'Reactivate';
+  static const String defaultBadge = 'Default';
+  static const String statusActive = 'Active';
+  static const String statusInactive = 'Inactive';
+  static const String campusMoreActions = 'Campus actions';
+  static const String makeDefaultOnCreate = 'Make this the default campus';
+  static const String address = 'Address';
+
+  // Field labels
+  static const String fieldName = 'School name';
+  static const String fieldShortName = 'Short name';
+  static const String fieldBoard = 'Board';
+  static const String fieldManagementType = 'Management type';
+  static const String fieldAffiliationNumber = 'Affiliation number';
+  static const String fieldUdiseCode = 'UDISE+ code';
+  static const String fieldEstablishedYear = 'Established year';
+  static const String fieldMedium = 'Medium of instruction';
+  static const String fieldContactPhone = 'Contact phone';
+  static const String fieldContactEmail = 'Contact email';
+  static const String fieldWebsite = 'Website';
+  static const String fieldTimezone = 'Time zone';
+  static const String fieldSchoolCode = 'School code';
+  static const String fieldCampusCode = 'Campus code';
+  static const String fieldCampusName = 'Campus name';
+  static const String fieldLine1 = 'Address line 1';
+  static const String fieldLine2 = 'Address line 2';
+  static const String fieldCity = 'City';
+  static const String fieldDistrict = 'District';
+  static const String fieldState = 'State or union territory';
+  static const String fieldPinCode = 'PIN code';
+  static const String fieldMapUrl = 'Map link';
+  static const String phoneHint = '10-digit mobile or +country code';
+
+  // Validation
+  static const String errRequired = 'This field is required.';
+  static const String errCannotClear = "This can't be cleared once set.";
+  static const String errEdgeSpaces = 'Remove spaces at the start or end.';
+  static const String errBlank = "This can't be only spaces.";
+  static String errMaxLength(int max) => 'Use at most $max characters.';
+  static const String errNameLength = 'Use 2 to 200 characters.';
+  static const String errUdise = 'Enter the 11-digit UDISE+ code.';
+  static String errYear(int max) => 'Enter a year from 1800 to $max.';
+  static const String errPhone =
+      'Enter a 10-digit mobile number or a number starting with +.';
+  static const String errEmail = 'Enter a valid email address.';
+  static const String errWebsite =
+      'Enter a link starting with http:// or '
+      'https://.';
+  static const String errMapUrl = 'Enter a link starting with https://.';
+  static const String errPinCode = 'Enter a 6-digit PIN code.';
+  static const String errCampusCode =
+      'Use 2 to 20 letters, digits or hyphens, starting with a letter or '
+      'digit.';
+
+  // API failures
+  static const String errVersionConflict =
+      'This was changed by someone else. Reload to see the latest.';
+  static const String errDuplicateCode =
+      'This code is already used in this school.';
+  static const String errPermissionDenied =
+      "You don't have permission to make this change.";
+  static const String errNotFound =
+      'This item no longer exists. Reload to see the latest.';
+  static const String errValidation = 'Please correct the highlighted fields.';
+  static const String errInvalidRequest =
+      'The change could not be sent. Please try again.';
+  static const String errStateConflict = "This change isn't allowed right now.";
+  static const String errNetwork =
+      "We couldn't reach the server. Check your connection and try again.";
+  static const String errGeneric = 'Something went wrong. Please try again.';
+  static const String errSchoolAccess =
+      "You can't use this school right now. Choose another school.";
+
+  static String boardLabel(String code) => switch (code) {
+    'CBSE' => 'CBSE',
+    'ICSE' => 'ICSE (CISCE)',
+    'STATE_BOARD' => 'State board',
+    'IB' => 'International Baccalaureate (IB)',
+    'CAMBRIDGE' => 'Cambridge (CAIE)',
+    'OTHER' => 'Other',
+    _ => code,
+  };
+
+  static String managementTypeLabel(String code) => switch (code) {
+    'PRIVATE_UNAIDED' => 'Private unaided',
+    'PRIVATE_AIDED' => 'Private aided',
+    'GOVERNMENT' => 'Government (state)',
+    'LOCAL_BODY' => 'Local body',
+    'CENTRAL_GOVERNMENT' => 'Central government',
+    'OTHER' => 'Other',
+    _ => code,
+  };
+
   static String roleLabel(String code) => switch (code) {
     'SCHOOL_ADMIN' => 'School admin',
     'PRINCIPAL' => 'Principal',

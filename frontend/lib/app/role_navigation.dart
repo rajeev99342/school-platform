@@ -26,10 +26,16 @@ class RoleNavItem {
   final String path;
 }
 
-/// Navigation of a role group. M1 has Home and Account only; features add
-/// their destinations here.
+/// Navigation of a role group: Home, the feature pages of the group, and
+/// Account. The School item is in `/admin` and `/principal` only (ADR-027).
 List<RoleNavItem> navItemsFor(String group) => <RoleNavItem>[
   RoleNavItem(Strings.home, Icons.home_outlined, group),
+  if (AppRoutes.schoolPageGroups.contains(group))
+    RoleNavItem(
+      Strings.school,
+      Icons.apartment_outlined,
+      AppRoutes.schoolOf(group),
+    ),
   RoleNavItem(
     Strings.account,
     Icons.person_outline,

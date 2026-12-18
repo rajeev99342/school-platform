@@ -15,6 +15,7 @@ import 'package:school_platform/core/network/api_client_provider.dart';
 import 'package:school_platform/core/tenancy/active_school_controller.dart';
 
 import '../support/fake_http_adapter.dart';
+import '../support/school_fixtures.dart';
 import '../support/test_container.dart';
 
 /// Fake API: `/me` from [me]; school-scoped calls answered by [school].
@@ -334,6 +335,13 @@ void main() {
       expect(find.byType(NavigationRail), findsOneWidget);
       expect(find.byKey(const Key('role-switcher')), findsNothing);
       expect(find.byKey(const Key('school-switcher')), findsNothing);
+      // The School item is in /admin and /principal only (AC 14, AC 15).
+      final bool hasSchool =
+          role.key == 'SCHOOL_ADMIN' || role.key == 'PRINCIPAL';
+      expect(
+        find.widgetWithText(NavigationRail, Strings.school),
+        hasSchool ? findsOneWidget : findsNothing,
+      );
 
       await tester.tap(find.text(Strings.account));
       await app.settleFrames();
@@ -341,6 +349,154 @@ void main() {
       expect(find.byKey(const Key('shell-sign-out')), findsOneWidget);
     });
   }
+
+  group('School page (M2-01)', () {
+    CannedResponse schoolApi(RequestOptions r) {
+      if (r.uri.path.endsWith('/school/profile')) {
+        return CannedResponse(200, profileJson());
+      }
+      if (r.uri.path.endsWith('/campuses')) {
+        return CannedResponse(
+          200,
+          campusPageJson(<Map<String, Object?>>[campusJson()]),
+        );
+      }
+      return const CannedResponse(404, <String, Object?>{});
+    }
+
+    for (final MapEntry<String, String> role in <String, String>{
+      'SCHOOL_ADMIN': '/admin',
+      'PRINCIPAL': '/principal',
+    }.entries) {
+      testWidgets('${role.key}: School nav item opens the profile with edit '
+          'controls; requests carry X-School-Id', (WidgetTester tester) async {
+        final FakeApi api = FakeApi(
+          meOf(<Map<String, Object?>>[
+            membershipJson(1, 'Alpha School', <String>[role.key]),
+          ]),
+        )..school = schoolApi;
+        final AppUnderTest app = await pumpApp(
+          tester,
+          api,
+          size: const Size(1200, 1000),
+        );
+        await app.signIn();
+        expect(
+          find.widgetWithText(NavigationRail, Strings.school),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.text(Strings.school));
+        await app.settleFrames();
+
+        expect(app.location, '${role.value}/school');
+        expect(find.text('Synthetic Public School'), findsOneWidget);
+        expect(find.byKey(const Key('campus-tile-10')), findsOneWidget);
+        expect(find.byKey(const Key('school-edit')), findsOneWidget);
+        expect(find.byKey(const Key('add-campus')), findsOneWidget);
+        for (final String path in <String>['/school/profile', '/campuses']) {
+          final RequestOptions r = app.harness.adapter.requestsTo(path).last;
+          expect(r.headers['X-School-Id'], 1, reason: path);
+        }
+      });
+    }
+
+    for (final String role in <String>[
+      'TEACHER',
+      'NON_TEACHING_STAFF',
+      'STUDENT',
+      'PARENT',
+    ]) {
+      testWidgets('$role: no School item; School links go home', (
+        WidgetTester tester,
+      ) async {
+        final FakeApi api = FakeApi(
+          meOf(<Map<String, Object?>>[
+            membershipJson(1, 'Alpha School', <String>[role]),
+          ]),
+        )..school = schoolApi;
+        final AppUnderTest app = await pumpApp(tester, api);
+        await app.signIn();
+        final String home = app.location;
+        expect(find.text(Strings.school), findsNothing);
+
+        for (final String target in <String>[
+          '/admin/school',
+          '/principal/school',
+          '$home/school',
+        ]) {
+          await app.go(target);
+          expect(app.location, home, reason: target);
+        }
+        expect(app.harness.adapter.requestsTo('/school/profile'), isEmpty);
+      });
+    }
+
+    testWidgets('a School deep link is honoured after sign-in', (
+      WidgetTester tester,
+    ) async {
+      final FakeApi api = FakeApi(
+        meOf(<Map<String, Object?>>[
+          membershipJson(1, 'Alpha School', <String>['SCHOOL_ADMIN']),
+        ]),
+      )..school = schoolApi;
+      final AppUnderTest app = await pumpApp(tester, api);
+      await app.go('/admin/school');
+      expect(app.location, '/sign-in');
+      await app.signIn();
+      expect(app.location, '/admin/school');
+    });
+
+    testWidgets('a rename refreshes /me: the app bar shows the new name', (
+      WidgetTester tester,
+    ) async {
+      final FakeApi api = FakeApi(
+        meOf(<Map<String, Object?>>[
+          membershipJson(1, 'Alpha School', <String>['SCHOOL_ADMIN']),
+        ]),
+      );
+      api.school = (RequestOptions r) {
+        if (r.method == 'PATCH' && r.uri.path.endsWith('/school/profile')) {
+          api.me = meOf(<Map<String, Object?>>[
+            membershipJson(1, 'Beta Renamed', <String>['SCHOOL_ADMIN']),
+          ]);
+          return CannedResponse(
+            200,
+            profileJson(version: 4, name: 'Beta Renamed'),
+          );
+        }
+        return schoolApi(r);
+      };
+      final AppUnderTest app = await pumpApp(
+        tester,
+        api,
+        size: const Size(1200, 1000),
+      );
+      await app.signIn();
+      await app.go('/admin/school');
+      final int before = app.meCalls;
+
+      await tester.tap(find.byKey(const Key('school-edit')));
+      await app.settleFrames();
+      await tester.enterText(
+        find.byKey(const Key('profile-field-name')),
+        'Beta Renamed',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('profile-save')));
+      await app.settleFrames();
+
+      expect(app.meCalls, before + 1);
+      expect(app.location, '/admin/school');
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.text('Beta Renamed'),
+        ),
+        findsOneWidget,
+      );
+    });
+  });
 
   testWidgets('after sign-out, Back and protected links show no protected '
       'content', (WidgetTester tester) async {

@@ -14,6 +14,7 @@ import '../core/tenancy/school_preference_store.dart';
 import '../features/dashboard/presentation/account_screen.dart';
 import '../features/dashboard/presentation/role_home_screen.dart';
 import '../features/platform_admin/presentation/platform_home_screen.dart';
+import '../features/school_profile/presentation/screens/school_profile_screen.dart';
 import '../features/school_switcher/presentation/school_switcher_screen.dart';
 import '../features/shell/presentation/role_shell.dart';
 import '../features/sign_in/presentation/sign_in_screen.dart';
@@ -167,6 +168,11 @@ GoRouter createAppRouter(Ref ref, {String initialLocation = '/'}) {
                   path: AppRoutes.accountSegment,
                   builder: (_, _) => const AccountScreen(),
                 ),
+                if (AppRoutes.schoolPageGroups.contains(group))
+                  GoRoute(
+                    path: AppRoutes.schoolSegment,
+                    builder: (_, _) => const SchoolProfileScreen(),
+                  ),
               ],
             ),
           ],
