@@ -39,6 +39,9 @@ APP_CLIENT = "school-platform-app"
 API_AUDIENCE = "school-platform-api"
 BROWSER_FLOW = "phone-otp-browser"
 PHONE_OTP_PROVIDER = "phone-otp"
+DENY_FLOW_BINDINGS = ("registrationFlow", "directGrantFlow", "resetCredentialsFlow", "firstBrokerLoginFlow")
+DENY_AUTHENTICATOR = "deny-access-authenticator"
+UNIQUE_PHONE_VALIDATOR = "up-unique-phone-number"
 # Built-in authenticators that ask for a password, username or email: never in the browser flow.
 PASSWORD_FORMS = {"auth-username-password-form", "auth-username-form", "auth-password-form",
                   "auth-spnego", "auth-otp-form", "auth-conditional-otp-form", "identity-provider-redirector",
@@ -224,6 +227,15 @@ def check_phone_sign_in(realm: dict) -> None:
             fail(f"flow {BROWSER_FLOW}: must contain the {PHONE_OTP_PROVIDER} authenticator")
         for provider in sorted(set(providers) & PASSWORD_FORMS):
             fail(f"flow {BROWSER_FLOW}: password/username form '{provider}' is not allowed (ADR-025)")
+    # S8-04: every other sign-in route is bound to a flow that only denies.
+    flows = {f.get("alias"): f for f in realm.get("authenticationFlows", [])}
+    for binding in DENY_FLOW_BINDINGS:
+        alias = realm.get(binding)
+        executions = flows.get(alias, {}).get("authenticationExecutions", []) if alias else []
+        active = [e for e in executions if e.get("requirement") != "DISABLED"]
+        if not active or any(e.get("authenticator") != DENY_AUTHENTICATOR or e.get("requirement") != "REQUIRED"
+                             for e in active):
+            fail(f"realm: {binding} must be bound to a flow with only a REQUIRED {DENY_AUTHENTICATOR} (S8-04)")
     for flag in ("loginWithEmailAllowed", "resetPasswordAllowed", "rememberMe"):
         if realm.get(flag) is not False:
             fail(f"realm: {flag} must be false (ADR-025)")
@@ -255,6 +267,8 @@ def check_phone_sign_in(realm: dict) -> None:
             pattern = phone.get("validations", {}).get("pattern", {}).get("pattern")
             if pattern != PHONE_PATTERN:
                 fail(f"user profile: {PHONE_ATTRIBUTE} must be validated with the pattern {PHONE_PATTERN}")
+            if UNIQUE_PHONE_VALIDATOR not in phone.get("validations", {}):
+                fail(f"user profile: {PHONE_ATTRIBUTE} must use the {UNIQUE_PHONE_VALIDATOR} validator (S8-05)")
             permissions = phone.get("permissions", {})
             if permissions.get("edit") != ["admin"] or set(permissions.get("view", [])) - {"admin"}:
                 fail(f"user profile: {PHONE_ATTRIBUTE} must be viewable and editable by admins only")
@@ -381,6 +395,18 @@ def self_test() -> int:
 
     cases = {
         "browser flow not phone-otp": (lambda r: r.update(browserFlow="browser"), "browserFlow must be"),
+        "direct grant flow left to Keycloak": (lambda r: r.pop("directGrantFlow"), "directGrantFlow must be bound"),
+        "reset flow left to Keycloak": (lambda r: r.pop("resetCredentialsFlow"), "resetCredentialsFlow must be bound"),
+        "registration flow not denying": (
+            lambda r: r.update(registrationFlow=BROWSER_FLOW), "registrationFlow must be bound"),
+        "first broker login left to Keycloak": (
+            lambda r: r.pop("firstBrokerLoginFlow"), "firstBrokerLoginFlow must be bound"),
+        "deny flow made optional": (
+            lambda r: [e.update(requirement="ALTERNATIVE") for e in flow(r, "deny-all")["authenticationExecutions"]],
+            "must be bound to a flow with only"),
+        "unique phone validator missing": (
+            profile_change(lambda c: phone_attr(c)["validations"].pop(UNIQUE_PHONE_VALIDATOR)),
+            UNIQUE_PHONE_VALIDATOR),
         "password form in browser flow": (add_password_form, "auth-username-password-form"),
         "phone-otp disabled": (
             lambda r: [e.update(requirement="DISABLED") for f in r["authenticationFlows"]

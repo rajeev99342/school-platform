@@ -120,4 +120,5 @@ Source: architecture and security design reviews for M1-06 (ADR-021, ADR-022). M
 | Q-OTP-4 | Second factor for Principal, School Admin, Platform Admin (SIM-swap risk) | Not in M1-08. | **DECIDED (owner, 2026-12-18):** not now; decide before the pilot goes live. Risk accepted until then. |
 | Q-OTP-5 | Recycled phone numbers | Re-confirm after inactivity. | **DECIDED (owner, 2026-12-18):** if an account has not signed in for 90 days, its school links pause until the school re-confirms with a fresh code. Built in M2. |
 | Q-OTP-2 | Production SMS provider | MSG91 (approved recommendation), behind the `sms-sender` interface; built with deployment once DLT sender and templates are registered. Dev uses the log-only sender. | OPEN until deployment |
+| Q-OTP-6 | Third-party CAPTCHA on the phone page | Not now: the self-hosted proof-of-work challenge (ADR-026) keeps traffic away from third parties. Revisit if abuse continues after go-live; a vendor would need a privacy review (children's data). | OPEN (proposed default recorded, 2026-12-18) |
 

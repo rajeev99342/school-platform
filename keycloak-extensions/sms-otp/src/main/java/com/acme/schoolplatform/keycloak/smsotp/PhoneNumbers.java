@@ -13,6 +13,12 @@ public final class PhoneNumbers {
     /** The same pattern the realm's user profile enforces for {@code phone_number}. */
     public static final Pattern E164_INDIA = Pattern.compile("^\\+91[6-9][0-9]{9}$");
 
+    /**
+     * The synthetic dev users' range {@code +919999900000}–{@code +919999909999} (S8-07). These may
+     * belong to real people, so codes go to them only through the dev {@code log} sender.
+     */
+    public static final Pattern RESERVED_DEV_RANGE = Pattern.compile("^\\+91999990[0-9]{4}$");
+
     private static final Pattern INPUT = Pattern.compile("^(?:\\+91|0)?([6-9][0-9]{9})$");
     private static final int MAX_INPUT_LENGTH = 32;
 
@@ -27,6 +33,11 @@ public final class PhoneNumbers {
         String compact = input.strip().replace(" ", "").replace("-", "");
         var matcher = INPUT.matcher(compact);
         return matcher.matches() ? Optional.of("+91" + matcher.group(1)) : Optional.empty();
+    }
+
+    /** Whether the number is in the synthetic dev users' range (S8-07). */
+    public static boolean isReservedDev(String e164) {
+        return e164 != null && RESERVED_DEV_RANGE.matcher(e164).matches();
     }
 
     /** For the OTP page: {@code +91 98xxxxxx21}. */

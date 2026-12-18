@@ -2,6 +2,7 @@
 <#import "template.ftl" as layout>
 <#import "field.ftl" as field>
 <#import "buttons.ftl" as buttons>
+<#import "phone-otp-pow.ftl" as pow>
 <@layout.registrationLayout displayMessage=!messagesPerField.existsError('otp'); section>
 <!-- template: phone-otp-code.ftl -->
     <#if section="header">
@@ -22,6 +23,7 @@
             </@buttons.actionGroup>
         </form>
         <form id="kc-resend-form" class="${properties.kcFormClass!}" action="${url.loginAction}" method="post">
+            <@pow.challenge formId="kc-resend-form" action="resend"/>
             <@buttons.actionGroup>
                 <button id="kc-resend" name="resend" value="1" type="submit"
                         class="${properties.kcButtonSecondaryClass!} ${properties.kcButtonBlockClass!}"

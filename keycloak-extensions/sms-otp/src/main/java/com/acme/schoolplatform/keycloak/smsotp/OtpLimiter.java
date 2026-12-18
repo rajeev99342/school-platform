@@ -9,8 +9,9 @@ import org.jboss.logging.Logger;
 import org.keycloak.models.SingleUseObjectProvider;
 
 /**
- * Send limits, per-OTP tries, the failure block and the account-creation lock (ADR-025,
- * Q-OTP-1). Everything lives in Keycloak's {@link SingleUseObjectProvider}; every key is
+ * Send limits, the abuse challenge trigger, per-OTP tries, the failure block and the
+ * account-creation lock (ADR-025, Q-OTP-1; ADR-026 for prefixes, the soft realm threshold and the
+ * challenge). Everything lives in Keycloak's {@link SingleUseObjectProvider}; every key is
  * namespaced and built from {@code HMAC(serverKey, ...)}, never the plain number or address.
  */
 public final class OtpLimiter {
@@ -26,7 +27,7 @@ public final class OtpLimiter {
 
     /** Why a send was refused; never shown to the user (they all get the same text). */
     public enum SendDecision {
-        ALLOWED, PHONE_BLOCKED, IP_HOURLY_LIMIT, RESEND_TOO_SOON, PHONE_HOURLY_LIMIT,
+        ALLOWED, PHONE_BLOCKED, IP_HOURLY_LIMIT, PREFIX_HOURLY_LIMIT, RESEND_TOO_SOON, PHONE_HOURLY_LIMIT,
         PHONE_DAILY_LIMIT, REALM_DAILY_LIMIT
     }
 
@@ -45,17 +46,39 @@ public final class OtpLimiter {
     }
 
     /**
+     * Whether the next send from this client must carry a solved challenge (ADR-026): the realm
+     * passed its daily alert threshold, or this IP or its prefix passed its hourly challenge
+     * threshold. It never depends on the number, so it reveals nothing about accounts.
+     */
+    public boolean challengeRequired(String clientIp, String realmId, long nowSeconds) {
+        return SlotCounter.taken(store, realmDayPrefix(realmId, nowSeconds), policy.realmAlertPerDay())
+                || SlotCounter.taken(store, SlotCounter.window(NS + "ip-h:" + ipKey(clientIp), nowSeconds, HOUR),
+                        policy.ipChallengeAfterPerHour())
+                || SlotCounter.taken(store,
+                        SlotCounter.window(NS + "pfx-h:" + prefixKey(clientIp), nowSeconds, HOUR),
+                        policy.prefixChallengeAfterPerHour());
+    }
+
+    /** Whether sends to and codes for this number are blocked after too many wrong codes. */
+    public boolean isBlocked(String phone) {
+        return store.contains(NS + "block:" + phoneKey(phone));
+    }
+
+    /**
      * Checks and consumes the send budget, cheapest refusal first. The realm-wide budget is
-     * consumed last, so refused sends never drain it.
+     * consumed last, so refused sends never drain it. Passing the realm alert threshold logs one
+     * alert per day; the hard realm limit is only a cost backstop (ADR-026).
      */
     public SendDecision reserveSend(String phone, String clientIp, String realmId, long nowSeconds) {
         String phoneKey = phoneKey(phone);
         if (store.contains(NS + "block:" + phoneKey)) {
             return SendDecision.PHONE_BLOCKED;
         }
-        String ipKey = hasher.counterKey("ip", ipBucket(clientIp));
-        if (!claim("ip-h:" + ipKey, nowSeconds, HOUR, policy.ipMaxPerHour())) {
+        if (!claim("ip-h:" + ipKey(clientIp), nowSeconds, HOUR, policy.ipMaxPerHour())) {
             return SendDecision.IP_HOURLY_LIMIT;
+        }
+        if (!claim("pfx-h:" + prefixKey(clientIp), nowSeconds, HOUR, policy.prefixMaxPerHour())) {
+            return SendDecision.PREFIX_HOURLY_LIMIT;
         }
         if (!store.putIfAbsent(NS + "gap:" + phoneKey, policy.resendIntervalSeconds())) {
             return SendDecision.RESEND_TOO_SOON;
@@ -66,16 +89,39 @@ public final class OtpLimiter {
         if (!claim("ph-d:" + phoneKey, nowSeconds, DAY, policy.phoneMaxPerDay())) {
             return SendDecision.PHONE_DAILY_LIMIT;
         }
-        if (!claim("realm-d:" + realmId, nowSeconds, DAY, policy.realmMaxPerDay())) {
-            String alertKey = SlotCounter.window(NS + "realm-alert:" + realmId, nowSeconds, DAY);
-            if (store.putIfAbsent(alertKey, DAY + SLOT_GRACE)) {
-                LOG.errorf("ALERT phone-otp: realm %s reached its daily SMS limit of %d; OTP sending is "
-                        + "stopped until the window resets (circuit breaker, ADR-025)", realmId,
-                        policy.realmMaxPerDay());
-            }
+        String realmSlot = SlotCounter.claim(store, realmDayPrefix(realmId, nowSeconds), policy.realmMaxPerDay(),
+                DAY + SLOT_GRACE);
+        if (realmSlot == null) {
+            alertOnce("realm-max", realmId, nowSeconds, "ALERT phone-otp: realm %s reached its hard daily SMS "
+                    + "limit of %d; OTP sending is stopped until the window resets (cost backstop, ADR-026)",
+                    policy.realmMaxPerDay());
             return SendDecision.REALM_DAILY_LIMIT;
         }
+        if (SlotCounter.index(realmSlot) == policy.realmAlertPerDay()) {
+            alertOnce("realm-alert", realmId, nowSeconds, "ALERT phone-otp: realm %s sent %d SMS today; every "
+                    + "further send needs a solved challenge until the window resets (ADR-026)",
+                    policy.realmAlertPerDay());
+        }
         return SendDecision.ALLOWED;
+    }
+
+    private void alertOnce(String kind, String realmId, long nowSeconds, String format, int limit) {
+        String alertKey = SlotCounter.window(NS + kind + ":" + realmId, nowSeconds, DAY);
+        if (store.putIfAbsent(alertKey, DAY + SLOT_GRACE)) {
+            LOG.errorf(format, realmId, limit);
+        }
+    }
+
+    private static String realmDayPrefix(String realmId, long nowSeconds) {
+        return SlotCounter.window(NS + "realm-d:" + realmId, nowSeconds, DAY);
+    }
+
+    private String ipKey(String clientIp) {
+        return hasher.counterKey("ip", ipBucket(clientIp));
+    }
+
+    private String prefixKey(String clientIp) {
+        return hasher.counterKey("prefix", prefixBucket(clientIp));
     }
 
     /** Claims try number 1..otpMaxAttempts of one issued OTP; 0 when all tries are used. */
@@ -165,5 +211,21 @@ public final class OtpLimiter {
         } catch (UnknownHostException e) {
             return literal;
         }
+    }
+
+    /**
+     * The per-prefix bucket (ADR-026): IPv4 by its /24, IPv6 by its /48, so one provider block or
+     * VPS range shares one budget. Anything unparsable is counted as itself.
+     */
+    static String prefixBucket(String remoteAddr) {
+        String bucket = ipBucket(remoteAddr);
+        if (bucket.endsWith("::/64")) {
+            return bucket.substring(0, 12) + "::/48";
+        }
+        String[] octets = bucket.split("\\.");
+        if (octets.length == 4 && bucket.matches("^[0-9.]+$")) {
+            return octets[0] + "." + octets[1] + "." + octets[2] + ".0/24";
+        }
+        return bucket;
     }
 }

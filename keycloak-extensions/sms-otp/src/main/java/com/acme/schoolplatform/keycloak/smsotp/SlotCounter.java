@@ -43,6 +43,19 @@ final class SlotCounter {
         return null;
     }
 
+    /**
+     * Whether at least {@code count} units of this window are used. Slots are claimed in order, so
+     * slot {@code count} being taken means {@code count} or more are used. One lookup, no claim.
+     */
+    static boolean taken(SingleUseObjectProvider store, String prefix, int count) {
+        return count <= 0 || store.contains(slot(prefix, count));
+    }
+
+    /** The slot number of a key returned by {@link #claim}. */
+    static int index(String slotKey) {
+        return Integer.parseInt(slotKey.substring(slotKey.lastIndexOf(':') + 1));
+    }
+
     /** The window prefix for a fixed window of {@code windowSeconds} containing {@code nowSeconds}. */
     static String window(String prefix, long nowSeconds, long windowSeconds) {
         return prefix + ":" + (nowSeconds / windowSeconds);

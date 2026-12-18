@@ -52,4 +52,13 @@ class PhoneNumbersTest {
         assertTrue(!PhoneNumbers.E164_INDIA.matcher("9876543210").matches());
         assertTrue(!PhoneNumbers.E164_INDIA.matcher("+915876543210").matches());
     }
+
+    @org.junit.jupiter.api.Test
+    void theSyntheticDevRangeIsRecognised() {
+        org.junit.jupiter.api.Assertions.assertTrue(PhoneNumbers.isReservedDev("+919999900001"));
+        org.junit.jupiter.api.Assertions.assertTrue(PhoneNumbers.isReservedDev("+919999909999"));
+        org.junit.jupiter.api.Assertions.assertFalse(PhoneNumbers.isReservedDev("+919999910000"));
+        org.junit.jupiter.api.Assertions.assertFalse(PhoneNumbers.isReservedDev("+919876500001"));
+        org.junit.jupiter.api.Assertions.assertFalse(PhoneNumbers.isReservedDev(null));
+    }
 }

@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.keycloak.Config;
+import org.keycloak.common.util.Environment;
 import org.keycloak.authentication.Authenticator;
 import org.keycloak.authentication.AuthenticatorFactory;
 import org.keycloak.models.AuthenticationExecutionModel;
@@ -26,22 +27,30 @@ public class PhoneOtpAuthenticatorFactory implements AuthenticatorFactory {
     private static final AuthenticationExecutionModel.Requirement[] REQUIREMENTS = {
             AuthenticationExecutionModel.Requirement.REQUIRED,
             AuthenticationExecutionModel.Requirement.DISABLED};
-    private static final Map<String, String> HELP = Map.of(
-            OtpPolicy.OTP_TTL_SECONDS, "How long a code stays valid, in seconds.",
-            OtpPolicy.OTP_MAX_ATTEMPTS, "Wrong tries allowed per code; then the code is deleted.",
-            OtpPolicy.RESEND_INTERVAL_SECONDS, "Minimum seconds between two codes to the same number.",
-            OtpPolicy.PHONE_MAX_PER_HOUR, "Codes per number per clock hour.",
-            OtpPolicy.PHONE_MAX_PER_DAY, "Codes per number per UTC day.",
-            OtpPolicy.PHONE_MAX_FAILURES_PER_DAY, "Wrong codes per number per UTC day before the number is blocked.",
-            OtpPolicy.PHONE_BLOCK_SECONDS, "How long a number stays blocked after too many wrong codes, in seconds.",
-            OtpPolicy.IP_MAX_PER_HOUR, "Codes per client IP (IPv6: per /64) per clock hour.",
-            OtpPolicy.REALM_MAX_PER_DAY, "Codes for the whole realm per UTC day; then sending stops (circuit breaker).");
+    private static final Map<String, String> HELP = Map.ofEntries(
+            Map.entry(OtpPolicy.OTP_TTL_SECONDS, "How long a code stays valid, in seconds."),
+            Map.entry(OtpPolicy.OTP_MAX_ATTEMPTS, "Wrong tries allowed per code; then the code is deleted."),
+            Map.entry(OtpPolicy.RESEND_INTERVAL_SECONDS, "Minimum seconds between two codes to the same number."),
+            Map.entry(OtpPolicy.PHONE_MAX_PER_HOUR, "Codes per number per clock hour."),
+            Map.entry(OtpPolicy.PHONE_MAX_PER_DAY, "Codes per number per UTC day."),
+            Map.entry(OtpPolicy.PHONE_MAX_FAILURES_PER_DAY, "Wrong codes per number per UTC day before the number is blocked."),
+            Map.entry(OtpPolicy.PHONE_BLOCK_SECONDS, "How long a number stays blocked after too many wrong codes, in seconds."),
+            Map.entry(OtpPolicy.IP_MAX_PER_HOUR, "Codes per client IP (IPv6: per /64) per clock hour."),
+            Map.entry(OtpPolicy.REALM_MAX_PER_DAY, "Hard limit of codes for the whole realm per UTC day; then sending stops (cost backstop)."),
+            Map.entry(OtpPolicy.PREFIX_MAX_PER_HOUR, "Codes per IPv4 /24 or IPv6 /48 per clock hour."),
+            Map.entry(OtpPolicy.REALM_ALERT_PER_DAY, "Codes for the whole realm per UTC day before an alert and a challenge for every send."),
+            Map.entry(OtpPolicy.IP_CHALLENGE_AFTER_PER_HOUR, "Codes per client IP per clock hour before sends from it need a challenge."),
+            Map.entry(OtpPolicy.PREFIX_CHALLENGE_AFTER_PER_HOUR, "Codes per IPv4 /24 or IPv6 /48 per clock hour before a challenge."),
+            Map.entry(OtpPolicy.POW_BITS, "Difficulty of the browser challenge in leading zero bits (at most 24)."));
 
     private OtpHasher hasher;
+    private boolean devSender;
 
     @Override
     public void init(Config.Scope config) {
-        hasher = new OtpHasher(config.get(HMAC_KEY_OPTION));
+        // Outside dev mode the key must be random bytes and not an example value (S8-06).
+        hasher = new OtpHasher(config.get(HMAC_KEY_OPTION), !Environment.isDevMode());
+        devSender = LogSmsSenderFactory.ID.equals(Config.getProvider(SmsSenderSpi.NAME));
     }
 
     @Override
@@ -59,7 +68,7 @@ public class PhoneOtpAuthenticatorFactory implements AuthenticatorFactory {
 
     @Override
     public Authenticator create(KeycloakSession session) {
-        return new PhoneOtpAuthenticator(hasher, RANDOM);
+        return new PhoneOtpAuthenticator(hasher, RANDOM, devSender);
     }
 
     @Override

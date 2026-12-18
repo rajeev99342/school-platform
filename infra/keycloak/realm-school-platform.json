@@ -26,6 +26,10 @@
   "revokeRefreshToken": false,
   "oauth2DeviceCodeLifespan": 600,
   "browserFlow": "phone-otp-browser",
+  "registrationFlow": "deny-all",
+  "directGrantFlow": "deny-all",
+  "resetCredentialsFlow": "deny-all",
+  "firstBrokerLoginFlow": "deny-all",
   "defaultRole": {
     "name": "default-roles-school-platform",
     "description": "Default realm role (offline_access for the phone sign-in of ADR-023)",
@@ -305,6 +309,22 @@
           "userSetupAllowed": false
         }
       ]
+    },
+    {
+      "alias": "deny-all",
+      "description": "Binds every sign-in route except phone-otp-browser: nothing gets through (S8-04, ADR-026).",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "deny-access-authenticator",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false
+        }
+      ]
     }
   ],
   "authenticatorConfig": [
@@ -319,7 +339,12 @@
         "phoneMaxFailuresPerDay": "10",
         "phoneBlockSeconds": "86400",
         "ipMaxPerHour": "100",
-        "realmMaxPerDay": "500"
+        "realmMaxPerDay": "5000",
+        "prefixMaxPerHour": "300",
+        "realmAlertPerDay": "500",
+        "ipChallengeAfterPerHour": "10",
+        "prefixChallengeAfterPerHour": "30",
+        "powBits": "18"
       }
     }
   ],
@@ -458,7 +483,7 @@
         "subComponents": {},
         "config": {
           "kc.user.profile.config": [
-            "{\"attributes\":[{\"name\":\"username\",\"displayName\":\"${username}\",\"validations\":{\"length\":{\"min\":3,\"max\":255},\"username-prohibited-characters\":{},\"up-username-not-idn-homograph\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"email\",\"displayName\":\"${email}\",\"validations\":{\"email\":{},\"length\":{\"max\":255}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"firstName\",\"displayName\":\"${firstName}\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"lastName\",\"displayName\":\"${lastName}\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"phone_number\",\"displayName\":\"Mobile number (E.164, +91)\",\"validations\":{\"pattern\":{\"pattern\":\"^\\\\+91[6-9]\\\\d{9}$\",\"error-message\":\"Use the form +91XXXXXXXXXX (Indian mobile number).\"}},\"permissions\":{\"view\":[\"admin\"],\"edit\":[\"admin\"]},\"multivalued\":false}],\"groups\":[{\"name\":\"user-metadata\",\"displayHeader\":\"User metadata\",\"displayDescription\":\"Attributes, which refer to user metadata\"}]}"
+            "{\"attributes\":[{\"name\":\"username\",\"displayName\":\"${username}\",\"validations\":{\"length\":{\"min\":3,\"max\":255},\"username-prohibited-characters\":{},\"up-username-not-idn-homograph\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"email\",\"displayName\":\"${email}\",\"validations\":{\"email\":{},\"length\":{\"max\":255}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"firstName\",\"displayName\":\"${firstName}\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"lastName\",\"displayName\":\"${lastName}\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"phone_number\",\"displayName\":\"Mobile number (E.164, +91)\",\"validations\":{\"pattern\":{\"pattern\":\"^\\\\+91[6-9]\\\\d{9}$\",\"error-message\":\"Use the form +91XXXXXXXXXX (Indian mobile number).\"},\"up-unique-phone-number\":{}},\"permissions\":{\"view\":[\"admin\"],\"edit\":[\"admin\"]},\"multivalued\":false}],\"groups\":[{\"name\":\"user-metadata\",\"displayHeader\":\"User metadata\",\"displayDescription\":\"Attributes, which refer to user metadata\"}]}"
           ]
         }
       }

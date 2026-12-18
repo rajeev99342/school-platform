@@ -301,7 +301,7 @@ Kept in its own file: [`ADR-010-openapi-3.0.3-for-dart-codegen.md`](ADR-010-open
 
 ## ADR-025 — Phone number + SMS OTP sign-in inside Keycloak (M1-08)
 
-**Status:** ACCEPTED (Team Lead, 2026-12-18, after architecture review APPROVE WITH CHANGES and security design review PASS WITH CHANGES; owner decisions Q-OTP-1, Q-OTP-3, Q-OTP-4, Q-OTP-5 on 2026-12-18). Implements the owner decisions "Student/guardian sign-in", Q-ONB-7, Q-ID-8 and the approved sign-in follow-ups (`OPEN_QUESTIONS.md`).
+**Status:** ACCEPTED; the **Limits** and **Client IP** bullets are SUPERSEDED by ADR-026 (2026-12-18). (Team Lead, 2026-12-18, after architecture review APPROVE WITH CHANGES and security design review PASS WITH CHANGES; owner decisions Q-OTP-1, Q-OTP-3, Q-OTP-4, Q-OTP-5 on 2026-12-18). Implements the owner decisions "Student/guardian sign-in", Q-ONB-7, Q-ID-8 and the approved sign-in follow-ups (`OPEN_QUESTIONS.md`).
 
 **Decision:**
 - **Where:** a small Keycloak extension, Java 21, Maven module `keycloak-extensions/sms-otp/`, compiled against Keycloak 26.8.1 (`keycloak-server-spi`, `keycloak-server-spi-private`, `keycloak-services`, all `provided`; not stable public APIs, so every Keycloak upgrade rebuilds and retests it). Built with the committed wrapper: `backend/mvnw -f keycloak-extensions/sms-otp/pom.xml verify`. Compose builds a Keycloak image with the JAR (multi-stage `build:`: Maven stage, then `quay.io/keycloak/keycloak:26.8.1`), so a missing or broken provider fails the image build instead of starting Keycloak without it. No third-party extension. The Flutter app, the backend and the contract do not change; identity stays `(iss, sub)` (ADR-011, ADR-014).
@@ -323,3 +323,51 @@ Kept in its own file: [`ADR-010-openapi-3.0.3-for-dart-codegen.md`](ADR-010-open
 **Reason:** owner decisions: phone + OTP for all roles inside the IdP; OTP first, then the registration check; MSG91 behind an interface. A custom authenticator is small, keeps the app standard-OIDC and avoids a third-party extension.
 
 **Consequences:** the Compose Keycloak is now a locally built image; after a realm change the container must be recreated. Each sign-in after sign-out (`prompt=login`) and each iOS sign-in costs an SMS, and the web costs about one SMS per working day (SSO max 10 h). Production needs MSG91 credentials, DLT registration, spend caps, trusted proxy settings and an SMS-volume alert before go-live.
+
+## ADR-026 — SMS OTP abuse controls and sign-in lockdown (M1-08 security review)
+
+**Status:** ACCEPTED (Team Lead, 2026-12-18; the owner approved the S8-01 proposal and asked for every security finding to be fixed). Supersedes the **Limits** and **Client IP** bullets of ADR-025. Everything else in ADR-025 stands.
+
+**Context:** the M1-08 security review (S8-01 to S8-08) showed two problems:
+- An attacker using about 5 IPs could use up the hard realm budget of 500 SMS a day in seconds. That stopped new sign-ins for every school until the UTC day reset.
+- The proxy setting in ADR-025 let clients choose their own IP.
+
+**Decision:**
+- **Limits per number (unchanged from Q-OTP-1):**
+  - at least 30 s between sends, 5 per hour and 10 per day;
+  - 10 wrong codes in 24 h block the number for 24 h. The block now also refuses guesses on codes issued before it (S8-03).
+  - 100 sends per client IP per hour (IPv6 per /64).
+- **New per-prefix limit:** 300 sends per hour per IPv4 /24 or IPv6 /48.
+- **Realm (S8-01):**
+  - 500 sends a day is now an **alert threshold**, not a stop. It logs one error-level `ALERT` line and turns on the challenge for every send until the UTC day ends.
+  - 5,000 a day is a **hard backstop** against runaway cost.
+  - The SMS provider's spend cap (Q-OTP-2) is the real cost ceiling and must be set at deployment.
+  - All values are in the authenticator config (`realmAlertPerDay`, `realmMaxPerDay`, `prefixMaxPerHour`, `ipChallengeAfterPerHour`, `prefixChallengeAfterPerHour`, `powBits`).
+- **Challenge:**
+  - A send needs a solved proof-of-work challenge when any of these holds: the realm passed its alert threshold, the client IP sent 10 or more in the current hour, or its prefix sent 30 or more.
+  - The page carries a random challenge, single use and stored in the auth session. The browser finds n so that SHA-256(challenge ":" n) starts with 18 zero bits; that takes about 1 to 2 s in Chrome. The browser submits on its own. A missing or wrong solution gets the same page with a new challenge, and no SMS is sent.
+  - The trigger never depends on the number, so it reveals nothing about accounts.
+  - The challenge is self-hosted: no third-party CAPTCHA sees children's or parents' traffic. It raises the cost of bulk sending but does not stop a well-resourced attacker. A third-party CAPTCHA is an open option (Q-OTP-6).
+- **Not done: a lower limit for numbers never seen before.** It would treat known and unknown numbers differently, which reveals which numbers are registered (Q-ONB-7a).
+- **Client IP (replaces ADR-025):** production sets `proxy-headers=xforwarded` with `proxy-trusted-addresses` (load balancer only). The **edge proxy must overwrite `X-Forwarded-For` with the connecting address** (nginx: `proxy_set_header X-Forwarded-For $remote_addr;`), never append to what the client sent; Keycloak uses the leftmost value (S8-02). The deployment smoke test sends a forged `X-Forwarded-For` and confirms the address Keycloak records.
+- **Other sign-in routes (S8-04):** the realm binds `registrationFlow`, `directGrantFlow`, `resetCredentialsFlow` and `firstBrokerLoginFlow` to `deny-all`, a flow with only a REQUIRED `deny-access-authenticator`. A password an admin sets can therefore never be used to get tokens, through any client including `admin-cli`. `scripts/check-keycloak-realm.py` enforces this.
+- **Unique numbers (S8-05):** the user-profile validator `up-unique-phone-number` (in the extension) refuses a `phone_number` that another account holds, on every write through the user profile. Keycloak answers 400 with `phoneNumberInUse`. Sign-in still fails closed on duplicates.
+- **Server key (S8-06):**
+  - Outside dev mode, the HMAC key must be hex of at least 64 characters, or standard base64 of at least 32 bytes (`openssl rand -hex 32`). Values containing `dev_only`, `change_me`, `changeme` or `example` are refused at start-up.
+  - Dev mode keeps accepting any value of 32 or more characters.
+  - Rotating the key invalidates open codes and resets every counter and block.
+- **Dev numbers (S8-07):** `+919999900000` to `+919999909999` (the synthetic dev users) get codes only through the dev `log` sender. With any other sender, the same page is shown and nothing is sent. Production and staging realms must not import the dev users.
+- **Dev sender (V8-01):** the `log` provider refuses to start only when it is the selected provider; otherwise it stays inactive.
+
+**Accepted (S8-08):**
+- Counters live in Keycloak's single-use cache, so a full restart clears them; a rolling restart keeps them.
+- Creating a bare account is logged but raises no Keycloak event.
+- Bare accounts are kept until the Q-PRIV-2 deletion job exists.
+- The SMS has no WebOTP line; that waits for the DLT template.
+- The page shows whether a number is currently rate-limited (never whether it is registered).
+
+**Reason:** owner approval of the S8-01 proposal; security review findings S8-01 to S8-07.
+
+**Consequences:**
+- Under attack, users solve a 1 to 2 s browser challenge instead of losing sign-in. Sign-in needs JavaScript and `crypto.subtle` (https or localhost) while the challenge is on.
+- A determined attacker can still spend up to the hard backstop each day, so the provider spend cap and the alert are required before go-live.

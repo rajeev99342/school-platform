@@ -2,6 +2,7 @@
 <#import "template.ftl" as layout>
 <#import "field.ftl" as field>
 <#import "buttons.ftl" as buttons>
+<#import "phone-otp-pow.ftl" as pow>
 <@layout.registrationLayout displayMessage=!messagesPerField.existsError('phone'); section>
 <!-- template: phone-otp-phone.ftl -->
     <#if section="header">
@@ -18,6 +19,7 @@
                 </span>
             </@field.group>
             <p id="phone-help" class="${properties.kcFormHelperTextClass!}">${msg("phoneOtpPhoneHelp")}</p>
+            <@pow.challenge formId="kc-phone-form" action="send"/>
             <@buttons.actionGroup>
                 <@buttons.button id="kc-send-code" name="send" label="phoneOtpSendCode" />
             </@buttons.actionGroup>

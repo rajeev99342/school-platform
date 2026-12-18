@@ -42,6 +42,9 @@ class PhoneOtpFlowIT {
     private static final String CLIENT = "school-platform-app";
     private static final String REDIRECT = "http://localhost:3000/auth/callback";
     private static final Pattern FORM_ACTION = Pattern.compile("<form id=\"(kc-[a-z-]+-form)\"[^>]*action=\"([^\"]+)\"");
+    private static final Pattern POW = Pattern.compile("<input type=\"hidden\" name=\"pow\" id=\"[^\"]+\" value=\"\"\\s+"
+            + "data-form=\"(kc-[a-z-]+-form)\"\\s+data-challenge=\"([0-9a-f]+)\"\\s+data-bits=\"(\\d+)\"\\s+"
+            + "data-auto=\"(true|false)\"");
     private static final Pattern DEV_USER_SUB = Pattern.compile("^6f1c2a7e-0000-4000-8000-00000000000[1-6]$");
 
     private static KeycloakContainer keycloak;
@@ -154,16 +157,75 @@ class PhoneOtpFlowIT {
     }
 
     @Test
-    void twoAccountsWithOneNumberFailClosed() throws Exception {
+    void aSecondAccountWithTheSameNumberIsRefusedOnWrite() {
         String first = createUser("it.dup.one", "+919876500051", true);
-        String second = createUser("it.dup.two", "+919876500051", true);
-        Browser browser = new Browser();
-        Page page = browser.submit(browser.start(), Map.of("phone", "9876500051"));
-        page = browser.submit(page, Map.of("otp", otpFor("+919876500051")));
-        assertTrue(page.body().contains("We could not sign you in with this number."));
-        assertEquals(null, page.location());
+        UserRepresentation second = new UserRepresentation();
+        second.setUsername("it.dup.two");
+        second.setEnabled(true);
+        second.setAttributes(Map.of("phone_number", List.of("+919876500051")));
+        try (var response = realm().users().create(second)) {
+            String body = response.readEntity(String.class);
+            assertEquals(400, response.getStatus(), body);
+            assertTrue(body.contains("phoneNumberInUse"), "the unique phone validator must refuse it (S8-05): " + body);
+        }
+        String other = createUser("it.dup.three", "+919876500052", true);
+        UserRepresentation update = realm().users().get(other).toRepresentation();
+        update.setAttributes(Map.of("phone_number", List.of("+919876500051")));
+        jakarta.ws.rs.WebApplicationException refused = org.junit.jupiter.api.Assertions.assertThrows(
+                jakarta.ws.rs.WebApplicationException.class, () -> realm().users().get(other).update(update));
+        assertEquals(400, refused.getResponse().getStatus());
+        assertTrue(refused.getResponse().readEntity(String.class).contains("phoneNumberInUse"));
+        assertEquals(1, realm().users().searchByAttributes("phone_number:+919876500051").size());
         realm().users().get(first).remove();
-        realm().users().get(second).remove();
+        realm().users().get(other).remove();
+    }
+
+    @Test
+    void passwordGrantsAreDeniedEvenWhenAnAdminSetsAPassword() throws Exception {
+        String id = createUser("it.password", "+919876500061", true);
+        org.keycloak.representations.idm.CredentialRepresentation password =
+                new org.keycloak.representations.idm.CredentialRepresentation();
+        password.setType("password");
+        password.setValue("It-only-Passw0rd!");
+        password.setTemporary(false);
+        realm().users().get(id).resetPassword(password);
+        for (String client : List.of("admin-cli", CLIENT)) {
+            HttpResponse<String> response = HttpClient.newHttpClient().send(
+                    HttpRequest.newBuilder(URI.create(keycloak.getTokenEndpoint(REALM)))
+                            .header("Content-Type", "application/x-www-form-urlencoded")
+                            .POST(HttpRequest.BodyPublishers.ofString(form(Map.of("grant_type", "password",
+                                    "client_id", client, "username", "it.password",
+                                    "password", "It-only-Passw0rd!"))))
+                            .build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertNotEquals(200, response.statusCode(), client + ": " + response.body());
+            assertFalse(response.body().contains("access_token"), client + " must not issue tokens (S8-04)");
+        }
+        realm().users().get(id).remove();
+    }
+
+    @Test
+    void sendsNeedASolvedChallengeOnceTheIpPassesItsThreshold() throws Exception {
+        // Each send uses a fresh number; the per-IP challenge threshold is 10 per hour (ADR-026).
+        Page challenged = null;
+        String phone = null;
+        Browser browser = null;
+        for (int i = 0; i < 15 && challenged == null; i++) {
+            browser = new Browser();
+            phone = String.format("+9198765%05d", 70 + i);
+            Page page = browser.submitRaw(browser.start(), Map.of("phone", phone));
+            if (page.challenge("kc-phone-form") != null && page.challenge("kc-phone-form").auto()) {
+                challenged = page;
+            }
+        }
+        assertNotNull(challenged, "the phone page must carry a challenge after the IP threshold");
+        assertEquals(0, sendsTo(phone), "no SMS without a solved challenge");
+        Page wrong = browser.submitRaw(challenged, Map.of("phone", phone, "pow", "0"));
+        assertEquals("kc-phone-form", wrong.formId(), "a wrong solution is refused");
+        assertEquals(0, sendsTo(phone));
+        Page code = browser.submit(wrong, Map.of("phone", phone));
+        assertTrue(code.body().contains("name=\"otp\""), "the solved challenge lets the send through");
+        otpFor(phone);
     }
 
     // --- helpers ---------------------------------------------------------------------------
@@ -213,10 +275,19 @@ class PhoneOtpFlowIT {
                 .replaceAll("href=\"[^\"]*\"", "href=\"\"")
                 .replaceAll("\\+91 \\d{2}x{6}\\d{2}", "+91 MASKED")
                 .replaceAll("data-wait=\"\\d+\"", "data-wait=\"\"")
-                .replaceAll("\\(\\d+ s\\)", "( s)");
+                .replaceAll("\\(\\d+ s\\)", "( s)")
+                // The challenge block depends on the IP's counters, not on the number (ADR-026).
+                .replaceAll("(?s)<input type=\"hidden\" name=\"pow\".*?</noscript>\\s*<script>.*?</script>", "");
     }
 
-    record Page(String body, String formId, Map<String, String> actions, String location) {
+    record Challenge(String value, int bits, boolean auto) {
+    }
+
+    record Page(String body, String formId, Map<String, String> actions, String location,
+            Map<String, Challenge> challenges) {
+        Challenge challenge(String form) {
+            return challenges.get(form);
+        }
     }
 
     /**
@@ -245,7 +316,31 @@ class PhoneOtpFlowIT {
             return submit(from, fields, from.formId());
         }
 
+        /** Submits like a browser with JavaScript: solves the form's challenge, and once more if refused. */
         Page submit(Page from, Map<String, String> fields, String formId) throws Exception {
+            Page page = submitRaw(from, solved(from, fields, formId), formId);
+            Challenge refused = page.challenge(formId);
+            if (refused != null && refused.auto()) {
+                page = submitRaw(page, solved(page, fields, formId), formId);
+            }
+            return page;
+        }
+
+        private static Map<String, String> solved(Page page, Map<String, String> fields, String formId) {
+            Challenge challenge = page.challenge(formId);
+            if (challenge == null) {
+                return fields;
+            }
+            Map<String, String> withPow = new LinkedHashMap<>(fields);
+            withPow.put("pow", ProofOfWork.solve(challenge.value(), challenge.bits()));
+            return withPow;
+        }
+
+        Page submitRaw(Page from, Map<String, String> fields) throws Exception {
+            return submitRaw(from, fields, from.formId());
+        }
+
+        Page submitRaw(Page from, Map<String, String> fields, String formId) throws Exception {
             String action = from.actions().get(formId);
             assertNotNull(action, "form " + formId + " not on the page");
             return page(send(HttpRequest.newBuilder(URI.create(action))
@@ -298,7 +393,7 @@ class PhoneOtpFlowIT {
 
         private Page page(HttpResponse<String> response) {
             if (response.statusCode() == 302 || response.statusCode() == 303) {
-                return new Page("", null, Map.of(), response.headers().firstValue("Location").orElseThrow());
+                return new Page("", null, Map.of(), response.headers().firstValue("Location").orElseThrow(), Map.of());
             }
             assertEquals(200, response.statusCode(), "unexpected status, body: " + response.body());
             Map<String, String> actions = new LinkedHashMap<>();
@@ -307,7 +402,13 @@ class PhoneOtpFlowIT {
                 actions.put(m.group(1), m.group(2).replace("&amp;", "&"));
             }
             String first = actions.isEmpty() ? null : actions.keySet().iterator().next();
-            return new Page(response.body(), first, actions, null);
+            Map<String, Challenge> challenges = new LinkedHashMap<>();
+            Matcher pow = POW.matcher(response.body());
+            while (pow.find()) {
+                challenges.put(pow.group(1), new Challenge(pow.group(2), Integer.parseInt(pow.group(3)),
+                        Boolean.parseBoolean(pow.group(4))));
+            }
+            return new Page(response.body(), first, actions, null, challenges);
         }
     }
 

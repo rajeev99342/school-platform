@@ -1,6 +1,6 @@
 # Implementation Status
 
-**Current phase:** M1 IN PROGRESS. M0 COMPLETE: tagged `milestone-m0-complete` at `9f11aefe717424902b1c3b21c3d3182c49fe8c0b` on 2026-12-16. M1-01 COMPLETE (commit `787c49b`). M1-07 COMPLETE (2026-12-17). M1-02, M1-03, ADR-018 and M1-04 COMPLETE (2026-12-17, commit `30fa071`). M1-05 COMPLETE (2026-12-17, committed on feature/m1-identity at the owner's request). M1-06 COMPLETE WITH A KNOWN DEFECT (2026-12-17; V6-06 accepted by the owner as a follow-up, M1-06a). M1-08 IMPLEMENTED AND VALIDATED (2026-12-18, independent validator PASS WITH NOTES; V8-01 and V8-03 fixed); taken before M1-06a (the owner asked to resume M1-08). M1-06a COMPLETE (2026-12-18, independent validator PASS WITH NOTES). M1-08 security review PASS WITH NOTES (2026-12-18; S8-01 HIGH needs an owner decision). Next for M1-08: the S8 fixes and a Flutter web sign-in through the new pages; then the M1 milestone review.
+**Current phase:** M1 IN PROGRESS. M0 COMPLETE: tagged `milestone-m0-complete` at `9f11aefe717424902b1c3b21c3d3182c49fe8c0b` on 2026-12-16. M1-01 COMPLETE (commit `787c49b`). M1-07 COMPLETE (2026-12-17). M1-02, M1-03, ADR-018 and M1-04 COMPLETE (2026-12-17, commit `30fa071`). M1-05 COMPLETE (2026-12-17, committed on feature/m1-identity at the owner's request). M1-06 COMPLETE WITH A KNOWN DEFECT (2026-12-17; V6-06 accepted by the owner as a follow-up, M1-06a). M1-08 IMPLEMENTED AND VALIDATED (2026-12-18, independent validator PASS WITH NOTES; V8-01 and V8-03 fixed); taken before M1-06a (the owner asked to resume M1-08). M1-06a COMPLETE (2026-12-18, independent validator PASS WITH NOTES). M1-08 security review PASS WITH NOTES (2026-12-18); S8-01 to S8-07 fixed (ADR-026). Next for M1-08: a Flutter web sign-in through the new pages; then the M1 milestone review.
 **Application code status:** Foundation only. No school business workflows are implemented.
 
 | ID | Status | Notes |
@@ -558,16 +558,25 @@ Findings:
 
 | ID | Severity | Finding | Status |
 |---|---|---|---|
-| S8-01 | HIGH | The realm-wide limit of 500 SMS a day can be used up from about 5 IPs in seconds. That stops new SMS sign-ins for every school for the rest of the UTC day. Proposed: a soft threshold with an alert and a challenge, plus limits per prefix (/24, /48) and for numbers not seen before. | OPEN, needs an owner decision (changes the Q-OTP-1 limits) |
-| S8-02 | MEDIUM | ADR-025's proxy setting (`xforwarded` + trusted proxies) still takes the leftmost X-Forwarded-For value, which the client controls, when the load balancer appends to the header. The per-IP limit can then be bypassed. Fix: the edge proxy must overwrite the header; add a smoke test. | OPEN, deployment checklist |
-| S8-03 | LOW | The 10-failure block stops sends but not guesses on codes already issued: about 30 guesses a day per number instead of about 12. | OPEN |
-| S8-04 | LOW | Direct grant, reset, first-broker and registration flows are left on Keycloak defaults, and `admin-cli` allows password grants. A password set by an admin would bypass phone OTP. | OPEN |
-| S8-05 | LOW | `phone_number` is not checked for uniqueness on write. Duplicates lock both accounts out. | OPEN |
-| S8-06 | LOW | The published dev HMAC key is accepted outside dev, and the key check counts characters, not entropy. | OPEN |
-| S8-07 | LOW | The dev users have real-format Indian numbers; nothing stops them being used with a real SMS provider. | OPEN |
-| S8-08 | INFO | Counters are lost on a full restart; no audit event when a bare account is created; bare accounts are kept until Q-PRIV-2; no WebOTP line in the SMS; the page shows whether a number is rate-limited. | NOTED |
+| S8-01 | HIGH | The realm-wide limit of 500 SMS a day can be used up from about 5 IPs in seconds. That stops new SMS sign-ins for every school for the rest of the UTC day. Proposed: a soft threshold with an alert and a challenge, plus limits per prefix (/24, /48) and for numbers not seen before. | FIXED (ADR-026): 500/day is now an alert plus a challenge for every send, with a 5,000 hard backstop; 300/h per /24 or /48; challenge after 10/h per IP or 30/h per prefix |
+| S8-02 | MEDIUM | ADR-025's proxy setting (`xforwarded` + trusted proxies) still takes the leftmost X-Forwarded-For value, which the client controls, when the load balancer appends to the header. The per-IP limit can then be bypassed. Fix: the edge proxy must overwrite the header; add a smoke test. | FIXED in the decision (ADR-026: the edge proxy must overwrite X-Forwarded-For; deployment smoke test). Applied at deployment |
+| S8-03 | LOW | The 10-failure block stops sends but not guesses on codes already issued: about 30 guesses a day per number instead of about 12. | FIXED: a blocked number takes no more guesses |
+| S8-04 | LOW | Direct grant, reset, first-broker and registration flows are left on Keycloak defaults, and `admin-cli` allows password grants. A password set by an admin would bypass phone OTP. | FIXED: the four flows are bound to `deny-all`; checker enforced; IT shows password grants are denied for `admin-cli` and the app |
+| S8-05 | LOW | `phone_number` is not checked for uniqueness on write. Duplicates lock both accounts out. | FIXED: `up-unique-phone-number` validator; IT shows create and update are refused (400 `phoneNumberInUse`) |
+| S8-06 | LOW | The published dev HMAC key is accepted outside dev, and the key check counts characters, not entropy. | FIXED: outside dev mode the key must be 32+ random bytes (hex/base64), and example values are refused |
+| S8-07 | LOW | The dev users have real-format Indian numbers; nothing stops them being used with a real SMS provider. | FIXED: the dev range gets codes only through the `log` sender |
+| S8-08 | INFO | Counters are lost on a full restart; no audit event when a bare account is created; bare accounts are kept until Q-PRIV-2; no WebOTP line in the SMS; the page shows whether a number is rate-limited. | ACCEPTED in ADR-026 |
 
-**Still to do before COMPLETE:** owner decision on S8-01 and fixes for the security findings; a Flutter web sign-in through the new pages; production items stay with deployment (MSG91 provider, DLT, spend caps, `proxy-headers`/trusted proxies, SMS-volume alert).
+**Security fixes (2026-12-18, Team Lead; the owner approved the S8-01 proposal and asked for all findings to be fixed):** see ADR-026.
+- New code: `ProofOfWork`, `UniquePhoneNumberValidator`, the `phone-otp-pow.ftl` challenge macro, prefix and alert logic in `OtpLimiter`, the strict key check in `OtpHasher`, and the dev-range guard.
+- The IT `twoAccountsWithOneNumberFailClosed` is replaced by `aSecondAccountWithTheSameNumberIsRefusedOnWrite`. Duplicates can no longer be created through the admin API, so the fail-closed sign-in path for duplicates stays as defence in depth and is covered by code review only.
+
+Commands:
+- `backend/mvnw -B -ntp -f keycloak-extensions/sms-otp/pom.xml verify`: exit 0. That is 89 unit tests (new `ProofOfWorkTest`; prefix, alert, challenge and block tests in `OtpLimiterTest`; key tests in `OtpHasherTest`; dev range) and 9 ITs against Keycloak 26.8.1. New ITs: the challenge after the IP threshold (no SMS without a solution, a wrong solution refused, a solved one sent), duplicate numbers refused on write, and password grants denied for `admin-cli` and the app.
+- `python3 scripts/check-keycloak-realm.py`: exit 0. `--self-test`: exit 0 (37 negative cases).
+- Browser solver: the rendered `phone-otp-pow.ftl` script ran in headless Google Chrome against a local test server. It solved an 18-bit challenge and auto-submitted `phone`, `pow` and `send` in about 2 s, Chrome start-up included. The solution was checked independently: 19 zero bits.
+
+**Still to do before COMPLETE:** a Flutter web sign-in through the new pages; production items stay with deployment (MSG91 provider, DLT, spend caps, `proxy-headers`/trusted proxies, SMS-volume alert).
 
 ## Prerequisite overrides
 

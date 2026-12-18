@@ -68,4 +68,21 @@ class OtpHasherTest {
         assertThrows(IllegalStateException.class, () -> new OtpHasher(""));
         assertThrows(IllegalStateException.class, () -> new OtpHasher("   " + "x".repeat(31) + "  "));
     }
+
+    @Test
+    void outsideDevModeOnlyRandomKeyBytesAreAccepted() {
+        String hex = "a1".repeat(32);
+        assertEquals(new OtpHasher(hex, true).counterKey("k", "v"), new OtpHasher(hex, false).counterKey("k", "v"),
+                "the same decoded key in both modes");
+        new OtpHasher(java.util.Base64.getEncoder().encodeToString(new byte[32]).replace('A', 'B'), true);
+        // The published example value, and a long passphrase that is neither hex nor base64.
+        assertThrows(IllegalStateException.class,
+                () -> new OtpHasher("dev_only_change_me_0123456789abcdef0123456789", true));
+        assertThrows(IllegalStateException.class,
+                () -> new OtpHasher("this is a long passphrase of forty characters", true));
+        assertThrows(IllegalStateException.class, () -> new OtpHasher("ab".repeat(20), true), "20 bytes are too few");
+        assertThrows(IllegalStateException.class, () -> new OtpHasher("EXAMPLE" + "a1".repeat(32), true));
+        // Dev mode keeps accepting any 32+ characters (Compose, tests).
+        new OtpHasher("dev_only_change_me_0123456789abcdef0123456789", false);
+    }
 }
