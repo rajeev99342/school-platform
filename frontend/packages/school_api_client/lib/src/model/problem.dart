@@ -18,9 +18,9 @@ part 'problem.g.dart';
 /// * [status] 
 /// * [detail] 
 /// * [instance] 
-/// * [code] - Stable machine-readable error code. Open set: clients must tolerate codes they do not know. Known codes include UNAUTHENTICATED, SCHOOL_CONTEXT_REQUIRED, SCHOOL_ACCESS_DENIED, PERMISSION_DENIED, ACCOUNT_INACTIVE and METHOD_NOT_ALLOWED.
+/// * [code] - Stable machine-readable error code. Open set: clients must tolerate codes they do not know. Known codes include UNAUTHENTICATED, SCHOOL_CONTEXT_REQUIRED, SCHOOL_ACCESS_DENIED, PERMISSION_DENIED, ACCOUNT_INACTIVE, METHOD_NOT_ALLOWED, VALIDATION_FAILED, INVALID_REQUEST, DUPLICATE_CODE, VERSION_CONFLICT, NOT_FOUND and CAMPUS_STATE_CONFLICT (ADR-027).
 /// * [traceId] 
-/// * [fieldErrors] 
+/// * [fieldErrors] - Present with VALIDATION_FAILED (one entry per invalid field) and DUPLICATE_CODE (an entry for `code`); absent otherwise. `field` is the JSON property path in the request body, dot-separated for nested objects (for example `address.pinCode`). `message` is human-readable English and not stable; clients key on `field`.
 @BuiltValue()
 abstract class Problem implements Built<Problem, ProblemBuilder> {
   @BuiltValueField(wireName: r'type')
@@ -38,13 +38,14 @@ abstract class Problem implements Built<Problem, ProblemBuilder> {
   @BuiltValueField(wireName: r'instance')
   String? get instance;
 
-  /// Stable machine-readable error code. Open set: clients must tolerate codes they do not know. Known codes include UNAUTHENTICATED, SCHOOL_CONTEXT_REQUIRED, SCHOOL_ACCESS_DENIED, PERMISSION_DENIED, ACCOUNT_INACTIVE and METHOD_NOT_ALLOWED.
+  /// Stable machine-readable error code. Open set: clients must tolerate codes they do not know. Known codes include UNAUTHENTICATED, SCHOOL_CONTEXT_REQUIRED, SCHOOL_ACCESS_DENIED, PERMISSION_DENIED, ACCOUNT_INACTIVE, METHOD_NOT_ALLOWED, VALIDATION_FAILED, INVALID_REQUEST, DUPLICATE_CODE, VERSION_CONFLICT, NOT_FOUND and CAMPUS_STATE_CONFLICT (ADR-027).
   @BuiltValueField(wireName: r'code')
   String? get code;
 
   @BuiltValueField(wireName: r'traceId')
   String? get traceId;
 
+  /// Present with VALIDATION_FAILED (one entry per invalid field) and DUPLICATE_CODE (an entry for `code`); absent otherwise. `field` is the JSON property path in the request body, dot-separated for nested objects (for example `address.pinCode`). `message` is human-readable English and not stable; clients key on `field`.
   @BuiltValueField(wireName: r'fieldErrors')
   BuiltList<ProblemFieldErrorsInner>? get fieldErrors;
 

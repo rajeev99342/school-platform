@@ -11,6 +11,7 @@
 --   user 4  dev.parent           PARENT in A
 --   user 5  dev.teacher.parent   TEACHER + PARENT in A (role switcher), TEACHER in B (school switcher)
 --   user 6  dev.no.membership    no membership
+--   campuses: each seed school has one MAIN default campus ("Main campus")
 
 INSERT INTO schools (id, code, name, board, status) VALUES
   (1, 'DEV-A', 'Dev Demo School A',    'CBSE', 'ACTIVE'),
@@ -56,3 +57,12 @@ INSERT INTO membership_roles (school_id, membership_id, role_code) VALUES
   (3, 7, 'SCHOOL_ADMIN')
 AS new
 ON DUPLICATE KEY UPDATE role_code = new.role_code;
+
+-- M2-01 (ADR-027): one MAIN default campus per seed school. Inserted only when the school has no campus
+-- at all, so a re-run never duplicates rows and never collides with campuses created in the dev UI
+-- (no explicit ids, and no second default against uq_campuses_one_default_per_school).
+INSERT INTO campuses (school_id, code, name, is_default, status)
+SELECT s.id, 'MAIN', 'Main campus', TRUE, 'ACTIVE'
+FROM schools s
+WHERE s.id IN (1, 2, 3)
+  AND NOT EXISTS (SELECT 1 FROM campuses c WHERE c.school_id = s.id);

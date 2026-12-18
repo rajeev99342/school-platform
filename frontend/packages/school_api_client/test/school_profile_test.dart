@@ -13,6 +13,7 @@ void main() {
       // TODO
     });
 
+    // School code. Not editable here (the one-time permanent code is M2-01b).
     // String code
     test('to test the property `code`', () async {
       // TODO
@@ -23,23 +24,78 @@ void main() {
       // TODO
     });
 
-    // String board
+    // String shortName
+    test('to test the property `shortName`', () async {
+      // TODO
+    });
+
+    // SchoolBoard board
     test('to test the property `board`', () async {
       // TODO
     });
 
+    // SchoolManagementType managementType
+    test('to test the property `managementType`', () async {
+      // TODO
+    });
+
+    // String affiliationNumber
+    test('to test the property `affiliationNumber`', () async {
+      // TODO
+    });
+
+    // 11-digit UDISE+ code. Not unique across schools for now (Q-M2-2).
+    // String udiseCode
+    test('to test the property `udiseCode`', () async {
+      // TODO
+    });
+
+    // int establishedYear
+    test('to test the property `establishedYear`', () async {
+      // TODO
+    });
+
+    // String mediumOfInstruction
+    test('to test the property `mediumOfInstruction`', () async {
+      // TODO
+    });
+
+    // E.164, for example +919876543210.
+    // String contactPhone
+    test('to test the property `contactPhone`', () async {
+      // TODO
+    });
+
+    // String contactEmail
+    test('to test the property `contactEmail`', () async {
+      // TODO
+    });
+
+    // String website
+    test('to test the property `website`', () async {
+      // TODO
+    });
+
+    // Exact IANA region id, for example Asia/Kolkata.
     // String timezone
     test('to test the property `timezone`', () async {
       // TODO
     });
 
+    // Always `en` in this version (owner decision; ADR-027).
     // String defaultLanguage
     test('to test the property `defaultLanguage`', () async {
       // TODO
     });
 
-    // String status
+    // SchoolStatus status
     test('to test the property `status`', () async {
+      // TODO
+    });
+
+    // Optimistic-lock version. Send it back unchanged in the next PATCH.
+    // int version
+    test('to test the property `version`', () async {
       // TODO
     });
 

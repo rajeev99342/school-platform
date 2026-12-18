@@ -13,9 +13,9 @@ Name | Type | Description | Notes
 **status** | **int** |  | 
 **detail** | **String** |  | [optional] 
 **instance** | **String** |  | [optional] 
-**code** | **String** | Stable machine-readable error code. Open set: clients must tolerate codes they do not know. Known codes include UNAUTHENTICATED, SCHOOL_CONTEXT_REQUIRED, SCHOOL_ACCESS_DENIED, PERMISSION_DENIED, ACCOUNT_INACTIVE and METHOD_NOT_ALLOWED. | [optional] 
+**code** | **String** | Stable machine-readable error code. Open set: clients must tolerate codes they do not know. Known codes include UNAUTHENTICATED, SCHOOL_CONTEXT_REQUIRED, SCHOOL_ACCESS_DENIED, PERMISSION_DENIED, ACCOUNT_INACTIVE, METHOD_NOT_ALLOWED, VALIDATION_FAILED, INVALID_REQUEST, DUPLICATE_CODE, VERSION_CONFLICT, NOT_FOUND and CAMPUS_STATE_CONFLICT (ADR-027). | [optional] 
 **traceId** | **String** |  | [optional] 
-**fieldErrors** | [**BuiltList&lt;ProblemFieldErrorsInner&gt;**](ProblemFieldErrorsInner.md) |  | [optional] 
+**fieldErrors** | [**BuiltList&lt;ProblemFieldErrorsInner&gt;**](ProblemFieldErrorsInner.md) | Present with VALIDATION_FAILED (one entry per invalid field) and DUPLICATE_CODE (an entry for `code`); absent otherwise. `field` is the JSON property path in the request body, dot-separated for nested objects (for example `address.pinCode`). `message` is human-readable English and not stable; clients key on `field`. | [optional] 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

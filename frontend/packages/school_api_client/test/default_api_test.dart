@@ -51,6 +51,8 @@ void main() {
 
     // Create a campus
     //
+    // Requires SCHOOL_PROFILE_MANAGE. The new campus is ACTIVE. The school's first campus always becomes the default, whatever `isDefault` says. With `isDefault: true` on a later campus, the new campus becomes the default and the previous default stops being the default, in one transaction. A code already used in the school (including by an INACTIVE campus, because codes stay reserved) returns 409 DUPLICATE_CODE with a fieldErrors entry for `code`; retrying a create that already succeeded therefore returns 409 DUPLICATE_CODE rather than a second campus.
+    //
     //Future<Campus> createCampus(int xSchoolId, CampusCreate campusCreate) async
     test('test createCampus', () async {
       // TODO
@@ -184,7 +186,9 @@ void main() {
       // TODO
     });
 
-    // Get school profile and settings visible to the current user
+    // Get the selected school's profile
+    //
+    // Returns the profile of the school selected by X-School-Id. Requires SCHOOL_PROFILE_READ (every school role; ADR-027). The school's postal address is the address of its default campus (see listCampuses); the profile itself has no address.
     //
     //Future<SchoolProfile> getSchoolProfile(int xSchoolId) async
     test('test getSchoolProfile', () async {
@@ -261,9 +265,11 @@ void main() {
       // TODO
     });
 
-    // List school campuses
+    // List the selected school's campuses
     //
-    //Future<BuiltList<Campus>> listCampuses(int xSchoolId) async
+    // Paged list of campuses, sorted with the default campus first, then by code. Requires SCHOOL_PROFILE_READ. A school may have zero campuses (no campus created yet); once one exists, exactly one ACTIVE campus is the default.
+    //
+    //Future<CampusPage> listCampuses(int xSchoolId, { CampusStatus status, int page, int size }) async
     test('test listCampuses', () async {
       // TODO
     });
@@ -436,6 +442,15 @@ void main() {
       // TODO
     });
 
+    // Update a campus
+    //
+    // JSON merge patch (RFC 7396); requires SCHOOL_PROFILE_MANAGE. The body must carry the `version` last read; a stale version returns 409 VERSION_CONFLICT. A campus id that does not exist or belongs to another school returns the same 404 NOT_FOUND. State rules return 409 CAMPUS_STATE_CONFLICT: deactivating the default campus, deactivating the last ACTIVE campus, setting `isDefault: false` on the default campus (make another campus the default instead), or making an INACTIVE campus the default. Setting `isDefault: true` makes this campus the default and clears the previous default in one transaction, which also increments the previous default's version. Returns the whole updated campus.
+    //
+    //Future<Campus> updateCampus(int xSchoolId, int campusId, CampusPatch campusPatch) async
+    test('test updateCampus', () async {
+      // TODO
+    });
+
     // Edit a question-bank item owned by the school
     //
     //Future<Question> updateQuestionBankItem(int xSchoolId, int questionId, QuestionPatch questionPatch) async
@@ -443,7 +458,9 @@ void main() {
       // TODO
     });
 
-    // Update school profile and configurable policy settings
+    // Update the selected school's editable profile fields
+    //
+    // JSON merge patch (RFC 7396) of the editable profile fields; requires SCHOOL_PROFILE_MANAGE (ADR-027). The body must carry the `version` last read; a stale version returns 409 VERSION_CONFLICT. Fields that are not sent stay unchanged. See SchoolProfilePatch for clearing, read-only and unknown fields. One audit row is written per successful change. Returns the whole updated profile with its new version.
     //
     //Future<SchoolProfile> updateSchoolProfile(int xSchoolId, SchoolProfilePatch schoolProfilePatch) async
     test('test updateSchoolProfile', () async {

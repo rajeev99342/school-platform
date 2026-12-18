@@ -35,6 +35,9 @@ import 'package:school_api_client/src/model/attendance_session_create.dart';
 import 'package:school_api_client/src/model/attendance_summary.dart';
 import 'package:school_api_client/src/model/campus.dart';
 import 'package:school_api_client/src/model/campus_create.dart';
+import 'package:school_api_client/src/model/campus_page.dart';
+import 'package:school_api_client/src/model/campus_patch.dart';
+import 'package:school_api_client/src/model/campus_status.dart';
 import 'package:school_api_client/src/model/current_user.dart';
 import 'package:school_api_client/src/model/dashboard_summary.dart';
 import 'package:school_api_client/src/model/date.dart';
@@ -698,7 +701,7 @@ class DefaultApi {
   }
 
   /// Create a campus
-  /// 
+  /// Requires SCHOOL_PROFILE_MANAGE. The new campus is ACTIVE. The school&#39;s first campus always becomes the default, whatever &#x60;isDefault&#x60; says. With &#x60;isDefault: true&#x60; on a later campus, the new campus becomes the default and the previous default stops being the default, in one transaction. A code already used in the school (including by an INACTIVE campus, because codes stay reserved) returns 409 DUPLICATE_CODE with a fieldErrors entry for &#x60;code&#x60;; retrying a create that already succeeded therefore returns 409 DUPLICATE_CODE rather than a second campus.
   ///
   /// Parameters:
   /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
@@ -2594,8 +2597,8 @@ class DefaultApi {
     );
   }
 
-  /// Get school profile and settings visible to the current user
-  /// 
+  /// Get the selected school&#39;s profile
+  /// Returns the profile of the school selected by X-School-Id. Requires SCHOOL_PROFILE_READ (every school role; ADR-027). The school&#39;s postal address is the address of its default campus (see listCampuses); the profile itself has no address.
   ///
   /// Parameters:
   /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
@@ -3599,11 +3602,14 @@ class DefaultApi {
     );
   }
 
-  /// List school campuses
-  /// 
+  /// List the selected school&#39;s campuses
+  /// Paged list of campuses, sorted with the default campus first, then by code. Requires SCHOOL_PROFILE_READ. A school may have zero campuses (no campus created yet); once one exists, exactly one ACTIVE campus is the default.
   ///
   /// Parameters:
   /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+  /// * [status] - Only campuses with this status. Omit to list all.
+  /// * [page] 
+  /// * [size] 
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -3611,10 +3617,13 @@ class DefaultApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [BuiltList<Campus>] as data
+  /// Returns a [Future] containing a [Response] with a [CampusPage] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<BuiltList<Campus>>> listCampuses({ 
+  Future<Response<CampusPage>> listCampuses({ 
     required int xSchoolId,
+    CampusStatus? status,
+    int? page = 0,
+    int? size = 20,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -3642,22 +3651,29 @@ class DefaultApi {
       validateStatus: validateStatus,
     );
 
+    final _queryParameters = <String, dynamic>{
+      if (status != null) r'status': encodeQueryParameter(_serializers, status, const FullType(CampusStatus)),
+      if (page != null) r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
+      if (size != null) r'size': encodeQueryParameter(_serializers, size, const FullType(int)),
+    };
+
     final _response = await _dio.request<Object>(
       _path,
       options: _options,
+      queryParameters: _queryParameters,
       cancelToken: cancelToken,
       onSendProgress: onSendProgress,
       onReceiveProgress: onReceiveProgress,
     );
 
-    BuiltList<Campus>? _responseData;
+    CampusPage? _responseData;
 
     try {
       final rawResponse = _response.data;
       _responseData = rawResponse == null ? null : _serializers.deserialize(
         rawResponse,
-        specifiedType: const FullType(BuiltList, [FullType(Campus)]),
-      ) as BuiltList<Campus>;
+        specifiedType: const FullType(CampusPage),
+      ) as CampusPage;
 
     } catch (error, stackTrace) {
       throw DioException(
@@ -3669,7 +3685,7 @@ class DefaultApi {
       );
     }
 
-    return Response<BuiltList<Campus>>(
+    return Response<CampusPage>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -5847,6 +5863,112 @@ class DefaultApi {
     );
   }
 
+  /// Update a campus
+  /// JSON merge patch (RFC 7396); requires SCHOOL_PROFILE_MANAGE. The body must carry the &#x60;version&#x60; last read; a stale version returns 409 VERSION_CONFLICT. A campus id that does not exist or belongs to another school returns the same 404 NOT_FOUND. State rules return 409 CAMPUS_STATE_CONFLICT: deactivating the default campus, deactivating the last ACTIVE campus, setting &#x60;isDefault: false&#x60; on the default campus (make another campus the default instead), or making an INACTIVE campus the default. Setting &#x60;isDefault: true&#x60; makes this campus the default and clears the previous default in one transaction, which also increments the previous default&#39;s version. Returns the whole updated campus.
+  ///
+  /// Parameters:
+  /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+  /// * [campusId] 
+  /// * [campusPatch] 
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [Campus] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<Campus>> updateCampus({ 
+    required int xSchoolId,
+    required int campusId,
+    required CampusPatch campusPatch,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/campuses/{campusId}'.replaceAll('{' r'campusId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, campusId, const FullType(int)).toString()),);
+    final _options = Options(
+      method: r'PATCH',
+      headers: <String, dynamic>{
+        r'X-School-Id': xSchoolId,
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'bearerAuth',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/merge-patch+json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(CampusPatch);
+      _bodyData = _serializers.serialize(campusPatch, specifiedType: _type);
+
+    } catch(error, stackTrace) {
+      throw DioException(
+         requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    Campus? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(Campus),
+      ) as Campus;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<Campus>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Edit a question-bank item owned by the school
   /// 
   ///
@@ -5953,8 +6075,8 @@ class DefaultApi {
     );
   }
 
-  /// Update school profile and configurable policy settings
-  /// 
+  /// Update the selected school&#39;s editable profile fields
+  /// JSON merge patch (RFC 7396) of the editable profile fields; requires SCHOOL_PROFILE_MANAGE (ADR-027). The body must carry the &#x60;version&#x60; last read; a stale version returns 409 VERSION_CONFLICT. Fields that are not sent stay unchanged. See SchoolProfilePatch for clearing, read-only and unknown fields. One audit row is written per successful change. Returns the whole updated profile with its new version.
   ///
   /// Parameters:
   /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.

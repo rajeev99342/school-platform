@@ -45,6 +45,9 @@ import 'package:school_api_client/src/model/attendance_session_create.dart';
 import 'package:school_api_client/src/model/attendance_summary.dart';
 import 'package:school_api_client/src/model/campus.dart';
 import 'package:school_api_client/src/model/campus_create.dart';
+import 'package:school_api_client/src/model/campus_page.dart';
+import 'package:school_api_client/src/model/campus_patch.dart';
+import 'package:school_api_client/src/model/campus_status.dart';
 import 'package:school_api_client/src/model/current_user.dart';
 import 'package:school_api_client/src/model/dashboard_summary.dart';
 import 'package:school_api_client/src/model/dashboard_summary_widgets_inner.dart';
@@ -70,6 +73,8 @@ import 'package:school_api_client/src/model/membership.dart';
 import 'package:school_api_client/src/model/notification_page.dart';
 import 'package:school_api_client/src/model/notification_page_items_inner.dart';
 import 'package:school_api_client/src/model/page_meta.dart';
+import 'package:school_api_client/src/model/postal_address.dart';
+import 'package:school_api_client/src/model/postal_address_patch.dart';
 import 'package:school_api_client/src/model/problem.dart';
 import 'package:school_api_client/src/model/problem_field_errors_inner.dart';
 import 'package:school_api_client/src/model/question.dart';
@@ -80,8 +85,11 @@ import 'package:school_api_client/src/model/question_generation_request_difficul
 import 'package:school_api_client/src/model/question_generation_request_question_counts.dart';
 import 'package:school_api_client/src/model/question_page.dart';
 import 'package:school_api_client/src/model/question_patch.dart';
+import 'package:school_api_client/src/model/school_board.dart';
+import 'package:school_api_client/src/model/school_management_type.dart';
 import 'package:school_api_client/src/model/school_profile.dart';
 import 'package:school_api_client/src/model/school_profile_patch.dart';
+import 'package:school_api_client/src/model/school_status.dart';
 import 'package:school_api_client/src/model/section.dart';
 import 'package:school_api_client/src/model/section_create.dart';
 import 'package:school_api_client/src/model/section_performance.dart';
@@ -137,7 +145,10 @@ part 'serializers.g.dart';
   AttendanceSessionCreate,$AttendanceSessionCreate,
   AttendanceSummary,
   Campus,
-  CampusCreate,$CampusCreate,
+  CampusCreate,
+  CampusPage,
+  CampusPatch,
+  CampusStatus,
   CurrentUser,
   DashboardSummary,
   DashboardSummaryWidgetsInner,
@@ -163,6 +174,8 @@ part 'serializers.g.dart';
   NotificationPage,
   NotificationPageItemsInner,
   PageMeta,
+  PostalAddress,
+  PostalAddressPatch,
   Problem,
   ProblemFieldErrorsInner,
   Question,
@@ -173,8 +186,11 @@ part 'serializers.g.dart';
   QuestionGenerationRequestQuestionCounts,
   QuestionPage,
   QuestionPatch,
+  SchoolBoard,
+  SchoolManagementType,
   SchoolProfile,
   SchoolProfilePatch,
+  SchoolStatus,
   Section,
   SectionCreate,$SectionCreate,
   SectionPerformance,
@@ -323,10 +339,6 @@ Serializers serializers = (_$serializers.toBuilder()
         () => ListBuilder<LearningResource>(),
       )
       ..addBuilderFactory(
-        const FullType(BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
-        () => MapBuilder<String, JsonObject?>(),
-      )
-      ..addBuilderFactory(
         const FullType(BuiltList, [FullType(Section)]),
         () => ListBuilder<Section>(),
       )
@@ -347,7 +359,6 @@ Serializers serializers = (_$serializers.toBuilder()
       ..add(AssessmentCreate.serializer)
       ..add(AssignmentCreate.serializer)
       ..add(AttendanceSessionCreate.serializer)
-      ..add(CampusCreate.serializer)
       ..add(EnrollmentCreate.serializer)
       ..add(GradeLevelCreate.serializer)
       ..add(GuardianCreate.serializer)

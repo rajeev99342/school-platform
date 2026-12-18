@@ -34,7 +34,7 @@ Method | HTTP request | Description
 [**getAiJob**](DefaultApi.md#getaijob) | **GET** /ai/jobs/{jobId} | Get AI job progress and generated draft candidates
 [**getCurrentUser**](DefaultApi.md#getcurrentuser) | **GET** /me | Get authenticated user and active school memberships
 [**getDashboard**](DefaultApi.md#getdashboard) | **GET** /dashboard | Get role-aware dashboard summary
-[**getSchoolProfile**](DefaultApi.md#getschoolprofile) | **GET** /school/profile | Get school profile and settings visible to the current user
+[**getSchoolProfile**](DefaultApi.md#getschoolprofile) | **GET** /school/profile | Get the selected school&#39;s profile
 [**getSectionPerformance**](DefaultApi.md#getsectionperformance) | **GET** /analytics/sections/{sectionId}/performance | Get section-level assessment and topic performance aggregates
 [**getStudent**](DefaultApi.md#getstudent) | **GET** /students/{studentId} | Get student profile and current enrollment
 [**getStudentAttendanceSummary**](DefaultApi.md#getstudentattendancesummary) | **GET** /students/{studentId}/attendance-summary | Get attendance percentage and date-wise history
@@ -45,7 +45,7 @@ Method | HTTP request | Description
 [**listAssignmentSubmissions**](DefaultApi.md#listassignmentsubmissions) | **GET** /assignments/{assignmentId}/submissions | Teacher views submissions for an assignment; students see only their own
 [**listAssignments**](DefaultApi.md#listassignments) | **GET** /assignments | List assignments visible to the current user
 [**listAttendanceSessions**](DefaultApi.md#listattendancesessions) | **GET** /attendance/sessions | List attendance sessions by date and section
-[**listCampuses**](DefaultApi.md#listcampuses) | **GET** /campuses | List school campuses
+[**listCampuses**](DefaultApi.md#listcampuses) | **GET** /campuses | List the selected school&#39;s campuses
 [**listGradeLevels**](DefaultApi.md#listgradelevels) | **GET** /grade-levels | List configured grades
 [**listLearningResources**](DefaultApi.md#listlearningresources) | **GET** /resources | List published learning resources visible to the user
 [**listLeaveRequests**](DefaultApi.md#listleaverequests) | **GET** /leave-requests | List leave requests visible to the current user or authorized staff
@@ -70,8 +70,9 @@ Method | HTTP request | Description
 [**startAssessmentAttempt**](DefaultApi.md#startassessmentattempt) | **POST** /assessments/{assessmentId}/attempts | Start an assessment attempt for the authenticated student
 [**submitAssessmentAttempt**](DefaultApi.md#submitassessmentattempt) | **POST** /assessment-attempts/{attemptId}/submit | Submit answers and finalize a student assessment attempt
 [**submitAssignment**](DefaultApi.md#submitassignment) | **POST** /assignments/{assignmentId}/submissions | Submit or resubmit assignment work as the authenticated student
+[**updateCampus**](DefaultApi.md#updatecampus) | **PATCH** /campuses/{campusId} | Update a campus
 [**updateQuestionBankItem**](DefaultApi.md#updatequestionbankitem) | **PATCH** /question-bank/{questionId} | Edit a question-bank item owned by the school
-[**updateSchoolProfile**](DefaultApi.md#updateschoolprofile) | **PATCH** /school/profile | Update school profile and configurable policy settings
+[**updateSchoolProfile**](DefaultApi.md#updateschoolprofile) | **PATCH** /school/profile | Update the selected school&#39;s editable profile fields
 [**updateStudent**](DefaultApi.md#updatestudent) | **PATCH** /students/{studentId} | Update editable student profile fields
 [**upsertAttendanceRecords**](DefaultApi.md#upsertattendancerecords) | **PUT** /attendance/sessions/{sessionId}/records | Bulk save attendance records; safe to retry with the same idempotency key
 
@@ -340,6 +341,8 @@ Name | Type | Description  | Notes
 > Campus createCampus(xSchoolId, campusCreate)
 
 Create a campus
+
+Requires SCHOOL_PROFILE_MANAGE. The new campus is ACTIVE. The school's first campus always becomes the default, whatever `isDefault` says. With `isDefault: true` on a later campus, the new campus becomes the default and the previous default stops being the default, in one transaction. A code already used in the school (including by an INACTIVE campus, because codes stay reserved) returns 409 DUPLICATE_CODE with a fieldErrors entry for `code`; retrying a create that already succeeded therefore returns 409 DUPLICATE_CODE rather than a second campus.
 
 ### Example
 ```dart
@@ -1156,7 +1159,9 @@ Name | Type | Description  | Notes
 # **getSchoolProfile**
 > SchoolProfile getSchoolProfile(xSchoolId)
 
-Get school profile and settings visible to the current user
+Get the selected school's profile
+
+Returns the profile of the school selected by X-School-Id. Requires SCHOOL_PROFILE_READ (every school role; ADR-027). The school's postal address is the address of its default campus (see listCampuses); the profile itself has no address.
 
 ### Example
 ```dart
@@ -1653,9 +1658,11 @@ Name | Type | Description  | Notes
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
 # **listCampuses**
-> BuiltList<Campus> listCampuses(xSchoolId)
+> CampusPage listCampuses(xSchoolId, status, page, size)
 
-List school campuses
+List the selected school's campuses
+
+Paged list of campuses, sorted with the default campus first, then by code. Requires SCHOOL_PROFILE_READ. A school may have zero campuses (no campus created yet); once one exists, exactly one ACTIVE campus is the default.
 
 ### Example
 ```dart
@@ -1663,9 +1670,12 @@ import 'package:school_api_client/api.dart';
 
 final api = SchoolApiClient().getDefaultApi();
 final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+final CampusStatus status = ; // CampusStatus | Only campuses with this status. Omit to list all.
+final int page = 56; // int | 
+final int size = 56; // int | 
 
 try {
-    final response = api.listCampuses(xSchoolId);
+    final response = api.listCampuses(xSchoolId, status, page, size);
     print(response);
 } on DioException catch (e) {
     print('Exception when calling DefaultApi->listCampuses: $e\n');
@@ -1677,10 +1687,13 @@ try {
 Name | Type | Description  | Notes
 ------------- | ------------- | ------------- | -------------
  **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
+ **status** | [**CampusStatus**](.md)| Only campuses with this status. Omit to list all. | [optional] 
+ **page** | **int**|  | [optional] [default to 0]
+ **size** | **int**|  | [optional] [default to 20]
 
 ### Return type
 
-[**BuiltList&lt;Campus&gt;**](Campus.md)
+[**CampusPage**](CampusPage.md)
 
 ### Authorization
 
@@ -2769,6 +2782,53 @@ Name | Type | Description  | Notes
 
 [[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
 
+# **updateCampus**
+> Campus updateCampus(xSchoolId, campusId, campusPatch)
+
+Update a campus
+
+JSON merge patch (RFC 7396); requires SCHOOL_PROFILE_MANAGE. The body must carry the `version` last read; a stale version returns 409 VERSION_CONFLICT. A campus id that does not exist or belongs to another school returns the same 404 NOT_FOUND. State rules return 409 CAMPUS_STATE_CONFLICT: deactivating the default campus, deactivating the last ACTIVE campus, setting `isDefault: false` on the default campus (make another campus the default instead), or making an INACTIVE campus the default. Setting `isDefault: true` makes this campus the default and clears the previous default in one transaction, which also increments the previous default's version. Returns the whole updated campus.
+
+### Example
+```dart
+import 'package:school_api_client/api.dart';
+
+final api = SchoolApiClient().getDefaultApi();
+final int xSchoolId = 789; // int | School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
+final int campusId = 789; // int | 
+final CampusPatch campusPatch = ; // CampusPatch | 
+
+try {
+    final response = api.updateCampus(xSchoolId, campusId, campusPatch);
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling DefaultApi->updateCampus: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **xSchoolId** | **int**| School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause. | 
+ **campusId** | **int**|  | 
+ **campusPatch** | [**CampusPatch**](CampusPatch.md)|  | 
+
+### Return type
+
+[**Campus**](Campus.md)
+
+### Authorization
+
+[bearerAuth](../README.md#bearerAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: application/merge-patch+json
+ - **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
 # **updateQuestionBankItem**
 > Question updateQuestionBankItem(xSchoolId, questionId, questionPatch)
 
@@ -2817,7 +2877,9 @@ Name | Type | Description  | Notes
 # **updateSchoolProfile**
 > SchoolProfile updateSchoolProfile(xSchoolId, schoolProfilePatch)
 
-Update school profile and configurable policy settings
+Update the selected school's editable profile fields
+
+JSON merge patch (RFC 7396) of the editable profile fields; requires SCHOOL_PROFILE_MANAGE (ADR-027). The body must carry the `version` last read; a stale version returns 409 VERSION_CONFLICT. Fields that are not sent stay unchanged. See SchoolProfilePatch for clearing, read-only and unknown fields. One audit row is written per successful change. Returns the whole updated profile with its new version.
 
 ### Example
 ```dart

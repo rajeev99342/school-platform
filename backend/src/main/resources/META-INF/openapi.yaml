@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: School Management Platform API
-  version: 1.1.0
+  version: 1.2.0
   description: >-
     Versioned REST API for the India-first multi-school academic management platform.
     School context is selected through X-School-Id and validated against the authenticated
@@ -753,15 +753,30 @@ paths:
   /school/profile:
     get:
       operationId: getSchoolProfile
-      summary: Get school profile and settings visible to the current user
+      summary: Get the selected school's profile
+      description: >-
+        Returns the profile of the school selected by X-School-Id. Requires SCHOOL_PROFILE_READ
+        (every school role; ADR-027). The school's postal address is the address of its default
+        campus (see listCampuses); the profile itself has no address.
       parameters: [{ $ref: '#/components/parameters/SchoolContext' }]
       responses:
-        '200': { description: School profile, content: { application/json: { schema: { $ref: '#/components/schemas/SchoolProfile' } } } }
+        '200':
+          description: School profile
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SchoolProfile' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
     patch:
       operationId: updateSchoolProfile
-      summary: Update school profile and configurable policy settings
+      summary: Update the selected school's editable profile fields
+      description: >-
+        JSON merge patch (RFC 7396) of the editable profile fields; requires
+        SCHOOL_PROFILE_MANAGE (ADR-027). The body must carry the `version` last read; a stale
+        version returns 409 VERSION_CONFLICT. Fields that are not sent stay unchanged. See
+        SchoolProfilePatch for clearing, read-only and unknown fields. One audit row is written
+        per successful change. Returns the whole updated profile with its new version.
       parameters: [{ $ref: '#/components/parameters/SchoolContext' }]
       requestBody:
         required: true
@@ -769,21 +784,52 @@ paths:
           application/merge-patch+json:
             schema: { $ref: '#/components/schemas/SchoolProfilePatch' }
       responses:
-        '200': { description: Updated school profile, content: { application/json: { schema: { $ref: '#/components/schemas/SchoolProfile' } } } }
+        '200':
+          description: Updated school profile
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SchoolProfile' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /campuses:
     get:
       operationId: listCampuses
-      summary: List school campuses
-      parameters: [{ $ref: '#/components/parameters/SchoolContext' }]
+      summary: List the selected school's campuses
+      description: >-
+        Paged list of campuses, sorted with the default campus first, then by code. Requires
+        SCHOOL_PROFILE_READ. A school may have zero campuses (no campus created yet); once one
+        exists, exactly one ACTIVE campus is the default.
+      parameters:
+        - $ref: '#/components/parameters/SchoolContext'
+        - name: status
+          in: query
+          required: false
+          description: Only campuses with this status. Omit to list all.
+          schema: { $ref: '#/components/schemas/CampusStatus' }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
       responses:
-        '200': { description: Campuses, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Campus' } } } } }
+        '200':
+          description: Paginated campus list
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CampusPage' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
     post:
       operationId: createCampus
       summary: Create a campus
+      description: >-
+        Requires SCHOOL_PROFILE_MANAGE. The new campus is ACTIVE. The school's first campus
+        always becomes the default, whatever `isDefault` says. With `isDefault: true` on a later
+        campus, the new campus becomes the default and the previous default stops being the
+        default, in one transaction. A code already used in the school (including by an
+        INACTIVE campus, because codes stay reserved) returns 409 DUPLICATE_CODE with a
+        fieldErrors entry for `code`; retrying a create that already succeeded therefore
+        returns 409 DUPLICATE_CODE rather than a second campus.
       parameters: [{ $ref: '#/components/parameters/SchoolContext' }]
       requestBody:
         required: true
@@ -791,9 +837,51 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/CampusCreate' }
       responses:
-        '201': { description: Created campus, content: { application/json: { schema: { $ref: '#/components/schemas/Campus' } } } }
+        '201':
+          description: Created campus
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Campus' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /campuses/{campusId}:
+    parameters:
+      - $ref: '#/components/parameters/SchoolContext'
+      - name: campusId
+        in: path
+        required: true
+        schema: { $ref: '#/components/schemas/Id' }
+    patch:
+      operationId: updateCampus
+      summary: Update a campus
+      description: >-
+        JSON merge patch (RFC 7396); requires SCHOOL_PROFILE_MANAGE. The body must carry the
+        `version` last read; a stale version returns 409 VERSION_CONFLICT. A campus id that
+        does not exist or belongs to another school returns the same 404 NOT_FOUND. State rules
+        return 409 CAMPUS_STATE_CONFLICT: deactivating the default campus, deactivating the
+        last ACTIVE campus, setting `isDefault: false` on the default campus (make another
+        campus the default instead), or making an INACTIVE campus the default. Setting
+        `isDefault: true` makes this campus the default and clears the previous default in one
+        transaction, which also increments the previous default's version. Returns the whole
+        updated campus.
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema: { $ref: '#/components/schemas/CampusPatch' }
+      responses:
+        '200':
+          description: Updated campus
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Campus' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /grade-levels:
     get:
       operationId: listGradeLevels
@@ -1149,7 +1237,9 @@ components:
     BadRequest:
       description: >-
         Invalid input or business-rule violation. Includes code SCHOOL_CONTEXT_REQUIRED when the
-        X-School-Id header is absent, empty or repeated on a school-scoped operation.
+        X-School-Id header is absent, empty or repeated on a school-scoped operation,
+        VALIDATION_FAILED (with Problem.fieldErrors) when one or more fields are invalid, and
+        INVALID_REQUEST when the body is not well-formed JSON or not a JSON object (ADR-027).
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -1175,12 +1265,18 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
     NotFound:
-      description: Resource not found in the active school context
+      description: >-
+        Resource not found in the active school context. Code NOT_FOUND; the response is
+        identical for a missing id and another school's id (ADR-027).
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
     Conflict:
-      description: Resource state conflict or duplicate operation
+      description: >-
+        Resource state conflict or duplicate operation. Known codes include DUPLICATE_CODE (a
+        code already used in the school, with a fieldErrors entry for `code`), VERSION_CONFLICT
+        (the `version` sent is stale; re-read and retry) and CAMPUS_STATE_CONFLICT (a campus
+        state rule; other resources use `<RESOURCE>_STATE_CONFLICT`).
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -1642,33 +1738,269 @@ components:
               createdAt: { type: string, format: date-time }
               readAt: { type: string, format: date-time }
         page: { $ref: '#/components/schemas/PageMeta' }
+    SchoolBoard:
+      type: string
+      description: >-
+        Affiliation board. Closed set, enforced byte-exact by the database; adding a value needs
+        a forward migration and a contract change (ADR-027).
+      enum: [CBSE, ICSE, STATE_BOARD, IB, CAMBRIDGE, OTHER]
+    SchoolManagementType:
+      type: string
+      description: >-
+        Management type. Closed set, enforced byte-exact by the database; adding a value needs a
+        forward migration and a contract change (ADR-027).
+      enum: [PRIVATE_UNAIDED, PRIVATE_AIDED, GOVERNMENT, LOCAL_BODY, CENTRAL_GOVERNMENT, OTHER]
+    SchoolStatus:
+      type: string
+      description: >-
+        School lifecycle status. Always ACTIVE in responses to school-scoped operations, because
+        the X-School-Id check refuses suspended and closed schools (ADR-019).
+      enum: [ACTIVE, SUSPENDED, CLOSED]
     SchoolProfile:
       type: object
+      description: >-
+        Profile of the selected school (ADR-027). Optional fields that are unset are null or
+        absent. The school has no address of its own: its address is the address of its default
+        campus. Grade range and academic-year start month come from M2-02; logo, facilities and
+        subscription fields are not part of this version.
+      required: [id, code, name, board, timezone, defaultLanguage, status, version]
       properties:
-        id: { $ref: '#/components/schemas/Id' }
-        code: { type: string }
-        name: { type: string }
-        board: { type: string }
-        timezone: { type: string }
-        defaultLanguage: { type: string }
-        status: { type: string }
+        id:
+          allOf: [{ $ref: '#/components/schemas/Id' }]
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+          maxLength: 40
+          description: School code. Not editable here (the one-time permanent code is M2-01b).
+        name: { type: string, minLength: 2, maxLength: 200 }
+        shortName: { type: string, nullable: true, maxLength: 40 }
+        board: { $ref: '#/components/schemas/SchoolBoard' }
+        managementType:
+          allOf: [{ $ref: '#/components/schemas/SchoolManagementType' }]
+          nullable: true
+        affiliationNumber: { type: string, nullable: true, maxLength: 30 }
+        udiseCode:
+          type: string
+          nullable: true
+          pattern: '^[0-9]{11}$'
+          description: 11-digit UDISE+ code. Not unique across schools for now (Q-M2-2).
+        establishedYear: { type: integer, nullable: true, minimum: 1800, maximum: 2100 }
+        mediumOfInstruction: { type: string, nullable: true, maxLength: 40 }
+        contactPhone:
+          type: string
+          nullable: true
+          pattern: '^[+][1-9][0-9]{7,14}$'
+          description: E.164, for example +919876543210.
+        contactEmail: { type: string, nullable: true, format: email, maxLength: 254 }
+        website:
+          type: string
+          nullable: true
+          maxLength: 255
+          pattern: '^https?://[^\s]+$'
+        timezone:
+          type: string
+          maxLength: 64
+          description: Exact IANA region id, for example Asia/Kolkata.
+        defaultLanguage:
+          type: string
+          readOnly: true
+          description: Always `en` in this version (owner decision; ADR-027).
+        status:
+          allOf: [{ $ref: '#/components/schemas/SchoolStatus' }]
+          readOnly: true
+        version:
+          type: integer
+          format: int64
+          description: Optimistic-lock version. Send it back unchanged in the next PATCH.
     SchoolProfilePatch:
       type: object
+      description: >-
+        JSON merge patch (RFC 7396) of the editable school profile fields; send only the fields
+        to change, plus `version`.
+        Clearing: the generated Dart client cannot send an explicit JSON null (it omits null
+        fields), so this API never uses null to clear. Send an empty string "" to clear an
+        optional text field (shortName, affiliationNumber, udiseCode, mediumOfInstruction,
+        contactPhone, contactEmail, website). An explicit null for any field returns 400
+        VALIDATION_FAILED. name, board and timezone cannot be cleared. managementType and
+        establishedYear cannot be cleared in this version once set.
+        Values are stored as sent and never trimmed; a whitespace-only value returns 400
+        VALIDATION_FAILED (ADR-015, ADR-027).
+        Read-only fields (id, code, status, defaultLanguage, schoolId) return 400
+        VALIDATION_FAILED with a fieldErrors entry for each such field, even if the value is
+        unchanged. Any other unknown field is ignored.
+      required: [version]
       properties:
-        name: { type: string }
-        board: { type: string }
-        timezone: { type: string }
-        defaultLanguage: { type: string }
+        version:
+          type: integer
+          format: int64
+          description: The version last read. A stale value returns 409 VERSION_CONFLICT.
+        name: { type: string, minLength: 2, maxLength: 200 }
+        shortName:
+          type: string
+          maxLength: 40
+          description: Empty string clears it.
+        board: { $ref: '#/components/schemas/SchoolBoard' }
+        managementType: { $ref: '#/components/schemas/SchoolManagementType' }
+        affiliationNumber:
+          type: string
+          maxLength: 30
+          description: Empty string clears it.
+        udiseCode:
+          type: string
+          pattern: '^([0-9]{11})?$'
+          description: Exactly 11 digits (`^[0-9]{11}$`); empty string clears it.
+        establishedYear:
+          type: integer
+          minimum: 1800
+          maximum: 2100
+          description: 1800 or later (the database also bounds it at 2100).
+        mediumOfInstruction:
+          type: string
+          maxLength: 40
+          description: Empty string clears it.
+        contactPhone:
+          type: string
+          pattern: '^([+][1-9][0-9]{7,14})?$'
+          description: E.164 (`^[+][1-9][0-9]{7,14}$`); empty string clears it.
+        contactEmail:
+          type: string
+          maxLength: 254
+          pattern: '^([^\s@]+@[^\s@]+)?$'
+          description: >-
+            An email address (the server applies its email syntax check); empty string clears
+            it.
+        website:
+          type: string
+          maxLength: 255
+          pattern: '^(https?://[^\s]+)?$'
+          description: An http or https URL; empty string clears it.
+        timezone:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: >-
+            Exact IANA region id, for example Asia/Kolkata. Offsets and offset-style ids
+            (+05:30, UTC+5, GMT+5) and ids that differ only in case are refused.
+    PostalAddress:
+      type: object
+      description: >-
+        Postal address of a campus (ADR-027). Every field is optional; unset fields are null or
+        absent in responses. In CampusCreate, omit a field to leave it unset; an empty string
+        there returns 400 VALIDATION_FAILED.
+      properties:
+        line1: { type: string, nullable: true, minLength: 1, maxLength: 200 }
+        line2: { type: string, nullable: true, minLength: 1, maxLength: 200 }
+        city: { type: string, nullable: true, minLength: 1, maxLength: 100 }
+        district: { type: string, nullable: true, minLength: 1, maxLength: 100 }
+        state:
+          type: string
+          nullable: true
+          pattern: '^[A-Z]{2}$'
+          description: >-
+            ISO 3166-2:IN subdivision code without the `IN-` prefix, for example KA for
+            Karnataka or DL for Delhi.
+        pinCode:
+          type: string
+          nullable: true
+          pattern: '^[1-9][0-9]{5}$'
+          description: Six-digit Indian PIN code.
+        mapUrl:
+          type: string
+          nullable: true
+          maxLength: 500
+          pattern: '^https://[^\s]+$'
+          description: An https link to a map location.
+    PostalAddressPatch:
+      type: object
+      description: >-
+        Merge patch of a campus address: fields not sent stay unchanged, and an empty string ""
+        clears a field (null is not used; see SchoolProfilePatch). Values are never trimmed.
+      properties:
+        line1: { type: string, maxLength: 200 }
+        line2: { type: string, maxLength: 200 }
+        city: { type: string, maxLength: 100 }
+        district: { type: string, maxLength: 100 }
+        state:
+          type: string
+          pattern: '^([A-Z]{2})?$'
+          description: ISO 3166-2:IN suffix (`^[A-Z]{2}$`); empty string clears it.
+        pinCode:
+          type: string
+          pattern: '^([1-9][0-9]{5})?$'
+          description: Six-digit PIN code (`^[1-9][0-9]{5}$`); empty string clears it.
+        mapUrl:
+          type: string
+          maxLength: 500
+          pattern: '^(https://[^\s]+)?$'
+          description: An https URL; empty string clears it.
+    CampusStatus:
+      type: string
+      description: Campuses are never deleted; INACTIVE replaces deletion (ADR-027).
+      enum: [ACTIVE, INACTIVE]
     CampusCreate:
       type: object
-      required: [code, name]
+      required: [code, name, address]
+      description: Unknown fields are ignored; schoolId is never accepted as tenant authority.
       properties:
-        code: { type: string }
-        name: { type: string }
-        address: { type: object, additionalProperties: true }
-        isDefault: { type: boolean }
+        code:
+          type: string
+          pattern: '^[A-Z0-9][A-Z0-9-]{1,19}$'
+          description: >-
+            Unique in the school (case-insensitively), immutable after creation, and reserved
+            even after the campus is deactivated.
+        name: { type: string, minLength: 1, maxLength: 160 }
+        address: { $ref: '#/components/schemas/PostalAddress' }
+        isDefault:
+          type: boolean
+          default: false
+          description: >-
+            Make the new campus the default. The school's first campus is always the default.
+    CampusPatch:
+      type: object
+      required: [version]
+      description: >-
+        JSON merge patch of a campus; send only the fields to change, plus `version`.
+        Clearing and whitespace rules are those of SchoolProfilePatch: "" clears an optional
+        address field, an explicit null returns 400 VALIDATION_FAILED, and values are never
+        trimmed. name cannot be cleared. `code`, `id` and `schoolId` are read-only and return
+        400 VALIDATION_FAILED with a fieldErrors entry; any other unknown field is ignored.
+        See updateCampus for the state rules (409 CAMPUS_STATE_CONFLICT).
+      properties:
+        version:
+          type: integer
+          format: int64
+          description: The version last read. A stale value returns 409 VERSION_CONFLICT.
+        name: { type: string, minLength: 1, maxLength: 160 }
+        address: { $ref: '#/components/schemas/PostalAddressPatch' }
+        isDefault:
+          type: boolean
+          description: >-
+            true makes this campus the default (it must be ACTIVE). false on the current default
+            returns 409 CAMPUS_STATE_CONFLICT.
+        status: { $ref: '#/components/schemas/CampusStatus' }
     Campus:
-      allOf: [{ $ref: '#/components/schemas/CampusCreate' }, { type: object, properties: { id: { $ref: '#/components/schemas/Id' }, status: { type: string } } }]
+      type: object
+      required: [id, code, name, address, isDefault, status, version]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        code: { type: string, pattern: '^[A-Z0-9][A-Z0-9-]{1,19}$' }
+        name: { type: string, maxLength: 160 }
+        address: { $ref: '#/components/schemas/PostalAddress' }
+        isDefault:
+          type: boolean
+          description: Exactly one ACTIVE campus per school is the default once a campus exists.
+        status: { $ref: '#/components/schemas/CampusStatus' }
+        version:
+          type: integer
+          format: int64
+          description: Optimistic-lock version. Send it back unchanged in the next PATCH.
+    CampusPage:
+      type: object
+      required: [items, page]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Campus' } }
+        page: { $ref: '#/components/schemas/PageMeta' }
     GradeLevelCreate:
       type: object
       required: [code, name, displayOrder]
@@ -1863,12 +2195,20 @@ components:
           description: >-
             Stable machine-readable error code. Open set: clients must tolerate codes they do
             not know. Known codes include UNAUTHENTICATED, SCHOOL_CONTEXT_REQUIRED,
-            SCHOOL_ACCESS_DENIED, PERMISSION_DENIED, ACCOUNT_INACTIVE and METHOD_NOT_ALLOWED.
+            SCHOOL_ACCESS_DENIED, PERMISSION_DENIED, ACCOUNT_INACTIVE, METHOD_NOT_ALLOWED,
+            VALIDATION_FAILED, INVALID_REQUEST, DUPLICATE_CODE, VERSION_CONFLICT, NOT_FOUND and
+            CAMPUS_STATE_CONFLICT (ADR-027).
         traceId: { type: string }
         fieldErrors:
           type: array
+          description: >-
+            Present with VALIDATION_FAILED (one entry per invalid field) and DUPLICATE_CODE
+            (an entry for `code`); absent otherwise. `field` is the JSON property path in the
+            request body, dot-separated for nested objects (for example `address.pinCode`).
+            `message` is human-readable English and not stable; clients key on `field`.
           items:
             type: object
+            required: [field, message]
             properties:
               field: { type: string }
               message: { type: string }

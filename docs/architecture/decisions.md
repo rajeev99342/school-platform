@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-Rules for adding, accepting and superseding ADRs are in `docs/development/AGENT_WORKFLOW.md` ("ADR rules"). The next free number is **ADR-026**.
+Rules for adding, accepting and superseding ADRs are in `docs/development/AGENT_WORKFLOW.md` ("ADR rules"). The next free number is **ADR-028**.
 
 ## ADR-001 — Quarkus modular monolith
 
@@ -371,3 +371,56 @@ Kept in its own file: [`ADR-010-openapi-3.0.3-for-dart-codegen.md`](ADR-010-open
 **Consequences:**
 - Under attack, users solve a 1 to 2 s browser challenge instead of losing sign-in. Sign-in needs JavaScript and `crypto.subtle` (https or localhost) while the challenge is on.
 - A determined attacker can still spend up to the hard backstop each day, so the provider spend cap and the alert are required before go-live.
+
+## ADR-027 — M2 configuration write conventions; school profile and campuses (M2-01)
+
+**Status:** ACCEPTED (Team Lead, 2026-12-18, after architecture review APPROVE WITH CHANGES and database design review). D1 (whether the Principal may edit) is applied with the reversible default and is pending owner confirmation (Q-M2-1).
+
+**Context:** M2-01 is the first configuration write slice. M2-02 to M2-07 will copy its patterns, so they are fixed here once.
+
+**Decision (conventions for every M2 configuration write):**
+- **Errors:**
+  - 400 `VALIDATION_FAILED`, with `Problem.fieldErrors`, for invalid fields.
+  - 400 `INVALID_REQUEST` for malformed JSON.
+  - 409 `DUPLICATE_CODE`, with `fieldErrors[code]`, when a code is already used in the same school. A check runs first, and a violation of the named unique key maps to the same response.
+  - 409 `VERSION_CONFLICT` for a stale `version`.
+  - 404 `NOT_FOUND`, identical for another school's id and a missing id.
+  - 409 `CAMPUS_STATE_CONFLICT` (or a `<THING>_STATE_CONFLICT` code) for state rules.
+- **Concurrency:** every editable resource returns a `version` (int64), and every PATCH must send it. A JPA `@Version` mismatch also returns 409 `VERSION_CONFLICT`.
+- **PATCH:** `application/merge-patch+json`.
+  - Unknown fields are ignored.
+  - Read-only fields (`id`, `code`, `status` where not editable, `defaultLanguage`, `schoolId`) get 400.
+  - Whitespace-only values get 400; values are never trimmed (ADR-015).
+  - Clearing an optional field: JSON `null` if the generated Dart client can send it. Otherwise an empty string `""` clears it, and the contract documents which applies.
+- **No hard delete:** status `ACTIVE`/`INACTIVE`. Codes are immutable after creation and stay reserved after deactivation, because CSV import (M2-06) keys on them.
+- **Lists:** paged (`page`, `size` ≤ 100, `PageMeta`) with an optional `status` filter.
+- **Audit:** `auditprivacy.application.AuditRecorder` writes one row per successful change in the caller's transaction. `before_json`/`after_json` use a field allowlist. Contact values (phone, email) are never recorded, only the field names. Denied attempts are not audited.
+
+**Decision (M2-01 specifics):**
+- **Profile fields:**
+  - **Editable:** `name`, `shortName`, `board`, `managementType`, `affiliationNumber`, `udiseCode`, `establishedYear`, `mediumOfInstruction`, `contactPhone` (E.164), `contactEmail`, `website` (http/https), `timezone` (an exact IANA region id; offsets refused).
+  - **Read-only:** `id`, `code`, `status`, `defaultLanguage` (`en`, owner decision).
+  - **Deferred:**
+    - grade range and academic-year start month (M2-02, derived from grade levels: one source of truth);
+    - logo, facilities and home page (file assets, M3-04, Q-ONB-3);
+    - subscription fields (a platform item);
+    - the one-time permanent school code (its own item, M2-01b).
+- **Enums:**
+  - `board`: CBSE, ICSE, STATE_BOARD, IB, CAMBRIDGE, OTHER. NOT NULL, default CBSE, byte-exact CHECK.
+  - `managementType`: PRIVATE_UNAIDED, PRIVATE_AIDED, GOVERNMENT, LOCAL_BODY, CENTRAL_GOVERNMENT, OTHER. Nullable, byte-exact CHECK.
+  - Adding a value needs a forward migration and a contract change.
+- **Address:** lives on the campus, as typed `PostalAddress` in the API (line1, line2, city, district, ISO 3166-2:IN `state`, `pinCode`, https `mapUrl`) and explicit columns in the database (filterable, CHECK-able). The school's address is its default campus's address. A registered-office address can be added later.
+- **Campuses:**
+  - Code `^[A-Z0-9][A-Z0-9-]{1,19}$`, unique per school, immutable.
+  - Exactly one default per school once a campus exists. "At most one" and "the default is ACTIVE" are enforced in the database (functional unique key and CHECK); "at least one" is enforced in the application: the first campus becomes the default.
+  - The default cannot be deactivated, and neither can the last active campus.
+  - Switching the default runs in one transaction under `SELECT … FOR UPDATE` on the school row.
+  - `(school_id, id)` is unique, for composite FKs from M2-02 onwards.
+  - The pilot is single-campus: the campus UI stays minimal.
+- **Migrations:** `V4__m2_school_profile.sql` (schools columns, plus the byte-exact `ck_schools_status` fix) and `V5__m2_campuses.sql`. There is no default-campus backfill (no deployed database exists); the dev seed adds a `MAIN` default campus per seed school, and the application accepts a school with zero campuses. UDISE codes are not unique in the database for now (Q-M2-2).
+- **Permissions (D1):** `SCHOOL_PROFILE_MANAGE` (School Admin and Principal, as in ADR-017) governs the profile and campuses. `SCHOOL_PROFILE_READ` (all school roles) reads them. A Platform Admin acts through the platform item, not these endpoints.
+- **Flutter:** a "School" item in the `/admin` and `/principal` route groups; the profile screen with campuses as a section edited in dialogs; edit controls shown from a UX-only role map; `/me` is refreshed after a rename.
+
+**Reason:** the architecture and database design reviews for M2-01, the owner decisions (single-campus pilot, English only, Q-ONB-8), ADR-015, ADR-017, ADR-018 and ADR-020.
+
+**Consequences:** the contract goes to 1.2.0. These changes are breaking, but no client uses these operations yet. M2-01 builds the first audit writer and the shared validation, JSON, optimistic-lock and duplicate mappers. The future platform school-creation item must create the default campus in the same transaction.

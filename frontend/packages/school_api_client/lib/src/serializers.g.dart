@@ -12,7 +12,6 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add($AssessmentCreate.serializer)
       ..add($AssignmentCreate.serializer)
       ..add($AttendanceSessionCreate.serializer)
-      ..add($CampusCreate.serializer)
       ..add($EnrollmentCreate.serializer)
       ..add($GradeLevelCreate.serializer)
       ..add($GuardianCreate.serializer)
@@ -56,6 +55,10 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(AttendanceSummary.serializer)
       ..add(AttendanceSummaryRiskStatusEnum.serializer)
       ..add(Campus.serializer)
+      ..add(CampusCreate.serializer)
+      ..add(CampusPage.serializer)
+      ..add(CampusPatch.serializer)
+      ..add(CampusStatus.serializer)
       ..add(CurrentUser.serializer)
       ..add(DashboardSummary.serializer)
       ..add(DashboardSummaryWidgetsInner.serializer)
@@ -82,6 +85,8 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(NotificationPage.serializer)
       ..add(NotificationPageItemsInner.serializer)
       ..add(PageMeta.serializer)
+      ..add(PostalAddress.serializer)
+      ..add(PostalAddressPatch.serializer)
       ..add(Problem.serializer)
       ..add(ProblemFieldErrorsInner.serializer)
       ..add(Question.serializer)
@@ -94,8 +99,11 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(QuestionPage.serializer)
       ..add(QuestionPatch.serializer)
       ..add(QuestionPatchStatusEnum.serializer)
+      ..add(SchoolBoard.serializer)
+      ..add(SchoolManagementType.serializer)
       ..add(SchoolProfile.serializer)
       ..add(SchoolProfilePatch.serializer)
+      ..add(SchoolStatus.serializer)
       ..add(Section.serializer)
       ..add(SectionPerformance.serializer)
       ..add(SectionPerformanceTopicBreakdownInner.serializer)
@@ -141,6 +149,9 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(BuiltList,
               const [const FullType(AttendanceBulkUpsertRecordsInner)]),
           () => ListBuilder<AttendanceBulkUpsertRecordsInner>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(Campus)]),
+          () => ListBuilder<Campus>())
       ..addBuilderFactory(
           const FullType(
               BuiltList, const [const FullType(DashboardSummaryWidgetsInner)]),
@@ -256,19 +267,7 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..addBuilderFactory(
           const FullType(
               BuiltMap, const [const FullType(String), const FullType(int)]),
-          () => MapBuilder<String, int>())
-      ..addBuilderFactory(
-          const FullType(BuiltMap, const [
-            const FullType(String),
-            const FullType.nullable(JsonObject)
-          ]),
-          () => MapBuilder<String, JsonObject?>())
-      ..addBuilderFactory(
-          const FullType(BuiltMap, const [
-            const FullType(String),
-            const FullType.nullable(JsonObject)
-          ]),
-          () => MapBuilder<String, JsonObject?>()))
+          () => MapBuilder<String, int>()))
     .build();
 
 // ignore_for_file: deprecated_member_use_from_same_package,type=lint
