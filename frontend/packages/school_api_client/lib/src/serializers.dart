@@ -73,6 +73,11 @@ import 'package:school_api_client/src/model/membership.dart';
 import 'package:school_api_client/src/model/notification_page.dart';
 import 'package:school_api_client/src/model/notification_page_items_inner.dart';
 import 'package:school_api_client/src/model/page_meta.dart';
+import 'package:school_api_client/src/model/platform_campus_patch.dart';
+import 'package:school_api_client/src/model/platform_school.dart';
+import 'package:school_api_client/src/model/platform_school_create.dart';
+import 'package:school_api_client/src/model/platform_school_page.dart';
+import 'package:school_api_client/src/model/platform_school_patch.dart';
 import 'package:school_api_client/src/model/postal_address.dart';
 import 'package:school_api_client/src/model/postal_address_patch.dart';
 import 'package:school_api_client/src/model/problem.dart';
@@ -174,6 +179,11 @@ part 'serializers.g.dart';
   NotificationPage,
   NotificationPageItemsInner,
   PageMeta,
+  PlatformCampusPatch,
+  PlatformSchool,
+  PlatformSchoolCreate,
+  PlatformSchoolPage,
+  PlatformSchoolPatch,
   PostalAddress,
   PostalAddressPatch,
   Problem,
@@ -233,6 +243,10 @@ Serializers serializers = (_$serializers.toBuilder()
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(Campus)]),
         () => ListBuilder<Campus>(),
+      )
+      ..addBuilderFactory(
+        const FullType(BuiltList, [FullType(PlatformSchool)]),
+        () => ListBuilder<PlatformSchool>(),
       )
       ..addBuilderFactory(
         const FullType(BuiltList, [FullType(Question)]),

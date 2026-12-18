@@ -59,6 +59,11 @@ import 'package:school_api_client/src/model/leave_decision.dart';
 import 'package:school_api_client/src/model/leave_request.dart';
 import 'package:school_api_client/src/model/leave_request_create.dart';
 import 'package:school_api_client/src/model/notification_page.dart';
+import 'package:school_api_client/src/model/platform_campus_patch.dart';
+import 'package:school_api_client/src/model/platform_school.dart';
+import 'package:school_api_client/src/model/platform_school_create.dart';
+import 'package:school_api_client/src/model/platform_school_page.dart';
+import 'package:school_api_client/src/model/platform_school_patch.dart';
 import 'package:school_api_client/src/model/problem.dart';
 import 'package:school_api_client/src/model/question.dart';
 import 'package:school_api_client/src/model/question_create.dart';
@@ -67,6 +72,7 @@ import 'package:school_api_client/src/model/question_page.dart';
 import 'package:school_api_client/src/model/question_patch.dart';
 import 'package:school_api_client/src/model/school_profile.dart';
 import 'package:school_api_client/src/model/school_profile_patch.dart';
+import 'package:school_api_client/src/model/school_status.dart';
 import 'package:school_api_client/src/model/section.dart';
 import 'package:school_api_client/src/model/section_create.dart';
 import 'package:school_api_client/src/model/section_performance.dart';
@@ -1313,6 +1319,107 @@ class DefaultApi {
     }
 
     return Response<LeaveRequest>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Create a school and its default campus (Platform Admin)
+  /// Platform operation (ADR-028): does not use school context and ignores X-School-Id if sent. Requires the platform permission SCHOOL_CREATE; any other caller gets 403 PERMISSION_DENIED. Creates the school (status ACTIVE, defaultLanguage &#x60;en&#x60;, a temporary code &#x60;TMP-&#x60; plus 8 characters) and its default campus (code MAIN, name \&quot;Main campus\&quot;, ACTIVE, default, with the address sent) in one transaction, with the SCHOOL_CREATED and CAMPUS_CREATED audit rows; any failure creates nothing. In the unlikely event of a temporary-code collision the response is 409 DUPLICATE_CODE with a fieldErrors entry for &#x60;code&#x60;; retry the request. There is no Idempotency-Key in this version: retrying a create that already succeeded creates a second school, so clients must not resubmit while a create is in flight. Returns the new school with its default campus.
+  ///
+  /// Parameters:
+  /// * [platformSchoolCreate] 
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [PlatformSchool] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<PlatformSchool>> createPlatformSchool({ 
+    required PlatformSchoolCreate platformSchoolCreate,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/platform/schools';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'bearerAuth',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(PlatformSchoolCreate);
+      _bodyData = _serializers.serialize(platformSchoolCreate, specifiedType: _type);
+
+    } catch(error, stackTrace) {
+      throw DioException(
+         requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    PlatformSchool? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(PlatformSchool),
+      ) as PlatformSchool;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PlatformSchool>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -2586,6 +2693,87 @@ class DefaultApi {
     }
 
     return Response<DashboardSummary>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Get a school and its default campus (Platform Admin)
+  /// Platform operation (ADR-028): does not use school context and ignores X-School-Id if sent; the school is the one in the path. Requires the platform permission SCHOOL_READ; any other caller gets 403 PERMISSION_DENIED. Works for a school in any status. An unknown school id returns 404 NOT_FOUND.
+  ///
+  /// Parameters:
+  /// * [schoolId] 
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [PlatformSchool] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<PlatformSchool>> getPlatformSchool({ 
+    required int schoolId,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/platform/schools/{schoolId}'.replaceAll('{' r'schoolId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, schoolId, const FullType(int)).toString()),);
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'bearerAuth',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    PlatformSchool? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(PlatformSchool),
+      ) as PlatformSchool;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PlatformSchool>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -4139,6 +4327,98 @@ class DefaultApi {
     }
 
     return Response<NotificationPage>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// List schools (Platform Admin)
+  /// Platform operation (ADR-028): does not use school context and ignores X-School-Id if sent. Requires the platform permission SCHOOL_READ; any other caller, including every school role, gets 403 PERMISSION_DENIED. Paged list of all schools in any status, sorted by name, then id. Returns school and default-campus data only; never users, memberships, students or guardians.
+  ///
+  /// Parameters:
+  /// * [status] - Only schools with this status. Omit to list all.
+  /// * [page] 
+  /// * [size] 
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [PlatformSchoolPage] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<PlatformSchoolPage>> listPlatformSchools({ 
+    SchoolStatus? status,
+    int? page = 0,
+    int? size = 20,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/platform/schools';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'bearerAuth',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (status != null) r'status': encodeQueryParameter(_serializers, status, const FullType(SchoolStatus)),
+      if (page != null) r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
+      if (size != null) r'size': encodeQueryParameter(_serializers, size, const FullType(int)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    PlatformSchoolPage? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(PlatformSchoolPage),
+      ) as PlatformSchoolPage;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PlatformSchoolPage>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -5958,6 +6238,212 @@ class DefaultApi {
     }
 
     return Response<Campus>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Update a school&#39;s profile or status (Platform Admin)
+  /// Platform operation (ADR-028): does not use school context and ignores X-School-Id if sent; the school is the one in the path. JSON merge patch (RFC 7396); requires the platform permission SCHOOL_UPDATE, and also SCHOOL_STATUS_CHANGE when the body contains &#x60;status&#x60;; any other caller gets 403 PERMISSION_DENIED. The body must carry the &#x60;version&#x60; last read; a stale version returns 409 VERSION_CONFLICT. The version is the school&#39;s, shared with updateSchoolProfile, so an edit by the School Admin also makes this version stale. Profile fields follow the SchoolProfilePatch rules. &#x60;status&#x60; may move only between ACTIVE and SUSPENDED: setting CLOSED, or changing the status of a CLOSED school, returns 409 SCHOOL_STATE_CONFLICT. Suspension takes effect on each member&#39;s next request (ADR-019). One audit row is written per successful change (SCHOOL_PROFILE_UPDATED, SCHOOL_STATUS_CHANGED with &#x60;statusReason&#x60; as its reason). An unknown school id returns 404 NOT_FOUND. Returns the whole updated school with its default campus.
+  ///
+  /// Parameters:
+  /// * [schoolId] 
+  /// * [platformSchoolPatch] 
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [PlatformSchool] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<PlatformSchool>> updatePlatformSchool({ 
+    required int schoolId,
+    required PlatformSchoolPatch platformSchoolPatch,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/platform/schools/{schoolId}'.replaceAll('{' r'schoolId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, schoolId, const FullType(int)).toString()),);
+    final _options = Options(
+      method: r'PATCH',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'bearerAuth',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/merge-patch+json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(PlatformSchoolPatch);
+      _bodyData = _serializers.serialize(platformSchoolPatch, specifiedType: _type);
+
+    } catch(error, stackTrace) {
+      throw DioException(
+         requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    PlatformSchool? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(PlatformSchool),
+      ) as PlatformSchool;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PlatformSchool>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Update a school&#39;s default campus name and address (Platform Admin)
+  /// Platform operation (ADR-028): does not use school context and ignores X-School-Id if sent; the school is the one in the path. JSON merge patch (RFC 7396) of the default campus name and address only; requires the platform permission SCHOOL_UPDATE; any other caller gets 403 PERMISSION_DENIED. The body must carry the campus &#x60;version&#x60; last read (PlatformSchool.defaultCampus.version); a stale version returns 409 VERSION_CONFLICT. An unknown school id, or a school without a default campus, returns 404 NOT_FOUND. One CAMPUS_UPDATED audit row is written per successful change. Returns the whole school with its updated default campus.
+  ///
+  /// Parameters:
+  /// * [schoolId] 
+  /// * [platformCampusPatch] 
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [PlatformSchool] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<PlatformSchool>> updatePlatformSchoolDefaultCampus({ 
+    required int schoolId,
+    required PlatformCampusPatch platformCampusPatch,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/platform/schools/{schoolId}/default-campus'.replaceAll('{' r'schoolId' '}', Uri.encodeComponent(encodeQueryParameter(_serializers, schoolId, const FullType(int)).toString()),);
+    final _options = Options(
+      method: r'PATCH',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'bearerAuth',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/merge-patch+json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(PlatformCampusPatch);
+      _bodyData = _serializers.serialize(platformCampusPatch, specifiedType: _type);
+
+    } catch(error, stackTrace) {
+      throw DioException(
+         requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    PlatformSchool? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null ? null : _serializers.deserialize(
+        rawResponse,
+        specifiedType: const FullType(PlatformSchool),
+      ) as PlatformSchool;
+
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PlatformSchool>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

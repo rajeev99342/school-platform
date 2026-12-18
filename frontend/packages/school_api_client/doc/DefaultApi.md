@@ -21,6 +21,7 @@ Method | HTTP request | Description
 [**createGuardian**](DefaultApi.md#createguardian) | **POST** /guardians | Create guardian contact record
 [**createLearningResource**](DefaultApi.md#createlearningresource) | **POST** /resources | Create a resource referencing an uploaded file or approved URL
 [**createLeaveRequest**](DefaultApi.md#createleaverequest) | **POST** /leave-requests | Parent or authorized student requests leave
+[**createPlatformSchool**](DefaultApi.md#createplatformschool) | **POST** /platform/schools | Create a school and its default campus (Platform Admin)
 [**createQuestionBankItem**](DefaultApi.md#createquestionbankitem) | **POST** /question-bank | Create a teacher-authored question-bank item
 [**createQuestionGenerationJob**](DefaultApi.md#createquestiongenerationjob) | **POST** /ai/question-generation-jobs | Queue AI question generation from a teacher-approved resource
 [**createSection**](DefaultApi.md#createsection) | **POST** /sections | Create a class section
@@ -34,6 +35,7 @@ Method | HTTP request | Description
 [**getAiJob**](DefaultApi.md#getaijob) | **GET** /ai/jobs/{jobId} | Get AI job progress and generated draft candidates
 [**getCurrentUser**](DefaultApi.md#getcurrentuser) | **GET** /me | Get authenticated user and active school memberships
 [**getDashboard**](DefaultApi.md#getdashboard) | **GET** /dashboard | Get role-aware dashboard summary
+[**getPlatformSchool**](DefaultApi.md#getplatformschool) | **GET** /platform/schools/{schoolId} | Get a school and its default campus (Platform Admin)
 [**getSchoolProfile**](DefaultApi.md#getschoolprofile) | **GET** /school/profile | Get the selected school&#39;s profile
 [**getSectionPerformance**](DefaultApi.md#getsectionperformance) | **GET** /analytics/sections/{sectionId}/performance | Get section-level assessment and topic performance aggregates
 [**getStudent**](DefaultApi.md#getstudent) | **GET** /students/{studentId} | Get student profile and current enrollment
@@ -51,6 +53,7 @@ Method | HTTP request | Description
 [**listLeaveRequests**](DefaultApi.md#listleaverequests) | **GET** /leave-requests | List leave requests visible to the current user or authorized staff
 [**listMyTeachingAssignments**](DefaultApi.md#listmyteachingassignments) | **GET** /me/teaching-assignments | Get teaching assignments for the current teacher
 [**listNotifications**](DefaultApi.md#listnotifications) | **GET** /notifications | Get current user&#39;s notification inbox
+[**listPlatformSchools**](DefaultApi.md#listplatformschools) | **GET** /platform/schools | List schools (Platform Admin)
 [**listQuestionBankItems**](DefaultApi.md#listquestionbankitems) | **GET** /question-bank | Search approved and draft question-bank items
 [**listQuestionGenerationJobs**](DefaultApi.md#listquestiongenerationjobs) | **GET** /ai/question-generation-jobs | List AI generation jobs requested by the current teacher
 [**listSectionStudents**](DefaultApi.md#listsectionstudents) | **GET** /sections/{sectionId}/students | List active students in a section for teacher workflows
@@ -71,6 +74,8 @@ Method | HTTP request | Description
 [**submitAssessmentAttempt**](DefaultApi.md#submitassessmentattempt) | **POST** /assessment-attempts/{attemptId}/submit | Submit answers and finalize a student assessment attempt
 [**submitAssignment**](DefaultApi.md#submitassignment) | **POST** /assignments/{assignmentId}/submissions | Submit or resubmit assignment work as the authenticated student
 [**updateCampus**](DefaultApi.md#updatecampus) | **PATCH** /campuses/{campusId} | Update a campus
+[**updatePlatformSchool**](DefaultApi.md#updateplatformschool) | **PATCH** /platform/schools/{schoolId} | Update a school&#39;s profile or status (Platform Admin)
+[**updatePlatformSchoolDefaultCampus**](DefaultApi.md#updateplatformschooldefaultcampus) | **PATCH** /platform/schools/{schoolId}/default-campus | Update a school&#39;s default campus name and address (Platform Admin)
 [**updateQuestionBankItem**](DefaultApi.md#updatequestionbankitem) | **PATCH** /question-bank/{questionId} | Edit a question-bank item owned by the school
 [**updateSchoolProfile**](DefaultApi.md#updateschoolprofile) | **PATCH** /school/profile | Update the selected school&#39;s editable profile fields
 [**updateStudent**](DefaultApi.md#updatestudent) | **PATCH** /students/{studentId} | Update editable student profile fields
@@ -585,6 +590,49 @@ Name | Type | Description  | Notes
 ### Return type
 
 [**LeaveRequest**](LeaveRequest.md)
+
+### Authorization
+
+[bearerAuth](../README.md#bearerAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
+ - **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **createPlatformSchool**
+> PlatformSchool createPlatformSchool(platformSchoolCreate)
+
+Create a school and its default campus (Platform Admin)
+
+Platform operation (ADR-028): does not use school context and ignores X-School-Id if sent. Requires the platform permission SCHOOL_CREATE; any other caller gets 403 PERMISSION_DENIED. Creates the school (status ACTIVE, defaultLanguage `en`, a temporary code `TMP-` plus 8 characters) and its default campus (code MAIN, name \"Main campus\", ACTIVE, default, with the address sent) in one transaction, with the SCHOOL_CREATED and CAMPUS_CREATED audit rows; any failure creates nothing. In the unlikely event of a temporary-code collision the response is 409 DUPLICATE_CODE with a fieldErrors entry for `code`; retry the request. There is no Idempotency-Key in this version: retrying a create that already succeeded creates a second school, so clients must not resubmit while a create is in flight. Returns the new school with its default campus.
+
+### Example
+```dart
+import 'package:school_api_client/api.dart';
+
+final api = SchoolApiClient().getDefaultApi();
+final PlatformSchoolCreate platformSchoolCreate = ; // PlatformSchoolCreate | 
+
+try {
+    final response = api.createPlatformSchool(platformSchoolCreate);
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling DefaultApi->createPlatformSchool: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **platformSchoolCreate** | [**PlatformSchoolCreate**](PlatformSchoolCreate.md)|  | 
+
+### Return type
+
+[**PlatformSchool**](PlatformSchool.md)
 
 ### Authorization
 
@@ -1144,6 +1192,49 @@ Name | Type | Description  | Notes
 ### Return type
 
 [**DashboardSummary**](DashboardSummary.md)
+
+### Authorization
+
+[bearerAuth](../README.md#bearerAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **getPlatformSchool**
+> PlatformSchool getPlatformSchool(schoolId)
+
+Get a school and its default campus (Platform Admin)
+
+Platform operation (ADR-028): does not use school context and ignores X-School-Id if sent; the school is the one in the path. Requires the platform permission SCHOOL_READ; any other caller gets 403 PERMISSION_DENIED. Works for a school in any status. An unknown school id returns 404 NOT_FOUND.
+
+### Example
+```dart
+import 'package:school_api_client/api.dart';
+
+final api = SchoolApiClient().getDefaultApi();
+final int schoolId = 789; // int | 
+
+try {
+    final response = api.getPlatformSchool(schoolId);
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling DefaultApi->getPlatformSchool: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **schoolId** | **int**|  | 
+
+### Return type
+
+[**PlatformSchool**](PlatformSchool.md)
 
 ### Authorization
 
@@ -1917,6 +2008,53 @@ Name | Type | Description  | Notes
 ### Return type
 
 [**NotificationPage**](NotificationPage.md)
+
+### Authorization
+
+[bearerAuth](../README.md#bearerAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **listPlatformSchools**
+> PlatformSchoolPage listPlatformSchools(status, page, size)
+
+List schools (Platform Admin)
+
+Platform operation (ADR-028): does not use school context and ignores X-School-Id if sent. Requires the platform permission SCHOOL_READ; any other caller, including every school role, gets 403 PERMISSION_DENIED. Paged list of all schools in any status, sorted by name, then id. Returns school and default-campus data only; never users, memberships, students or guardians.
+
+### Example
+```dart
+import 'package:school_api_client/api.dart';
+
+final api = SchoolApiClient().getDefaultApi();
+final SchoolStatus status = ; // SchoolStatus | Only schools with this status. Omit to list all.
+final int page = 56; // int | 
+final int size = 56; // int | 
+
+try {
+    final response = api.listPlatformSchools(status, page, size);
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling DefaultApi->listPlatformSchools: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **status** | [**SchoolStatus**](.md)| Only schools with this status. Omit to list all. | [optional] 
+ **page** | **int**|  | [optional] [default to 0]
+ **size** | **int**|  | [optional] [default to 20]
+
+### Return type
+
+[**PlatformSchoolPage**](PlatformSchoolPage.md)
 
 ### Authorization
 
@@ -2817,6 +2955,96 @@ Name | Type | Description  | Notes
 ### Return type
 
 [**Campus**](Campus.md)
+
+### Authorization
+
+[bearerAuth](../README.md#bearerAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: application/merge-patch+json
+ - **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **updatePlatformSchool**
+> PlatformSchool updatePlatformSchool(schoolId, platformSchoolPatch)
+
+Update a school's profile or status (Platform Admin)
+
+Platform operation (ADR-028): does not use school context and ignores X-School-Id if sent; the school is the one in the path. JSON merge patch (RFC 7396); requires the platform permission SCHOOL_UPDATE, and also SCHOOL_STATUS_CHANGE when the body contains `status`; any other caller gets 403 PERMISSION_DENIED. The body must carry the `version` last read; a stale version returns 409 VERSION_CONFLICT. The version is the school's, shared with updateSchoolProfile, so an edit by the School Admin also makes this version stale. Profile fields follow the SchoolProfilePatch rules. `status` may move only between ACTIVE and SUSPENDED: setting CLOSED, or changing the status of a CLOSED school, returns 409 SCHOOL_STATE_CONFLICT. Suspension takes effect on each member's next request (ADR-019). One audit row is written per successful change (SCHOOL_PROFILE_UPDATED, SCHOOL_STATUS_CHANGED with `statusReason` as its reason). An unknown school id returns 404 NOT_FOUND. Returns the whole updated school with its default campus.
+
+### Example
+```dart
+import 'package:school_api_client/api.dart';
+
+final api = SchoolApiClient().getDefaultApi();
+final int schoolId = 789; // int | 
+final PlatformSchoolPatch platformSchoolPatch = ; // PlatformSchoolPatch | 
+
+try {
+    final response = api.updatePlatformSchool(schoolId, platformSchoolPatch);
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling DefaultApi->updatePlatformSchool: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **schoolId** | **int**|  | 
+ **platformSchoolPatch** | [**PlatformSchoolPatch**](PlatformSchoolPatch.md)|  | 
+
+### Return type
+
+[**PlatformSchool**](PlatformSchool.md)
+
+### Authorization
+
+[bearerAuth](../README.md#bearerAuth)
+
+### HTTP request headers
+
+ - **Content-Type**: application/merge-patch+json
+ - **Accept**: application/json, application/problem+json
+
+[[Back to top]](#) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to Model list]](../README.md#documentation-for-models) [[Back to README]](../README.md)
+
+# **updatePlatformSchoolDefaultCampus**
+> PlatformSchool updatePlatformSchoolDefaultCampus(schoolId, platformCampusPatch)
+
+Update a school's default campus name and address (Platform Admin)
+
+Platform operation (ADR-028): does not use school context and ignores X-School-Id if sent; the school is the one in the path. JSON merge patch (RFC 7396) of the default campus name and address only; requires the platform permission SCHOOL_UPDATE; any other caller gets 403 PERMISSION_DENIED. The body must carry the campus `version` last read (PlatformSchool.defaultCampus.version); a stale version returns 409 VERSION_CONFLICT. An unknown school id, or a school without a default campus, returns 404 NOT_FOUND. One CAMPUS_UPDATED audit row is written per successful change. Returns the whole school with its updated default campus.
+
+### Example
+```dart
+import 'package:school_api_client/api.dart';
+
+final api = SchoolApiClient().getDefaultApi();
+final int schoolId = 789; // int | 
+final PlatformCampusPatch platformCampusPatch = ; // PlatformCampusPatch | 
+
+try {
+    final response = api.updatePlatformSchoolDefaultCampus(schoolId, platformCampusPatch);
+    print(response);
+} on DioException catch (e) {
+    print('Exception when calling DefaultApi->updatePlatformSchoolDefaultCampus: $e\n');
+}
+```
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **schoolId** | **int**|  | 
+ **platformCampusPatch** | [**PlatformCampusPatch**](PlatformCampusPatch.md)|  | 
+
+### Return type
+
+[**PlatformSchool**](PlatformSchool.md)
 
 ### Authorization
 

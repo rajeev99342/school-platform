@@ -9,7 +9,7 @@ import 'package:built_value/serializer.dart';
 
 part 'school_status.g.dart';
 
-/// School lifecycle status. Always ACTIVE in responses to school-scoped operations, because the X-School-Id check refuses suspended and closed schools (ADR-019).
+/// School lifecycle status. Always ACTIVE in responses to school-scoped operations, because the X-School-Id check refuses suspended and closed schools (ADR-019). Platform operations (ADR-028) return any status.
 class SchoolStatus extends EnumClass {
 
   @BuiltValueEnumConst(wireName: r'ACTIVE')

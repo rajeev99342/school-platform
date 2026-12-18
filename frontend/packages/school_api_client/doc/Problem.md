@@ -13,7 +13,7 @@ Name | Type | Description | Notes
 **status** | **int** |  | 
 **detail** | **String** |  | [optional] 
 **instance** | **String** |  | [optional] 
-**code** | **String** | Stable machine-readable error code. Open set: clients must tolerate codes they do not know. Known codes include UNAUTHENTICATED, SCHOOL_CONTEXT_REQUIRED, SCHOOL_ACCESS_DENIED, PERMISSION_DENIED, ACCOUNT_INACTIVE, METHOD_NOT_ALLOWED, VALIDATION_FAILED, INVALID_REQUEST, DUPLICATE_CODE, VERSION_CONFLICT, NOT_FOUND, CAMPUS_STATE_CONFLICT and UNSUPPORTED_MEDIA_TYPE (ADR-027). | [optional] 
+**code** | **String** | Stable machine-readable error code. Open set: clients must tolerate codes they do not know. Known codes include UNAUTHENTICATED, SCHOOL_CONTEXT_REQUIRED, SCHOOL_ACCESS_DENIED, PERMISSION_DENIED, ACCOUNT_INACTIVE, METHOD_NOT_ALLOWED, VALIDATION_FAILED, INVALID_REQUEST, DUPLICATE_CODE, VERSION_CONFLICT, NOT_FOUND, CAMPUS_STATE_CONFLICT, SCHOOL_STATE_CONFLICT (ADR-028) and UNSUPPORTED_MEDIA_TYPE (ADR-027). | [optional] 
 **traceId** | **String** |  | [optional] 
 **fieldErrors** | [**BuiltList&lt;ProblemFieldErrorsInner&gt;**](ProblemFieldErrorsInner.md) | Present with VALIDATION_FAILED (one entry per invalid field) and DUPLICATE_CODE (an entry for `code`); absent otherwise. `field` is the JSON property path in the request body, dot-separated for nested objects (for example `address.pinCode`). `message` is human-readable English and not stable; clients key on `field`. | [optional] 
 

@@ -93,6 +93,15 @@ void main() {
       // TODO
     });
 
+    // Create a school and its default campus (Platform Admin)
+    //
+    // Platform operation (ADR-028): does not use school context and ignores X-School-Id if sent. Requires the platform permission SCHOOL_CREATE; any other caller gets 403 PERMISSION_DENIED. Creates the school (status ACTIVE, defaultLanguage `en`, a temporary code `TMP-` plus 8 characters) and its default campus (code MAIN, name \"Main campus\", ACTIVE, default, with the address sent) in one transaction, with the SCHOOL_CREATED and CAMPUS_CREATED audit rows; any failure creates nothing. In the unlikely event of a temporary-code collision the response is 409 DUPLICATE_CODE with a fieldErrors entry for `code`; retry the request. There is no Idempotency-Key in this version: retrying a create that already succeeded creates a second school, so clients must not resubmit while a create is in flight. Returns the new school with its default campus.
+    //
+    //Future<PlatformSchool> createPlatformSchool(PlatformSchoolCreate platformSchoolCreate) async
+    test('test createPlatformSchool', () async {
+      // TODO
+    });
+
     // Create a teacher-authored question-bank item
     //
     //Future<Question> createQuestionBankItem(int xSchoolId, QuestionCreate questionCreate) async
@@ -183,6 +192,15 @@ void main() {
     //
     //Future<DashboardSummary> getDashboard(int xSchoolId) async
     test('test getDashboard', () async {
+      // TODO
+    });
+
+    // Get a school and its default campus (Platform Admin)
+    //
+    // Platform operation (ADR-028): does not use school context and ignores X-School-Id if sent; the school is the one in the path. Requires the platform permission SCHOOL_READ; any other caller gets 403 PERMISSION_DENIED. Works for a school in any status. An unknown school id returns 404 NOT_FOUND.
+    //
+    //Future<PlatformSchool> getPlatformSchool(int schoolId) async
+    test('test getPlatformSchool', () async {
       // TODO
     });
 
@@ -306,6 +324,15 @@ void main() {
     //
     //Future<NotificationPage> listNotifications(int xSchoolId, { bool unreadOnly, int page, int size }) async
     test('test listNotifications', () async {
+      // TODO
+    });
+
+    // List schools (Platform Admin)
+    //
+    // Platform operation (ADR-028): does not use school context and ignores X-School-Id if sent. Requires the platform permission SCHOOL_READ; any other caller, including every school role, gets 403 PERMISSION_DENIED. Paged list of all schools in any status, sorted by name, then id. Returns school and default-campus data only; never users, memberships, students or guardians.
+    //
+    //Future<PlatformSchoolPage> listPlatformSchools({ SchoolStatus status, int page, int size }) async
+    test('test listPlatformSchools', () async {
       // TODO
     });
 
@@ -448,6 +475,24 @@ void main() {
     //
     //Future<Campus> updateCampus(int xSchoolId, int campusId, CampusPatch campusPatch) async
     test('test updateCampus', () async {
+      // TODO
+    });
+
+    // Update a school's profile or status (Platform Admin)
+    //
+    // Platform operation (ADR-028): does not use school context and ignores X-School-Id if sent; the school is the one in the path. JSON merge patch (RFC 7396); requires the platform permission SCHOOL_UPDATE, and also SCHOOL_STATUS_CHANGE when the body contains `status`; any other caller gets 403 PERMISSION_DENIED. The body must carry the `version` last read; a stale version returns 409 VERSION_CONFLICT. The version is the school's, shared with updateSchoolProfile, so an edit by the School Admin also makes this version stale. Profile fields follow the SchoolProfilePatch rules. `status` may move only between ACTIVE and SUSPENDED: setting CLOSED, or changing the status of a CLOSED school, returns 409 SCHOOL_STATE_CONFLICT. Suspension takes effect on each member's next request (ADR-019). One audit row is written per successful change (SCHOOL_PROFILE_UPDATED, SCHOOL_STATUS_CHANGED with `statusReason` as its reason). An unknown school id returns 404 NOT_FOUND. Returns the whole updated school with its default campus.
+    //
+    //Future<PlatformSchool> updatePlatformSchool(int schoolId, PlatformSchoolPatch platformSchoolPatch) async
+    test('test updatePlatformSchool', () async {
+      // TODO
+    });
+
+    // Update a school's default campus name and address (Platform Admin)
+    //
+    // Platform operation (ADR-028): does not use school context and ignores X-School-Id if sent; the school is the one in the path. JSON merge patch (RFC 7396) of the default campus name and address only; requires the platform permission SCHOOL_UPDATE; any other caller gets 403 PERMISSION_DENIED. The body must carry the campus `version` last read (PlatformSchool.defaultCampus.version); a stale version returns 409 VERSION_CONFLICT. An unknown school id, or a school without a default campus, returns 404 NOT_FOUND. One CAMPUS_UPDATED audit row is written per successful change. Returns the whole school with its updated default campus.
+    //
+    //Future<PlatformSchool> updatePlatformSchoolDefaultCampus(int schoolId, PlatformCampusPatch platformCampusPatch) async
+    test('test updatePlatformSchoolDefaultCampus', () async {
       // TODO
     });
 

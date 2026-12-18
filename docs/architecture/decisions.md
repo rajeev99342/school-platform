@@ -424,3 +424,24 @@ Kept in its own file: [`ADR-010-openapi-3.0.3-for-dart-codegen.md`](ADR-010-open
 **Reason:** the architecture and database design reviews for M2-01, the owner decisions (single-campus pilot, English only, Q-ONB-8), ADR-015, ADR-017, ADR-018 and ADR-020.
 
 **Consequences:** the contract goes to 1.2.0. These changes are breaking, but no client uses these operations yet. M2-01 builds the first audit writer and the shared validation, JSON, optimistic-lock and duplicate mappers. The future platform school-creation item must create the default campus in the same transaction.
+
+## ADR-028 — Platform school creation and editing (M2-01a)
+
+**Status:** ACCEPTED (Team Lead, 2026-12-18, under the owner's instruction to apply reversible defaults without waiting; every part is reversible).
+
+**Context:** Q-ONB-1 lets the app-owner Platform Admin create, edit, suspend and reactivate schools, with no access to student or guardian data (Q-ID-4). Q-ONB-8 lists the creation fields. ADR-027 fixed the configuration write conventions and says school creation must make the default campus in the same transaction.
+
+**Decision:**
+- Endpoints under `/api/v1/platform/schools` (`listPlatformSchools`, `createPlatformSchool`, `getPlatformSchool`, `updatePlatformSchool`) and `/api/v1/platform/schools/{schoolId}/default-campus` (`updatePlatformSchoolDefaultCampus`). All are `@WithoutSchoolContext`, pinned by the golden allowlist; `X-School-Id` is ignored.
+- Authorization: a request-scoped `CurrentPlatformAdmin.require(PlatformPermission)` over `PlatformAccessResolver`. Permissions `SCHOOL_READ` (new; `RolePermissions.VERSION` 2), `SCHOOL_CREATE`, `SCHOOL_UPDATE`, `SCHOOL_STATUS_CHANGE`. Platform use cases never inject `CurrentSchool` and never read users, memberships or student and guardian data (ArchUnit rule). School endpoints keep refusing Platform Admins.
+- Create inserts the school (ACTIVE, `defaultLanguage` `en`, temporary code) and its default campus `MAIN` ("Main campus", ACTIVE, default) in one transaction, with `SCHOOL_CREATED` and `CAMPUS_CREATED` audit rows whose `school_id` is the new school.
+- Temporary code: `TMP-` plus 8 `SecureRandom` characters from `23456789ABCDEFGHJKLMNPQRSTUVWXYZ`, checked for uniqueness with up to 5 retries, backstopped by `uq_schools_code` → 409 `DUPLICATE_CODE` (field `code`). M2-01b reserves the `TMP-` prefix for final codes.
+- Stored at creation: required `name`, `shortName`, `board` (default CBSE), `contactPhone`, `timezone` (default Asia/Kolkata), address `line1`, `city`, `state`, `pinCode`; optional `managementType`, `affiliationNumber`, `udiseCode`, `establishedYear`, `mediumOfInstruction`, `contactEmail`, `website`, address `line2`, `district`, `mapUrl`.
+- PATCH reuses the ADR-027 profile rules through a shared patcher and adds `status` (ACTIVE↔SUSPENDED only; CLOSED or leaving CLOSED → 409 `SCHOOL_STATE_CONFLICT`) with optional `statusReason` (≤ 500) stored as the audit reason (`SCHOOL_STATUS_CHANGED`). Suspension takes effect on the members' next request (ADR-019).
+- The platform may edit the default campus name and address only.
+- Deferred: the Principal invitation and its name and phone (M2-03, Q-ID-9; data minimisation), subscription fields, classes offered and academic-year start month (M2-02), logo and home page, usage counts, search, Idempotency-Key, CLOSED status (retention questions), UDISE uniqueness (Q-M2-2 stays non-unique).
+- No migration. Contract 1.3.0 (additive). Flutter: the `/platform` home becomes a school list with create, edit and suspend dialogs; no school id in routes.
+
+**Reason:** the M2-01a architecture and database design review, Q-ONB-1, Q-ONB-8, Q-ID-4, ADR-017, ADR-019, ADR-020, ADR-027, and DPDP data minimisation.
+
+**Consequences:** a retried create can make two schools (the client disables the button while saving). The School Admin and the Platform Admin share `schools.version`, so 409s are expected and the UI reloads. Fields required at creation can still be cleared later through the ADR-027 profile PATCH.

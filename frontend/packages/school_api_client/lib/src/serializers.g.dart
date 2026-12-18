@@ -85,6 +85,11 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(NotificationPage.serializer)
       ..add(NotificationPageItemsInner.serializer)
       ..add(PageMeta.serializer)
+      ..add(PlatformCampusPatch.serializer)
+      ..add(PlatformSchool.serializer)
+      ..add(PlatformSchoolCreate.serializer)
+      ..add(PlatformSchoolPage.serializer)
+      ..add(PlatformSchoolPatch.serializer)
       ..add(PostalAddress.serializer)
       ..add(PostalAddressPatch.serializer)
       ..add(Problem.serializer)
@@ -169,6 +174,9 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(
               BuiltList, const [const FullType(NotificationPageItemsInner)]),
           () => ListBuilder<NotificationPageItemsInner>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(PlatformSchool)]),
+          () => ListBuilder<PlatformSchool>())
       ..addBuilderFactory(
           const FullType(
               BuiltList, const [const FullType(ProblemFieldErrorsInner)]),
