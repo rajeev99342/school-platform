@@ -418,6 +418,92 @@ void main() {
       expect(lib.accessToken, isNotNull);
     });
 
+    test('abandoned refresh still running after the wait limit: sign-in is '
+        'refused with the failure banner; once it lands it is revoked and '
+        'the next sign-in is kept (V6-06)', () async {
+      harness = TestHarness(oidcFor: LibraryLikeOidcClient.new);
+      c = harness.container();
+      final LibraryLikeOidcClient lib = harness.oidc as LibraryLikeOidcClient;
+      await signInNow(c);
+      lib.refreshGate = Completer<void>();
+      lib.timeoutFires = Completer<void>();
+      harness.clock.advance(const Duration(hours: 1));
+      final Future<String?> pending = auth(c).validAccessToken();
+      await pumpEventQueue();
+      lib.timeoutFires!.complete();
+      await pending;
+      await auth(c).signOut();
+      lib.timeoutFires = null;
+
+      lib.waitLimitFires = Completer<void>()..complete();
+      await auth(c).signIn();
+      await pumpEventQueue();
+      expect(lib.signInCalls, 1, reason: 'no sign-in while it still runs');
+      expect(
+        c.read(authControllerProvider),
+        const SignedOut(SignedOutReason.failed),
+      );
+
+      lib.refreshGate!.complete();
+      await lib.libraryRefreshDone;
+      await pumpEventQueue();
+      expect(lib.accessToken, isNull, reason: 'late session discarded');
+      final String late = lib.issuedRefreshTokens.last;
+      expect(lib.revokedTokens, contains(late));
+
+      lib.waitLimitFires = null;
+      await auth(c).signIn();
+      await pumpEventQueue();
+      expect(lib.signInCalls, 2);
+      expect(c.read(authControllerProvider), isA<SignedIn>());
+      expect(lib.revokedTokens, isNot(contains(lib.issuedRefreshTokens.last)));
+      expect(lib.accessToken, isNotNull);
+    });
+
+    test(
+      'defence: a stale refresh result stored while a newer session is '
+      'signed in ends that session and revokes what was stored (V6-06)',
+      () async {
+        harness = TestHarness(oidcFor: LibraryLikeOidcClient.new);
+        c = harness.container();
+        final LibraryLikeOidcClient lib = harness.oidc as LibraryLikeOidcClient;
+        await signInNow(c);
+        lib.refreshGate = Completer<void>();
+        lib.timeoutFires = Completer<void>();
+        harness.clock.advance(const Duration(hours: 1));
+        final Future<String?> pending = auth(c).validAccessToken();
+        await pumpEventQueue();
+        lib.timeoutFires!.complete();
+        await pending;
+        await auth(c).signOut();
+        lib.timeoutFires = null;
+
+        // Pretend the sign-in check let the new sign-in through.
+        lib.reportIdle = true;
+        lib.waitLimitFires = Completer<void>()..complete();
+        await auth(c).signIn();
+        await pumpEventQueue();
+        expect(c.read(authControllerProvider), isA<SignedIn>());
+
+        lib.refreshGate!.complete();
+        await lib.libraryRefreshDone;
+        await pumpEventQueue();
+
+        expect(
+          c.read(authControllerProvider),
+          const SignedOut(SignedOutReason.failed),
+        );
+        expect(lib.accessToken, isNull);
+        expect(lib.revokedTokens, contains(lib.issuedRefreshTokens.last));
+        expect(
+          harness.secureStore.values.keys.where(
+            (String k) => k.startsWith('oidc.'),
+          ),
+          isEmpty,
+        );
+      },
+    );
+
     test('same race, provider unreachable: the late token stays queued '
         '(S6-01)', () async {
       harness = TestHarness(oidcFor: LibraryLikeOidcClient.new);

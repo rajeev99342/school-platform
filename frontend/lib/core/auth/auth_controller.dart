@@ -86,6 +86,10 @@ class AuthController extends Notifier<AuthState> implements AuthSession {
         (_) => _onSessionStored(),
       );
       ref.onDispose(stored.cancel);
+      final StreamSubscription<void> stale = _oidc.staleSessionStored.listen(
+        (_) => unawaited(_discardLateSession()),
+      );
+      ref.onDispose(stale.cancel);
       scheduleMicrotask(_restore);
     }
     return const AuthRestoring();
@@ -159,7 +163,8 @@ class AuthController extends Notifier<AuthState> implements AuthSession {
   /// refresh that outlived its session (also one this controller already
   /// gave up on after a timeout): forget, clear, queue and revoke it
   /// (V6-04). Expected stores (restore, sign-in, refresh) happen while
-  /// restoring, authenticating or signed in and are left alone.
+  /// restoring, authenticating or signed in and are left alone; a stale
+  /// store in those states arrives on `staleSessionStored` (V6-06).
   void _onSessionStored() {
     if (state is SignedOut) {
       unawaited(_discardLateSession(onlyWhileSignedOut: true));
@@ -172,15 +177,23 @@ class AuthController extends Notifier<AuthState> implements AuthSession {
       return;
     }
     // A refresh abandoned at sign-out must land (and be discarded) while
-    // still signed out, never in the middle of the new sign-in.
+    // still signed out, never in the middle of the new sign-in. If it is
+    // still running after the limit, do not sign in now (V6-06): its late
+    // result would replace the new session. No new refresh can start while
+    // signed out, so once it has finished, sign-in is safe.
+    bool idle;
     try {
-      await _oidc.waitForPendingRefresh();
+      idle = await _oidc.waitForPendingRefresh();
     } on Object {
-      // Not fatal.
+      idle = false;
     }
     await Future<void>.delayed(Duration.zero);
     await _discardTail;
     if (state is Authenticating || state is SignedIn) {
+      return;
+    }
+    if (!idle) {
+      state = const SignedOut(SignedOutReason.failed);
       return;
     }
     final bool forceLogin =

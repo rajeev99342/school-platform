@@ -39,6 +39,12 @@ class OidcLibraryClient implements OidcClient {
   Future<T> _bounded<T>(Future<T> call) => call.timeout(_networkTimeout);
 
   final StreamController<void> _stored = StreamController<void>.broadcast();
+  final StreamController<void> _staleStored =
+      StreamController<void>.broadcast();
+
+  /// Incremented by [clearLocal] and [signIn]: a library refresh that
+  /// finishes under a different value belongs to an earlier session.
+  int _sessionEpoch = 0;
   StreamSubscription<OidcUser?>? _userChanges;
 
   /// The library's own refresh call. It outlives a timed-out [refresh]
@@ -49,16 +55,20 @@ class OidcLibraryClient implements OidcClient {
   Stream<void> get sessionStored => _stored.stream;
 
   @override
-  Future<void> waitForPendingRefresh() async {
+  Stream<void> get staleSessionStored => _staleStored.stream;
+
+  @override
+  Future<bool> waitForPendingRefresh() async {
     final Future<OidcUser?>? running = _libraryRefresh;
     if (running == null) {
-      return;
+      return true;
     }
     try {
       await _bounded(running);
     } on Object {
-      // Failed or still hanging after the limit: nothing more to wait for.
+      // Failed, or still hanging after the limit (checked below).
     }
+    return _libraryRefresh == null;
   }
 
   /// Requested scopes. Phones add `offline_access` (sign-in lasts up to 30
@@ -226,6 +236,7 @@ class OidcLibraryClient implements OidcClient {
     final OidcUserManager manager = await _ready();
     final ({List<String>? prompt, String? loginHint}) overrides =
         loginOverrides(forceLogin: forceLogin);
+    _sessionEpoch++;
     try {
       final OidcUser? user = await manager.loginAuthorizationCodeFlow(
         promptOverride: overrides.prompt,
@@ -247,9 +258,9 @@ class OidcLibraryClient implements OidcClient {
     final OidcUser? user;
     try {
       // Join a running library refresh instead of starting a second one.
-      final Future<OidcUser?> running = _libraryRefresh ??= manager
-          .refreshToken()
-          .whenComplete(() => _libraryRefresh = null);
+      final Future<OidcUser?> running = _libraryRefresh ??= _trackedRefresh(
+        manager,
+      );
       user = await _bounded(running);
     } on Object catch (error) {
       throw _isNetwork(error)
@@ -262,11 +273,27 @@ class OidcLibraryClient implements OidcClient {
     return _session(user);
   }
 
+  /// The library saves a refresh result even after [clearLocal] or a new
+  /// [signIn]; report such a result as stale (V6-06).
+  Future<OidcUser?> _trackedRefresh(OidcUserManager manager) {
+    final int epoch = _sessionEpoch;
+    return manager
+        .refreshToken()
+        .then((OidcUser? user) {
+          if (user != null && epoch != _sessionEpoch) {
+            _staleStored.add(null);
+          }
+          return user;
+        })
+        .whenComplete(() => _libraryRefresh = null);
+  }
+
   @override
   String? get accessToken => _manager?.currentUser?.token.accessToken;
 
   @override
   Future<OidcLogoutHint?> clearLocal() async {
+    _sessionEpoch++;
     final OidcUser? user = _manager?.currentUser;
     final OidcLogoutHint? hint = user == null
         ? null

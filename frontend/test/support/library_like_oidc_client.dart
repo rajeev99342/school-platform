@@ -17,6 +17,9 @@ class LibraryLikeOidcClient extends FakeOidcClient {
   final TokenStore _store;
   static const String _userKey = 'user';
   int _n = 0;
+
+  /// Like OidcLibraryClient's session epoch: bumped by clearLocal and signIn.
+  int _epoch = 0;
   String? _access;
   String? _refresh;
 
@@ -68,6 +71,7 @@ class LibraryLikeOidcClient extends FakeOidcClient {
   Future<OidcSession?> signIn({required bool forceLogin}) async {
     signInCalls++;
     forceLoginRequests.add(forceLogin);
+    _epoch++;
     await _issueAndSave();
     return _session();
   }
@@ -82,10 +86,22 @@ class LibraryLikeOidcClient extends FakeOidcClient {
   /// Completes when the underlying (possibly abandoned) refresh finished.
   Future<void> get libraryRefreshDone => _running ?? Future<void>.value();
 
+  /// When set, [waitForPendingRefresh] stops waiting once this completes,
+  /// like OidcLibraryClient's time limit.
+  Completer<void>? waitLimitFires;
+
+  /// Test hook: report "no refresh running" even when one is (to exercise
+  /// the stale-store defence behind the sign-in check).
+  bool reportIdle = false;
+
   @override
-  Future<void> waitForPendingRefresh() async {
+  Future<bool> waitForPendingRefresh() async {
     waitForPendingRefreshCalls++;
-    await libraryRefreshDone;
+    final Completer<void>? limit = waitLimitFires;
+    await (limit == null
+        ? libraryRefreshDone
+        : Future.any(<Future<void>>[libraryRefreshDone, limit.future]));
+    return reportIdle || _running == null;
   }
 
   @override
@@ -113,17 +129,22 @@ class LibraryLikeOidcClient extends FakeOidcClient {
     if (_refresh == null) {
       throw const OidcRefreshRejected();
     }
+    final int epoch = _epoch;
     final Completer<void>? gate = refreshGate;
     if (gate != null) {
       await gate.future;
     }
     await _issueAndSave(); // Regardless of forgetUser() meanwhile.
+    if (epoch != _epoch) {
+      staleController.add(null);
+    }
     return _session();
   }
 
   @override
   Future<OidcLogoutHint?> clearLocal() async {
     clearLocalCalls++;
+    _epoch++;
     final OidcLogoutHint? hint = _refresh == null
         ? null
         : OidcLogoutHint(idToken: 'lib-id', refreshToken: _refresh);

@@ -61,10 +61,21 @@ class FakeOidcClient implements OidcClient {
   @override
   Stream<void> get sessionStored => storedController.stream;
 
+  /// Emits like OidcLibraryClient when a refresh from an earlier session
+  /// stored its result (see LibraryLikeOidcClient); the plain fake never does.
+  final StreamController<void> staleController =
+      StreamController<void>.broadcast();
+
+  @override
+  Stream<void> get staleSessionStored => staleController.stream;
+
   int waitForPendingRefreshCalls = 0;
 
   @override
-  Future<void> waitForPendingRefresh() async => waitForPendingRefreshCalls++;
+  Future<bool> waitForPendingRefresh() async {
+    waitForPendingRefreshCalls++;
+    return true;
+  }
 
   /// Every token value ever issued (for leak checks).
   final List<String> issuedSecrets = <String>[];

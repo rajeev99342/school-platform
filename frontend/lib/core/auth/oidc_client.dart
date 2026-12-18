@@ -121,7 +121,15 @@ abstract interface class OidcClient {
   /// stored while it is signed out (V6-04).
   Stream<void> get sessionStored;
 
+  /// Emits when a refresh that started under an earlier session (before a
+  /// [clearLocal] or [signIn]) has stored its result: whatever is stored now
+  /// is not the current session. [AuthController] discards and revokes it in
+  /// every state, also while signed in (V6-06).
+  Stream<void> get staleSessionStored;
+
   /// Waits (bounded) until no library refresh is running, so a late result
-  /// cannot be stored while a new sign-in is in progress.
-  Future<void> waitForPendingRefresh();
+  /// cannot be stored while a new sign-in is in progress. Returns false when
+  /// a refresh is still running after the limit: the caller must not start
+  /// a sign-in then (V6-06).
+  Future<bool> waitForPendingRefresh();
 }
