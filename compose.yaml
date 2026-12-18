@@ -37,10 +37,16 @@ services:
       timeout: 3s
       retries: 10
 
-  # Local OIDC provider (ADR-014). Dev mode only: in-memory H2, no data volume, the realm is
-  # re-imported from infra/keycloak on every start. Bound to 127.0.0.1; never expose it.
+  # Local OIDC provider (ADR-014) with the phone + SMS OTP sign-in extension (ADR-025). Dev mode
+  # only: in-memory H2, no data volume, the realm is re-imported from infra/keycloak on every
+  # start. Built locally (Maven stage, then the pinned Keycloak image); after a change to the
+  # extension or the realm run: docker compose build keycloak && docker compose up -d --force-recreate keycloak
+  # Bound to 127.0.0.1; never expose it.
   keycloak:
-    image: quay.io/keycloak/keycloak:26.8.1
+    build:
+      context: .
+      dockerfile: keycloak-extensions/sms-otp/Dockerfile
+    image: school-platform-keycloak:dev
     container_name: school-platform-keycloak
     restart: unless-stopped
     command: ["start-dev", "--import-realm"]
@@ -49,8 +55,12 @@ services:
       KC_HEALTH_ENABLED: "true"
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:?set KC_BOOTSTRAP_ADMIN_USERNAME in .env (see .env.example)}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:?set KC_BOOTSTRAP_ADMIN_PASSWORD in .env (see .env.example)}
-      # Substituted into the realm import (${KC_DEV_USER_PASSWORD}) for the synthetic dev users.
-      KC_DEV_USER_PASSWORD: ${KC_DEV_USER_PASSWORD:?set KC_DEV_USER_PASSWORD in .env (see .env.example)}
+      # Dev-only SMS sender: writes the OTP to this container's log (docker compose logs keycloak).
+      # It refuses to start outside start-dev or without the flag; nothing is ever sent.
+      KC_SPI_SMS_SENDER__PROVIDER: log
+      KC_SPI_SMS_SENDER__LOG__ENABLED: "true"
+      # Server key for the OTP HMAC and the counter keys (ADR-025). Keycloak refuses to start without it.
+      KC_SPI_AUTHENTICATOR__PHONE_OTP__HMAC_KEY: ${KC_OTP_HMAC_KEY:?set KC_OTP_HMAC_KEY in .env (see .env.example)}
     ports:
       - "127.0.0.1:${KEYCLOAK_PORT:-8180}:8080"
     volumes:

@@ -63,3 +63,17 @@ Result: PASS, with one new P3 issue (BD-001).
 | Issue ID | Date | Severity | Component | Error | Root cause | Responsible agent | Fix | Verification | Status |
 |---|---|---|---|---|---|---|---|---|---|
 | BD-001 | 2026-12-17 | P3 | API_CONTRACT / BACKEND | Contract `Unauthorized` (401) declares an `application/problem+json` body; the OIDC 401 has no body (`WWW-Authenticate` only). | Confirmed by code reading: no 401 problem mapper; tests assert status and header only. Carried from the M1-02 follow-up. | quarkus-implementer (Team Lead decision: match the contract, add the body); api-contract-auditor (contract) | Contract: `UNAUTHENTICATED` added to `Problem.code` and `Unauthorized` (fixed body, `WWW-Authenticate` header declared). Backend: `UnauthenticatedProblem`, `ApiUnauthenticatedChallenge` (decorator on `HttpAuthenticationMechanism.sendChallenge`) and `ApiUnauthenticatedResponseFilter` (401s raised inside JAX-RS); shared test helper `UnauthenticatedResponses`. | `./mvnw -B -ntp clean test` exit 0, 285 tests; `verify-contract-sync.sh` exit 0; independent-validator runtime probe: no token, junk token and `POST /api/v1/students` all give the same problem+json 401 with `WWW-Authenticate: Bearer` and `no-store`; `/q/health` unchanged | FIXED |
+
+## Checkpoint 2026-12-17: M1-06 Flutter sign-in, school switcher, role-aware shell (ADR-021/022/023), uncommitted working tree
+
+Result: PASS for everything that could run; Android build BLOCKED (BD-002).
+- `scripts/verify-contract-sync.sh`: exit 0. `python3 scripts/check-keycloak-realm.py`: exit 0; `--self-test`: exit 0 (10 negative cases).
+- Frontend `dart format --output=none --set-exit-if-changed lib test`, `flutter analyze`, `flutter test`: exit 0, 135 tests. `flutter build web --release` with the five example dart-defines: exit 0.
+- Backend `./mvnw -B -ntp test`: exit 0, 286 tests (no regression from the realm change).
+- Runtime: dev mode against Compose (Flyway up to date); CORS preflight `OPTIONS /api/v1/me` from `http://localhost:3000` with `authorization,x-school-id`: 200 with `access-control-allow-origin`; from `http://evil.example`: 403. Recreated Keycloak realm live (`offline_access` supported, S256, end-session endpoint).
+- Dependencies: `oidc` 5.0.2 family and its usual transitive packages; all hosted on pub.dev with sha256 pins, no git dependencies.
+- P3 note (not logged as an issue): dev CORS sends `access-control-allow-credentials: true`; bearer-only app could set it to false.
+
+| Issue ID | Date | Severity | Component | Error | Root cause | Responsible agent | Fix | Verification | Status |
+|---|---|---|---|---|---|---|---|---|---|
+| BD-002 | 2026-12-17 | P3 | FRONTEND / CI_CD | Android (`flutter build apk --debug`) and iOS builds not run for M1-06 | No Android SDK on the diagnostics host; iOS needs macOS | flutter-implementer / Team Lead | Build on a machine or CI runner with the Android SDK (and macOS for iOS); also check the emulator issuer hostname (`10.0.2.2` vs `localhost` in `iss`) | — | BLOCKED |

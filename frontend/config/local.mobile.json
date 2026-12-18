@@ -1,0 +1,7 @@
+{
+  "API_BASE_URL": "http://localhost:8080/api/v1",
+  "OIDC_ISSUER": "http://localhost:8180/realms/school-platform",
+  "OIDC_CLIENT_ID": "school-platform-app",
+  "OIDC_REDIRECT_URI": "com.acme.schoolplatform:/oauth2redirect",
+  "OIDC_POST_LOGOUT_URI": "com.acme.schoolplatform:/logout"
+}

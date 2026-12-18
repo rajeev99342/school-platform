@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-Rules for adding, accepting and superseding ADRs are in `docs/development/AGENT_WORKFLOW.md` ("ADR rules"). The next free number is **ADR-018**.
+Rules for adding, accepting and superseding ADRs are in `docs/development/AGENT_WORKFLOW.md` ("ADR rules"). The next free number is **ADR-026**.
 
 ## ADR-001 — Quarkus modular monolith
 
@@ -236,3 +236,138 @@ Kept in its own file: [`ADR-010-openapi-3.0.3-for-dart-codegen.md`](ADR-010-open
 - Pre-pilot contract versioning: while no client is deployed, a minor `info.version` bump (here 1.0.2 → 1.1.0) may contain breaking changes; `/api/v1` is unchanged. After the pilot, breaking changes follow semantic versioning.
 
 **Reason:** `/me` and the tenant filter must never disagree about which schools a user can use, and the tenant header must have exactly one source on the client.
+
+## ADR-021 — Flutter OIDC client, token storage and session handling
+
+**Status:** ACCEPTED (Team Lead, M1-06, 2026-12-17, after architecture and security review; reversible). Library pin recorded in `IMPLEMENTATION_STATUS.md` after the maintenance and compatibility check.
+
+**Decision:**
+- Sign-in is OIDC Authorization Code + PKCE S256 with `state` and `nonce`, through a maintained library behind the app-owned `OidcClient` port (`core/auth`). Default: package `oidc` on Android, iOS and Web; fallback: `flutter_appauth` on mobile. System browser only (Custom Tabs, `ASWebAuthenticationSession` with an ephemeral session, top-level redirect on web); no WebView, no password field, no client secret. Issuer, client id, redirect and post-logout URIs come only from `--dart-define` values in `AppConfig` (fail fast; release builds require https). Scope requested: `openid` (plus the API audience scope only if it is not already a default scope). The ID token is validated by the library (signature, `iss`, `aud`, `nonce`, `exp`/`iat` with leeway); the access token is opaque to the app, and roles come only from `/me`.
+- Tokens: mobile only in `flutter_secure_storage` (device-only keychain/keystore, excluded from Android backup, wiped on first launch after reinstall or when unreadable); web only in memory, with one top-level redirect to re-authenticate after a reload (no iframe silent refresh). Never SharedPreferences, `localStorage`, cookies set by the app, URLs or logs.
+- One `AuthInterceptor` (`QueuedInterceptor`), installed through an explicit `SchoolApiClient(interceptors: ...)` list so the generated auth interceptors are never used, attaches `Authorization: Bearer` only when scheme, host, port and base path match `AppConfig.apiBaseUrl`. Refresh is a standard `refresh_token` grant by the library, single-flight, timed from `expires_in` (never the device wall clock). On 401 (with or without the `UNAUTHENTICATED` body): one shared refresh and one retry; a second 401 or `invalid_grant` expires the session; a network error during refresh does not sign out; a 403 never refreshes. The app never starts sign-in automatically after an expiry, except the one-shot web reload restore.
+- Sign-out clears locally first and always succeeds offline: cancel in-flight requests, clear tokens, invalidate every user- and school-scoped provider (S-03), clear the image cache, replace the route stack. Then best-effort RFC 7009 revocation (if advertised) and RP-initiated logout with `id_token_hint`. The next interactive sign-in after an explicit sign-out sends `prompt=login` and no `login_hint`. One signed-in account per install; no remembered accounts.
+- A client-side `SessionKey(iss, sub, epoch)` scopes user state: a sign-out or a subject change recreates it, which resets `/me`, the school selection and the active role. It is never used for authorization and never logged.
+- Riverpod automatic retry is disabled app-wide (`retry: (_, _) => null`); retries are user-initiated.
+- The app implements no refresh-token rotation; whether Keycloak rotates (`revokeRefreshToken`) is an open owner question (Q-SEC-3). Realm: the app client drops the `email` and `profile` default scopes (data minimisation, ADR-015/020).
+
+**Reason:** FR-IDENT-01, ADR-004 and ADR-014. Shared family phones and children's data favour short-lived, device-bound storage; anything in web storage is readable by any script on the page.
+
+**Revisit when:** a backend-for-frontend cookie session is wanted for web, session lifetime or `offline_access` is decided (Q-SEC-2), or production App Links / Universal Links replace the placeholder scheme (Q-SEC-5).
+
+## ADR-022 — Client route guards, role-aware shell and school-denial handling
+
+**Status:** ACCEPTED (Team Lead, M1-06, 2026-12-17, after architecture and security review; reversible).
+
+**Decision:**
+- `go_router` redirects come from one pure function, in this order: session (restoring → `/splash`; signed out or expired → `/sign-in`), `/me` loading for the current session → `/splash`, `ACCOUNT_INACTIVE` → `/account-blocked`, other `/me` errors → `/error` (manual retry), platform admin → `/platform` only, no memberships → `/no-school-access` (Q-ONB-7 text), no active school → `/select-school` (skipped with a single membership), then the active role's route group. A pending location is kept only as an internal relative path that matches the route table (no open redirect) and is honoured only if the guards allow it.
+- Route groups: `/admin`, `/principal`, `/teacher`, `/staff` (NON_TEACHING_STAFF), `/student`, `/parent`, plus `/platform` for platform admins (placeholder, no school data). Every shell and error screen offers sign-out.
+- The active role is a UI-only choice among the active membership's known roles (default: first in catalogue order; reset on school change). Guards are UX only; the backend authorizes every request.
+- The school id is not part of the URL; `ActiveSchoolController` stays the single source (ADR-020). The only persisted preference is the last school id (secure storage on mobile, `sessionStorage` on web), honoured only if `/me` lists it and wiped on sign-out.
+- `403 SCHOOL_ACCESS_DENIED` is handled centrally by an interceptor that reads the request's `X-School-Id`: it calls `onSchoolAccessDenied()` only when the header equals the current selection, never retries the request, and the denied school is excluded from auto-selection until the user selects it explicitly. Screens never re-run a request because the selection changed. It reads the header only; there is still no `X-School-Id` setter interceptor.
+- School-scoped read providers are keyed by school id, so a switch refreshes `/me` (roles) and dashboards (FR-IDENT-03).
+- Error screens show localized messages chosen by the problem `code` only, never the server `detail`, `title` or exception text.
+
+**Reason:** FR-IDENT-03, Q-ID-3 and Q-ONB-7(c). Closes the deny, refetch, auto-select loop noted in M1-05.
+
+## ADR-023 — Phone sign-in lasts up to one month; web keeps short sessions
+
+**Status:** ACCEPTED (owner decision Q-SEC-2, 2026-12-17; implemented in M1-06). Refines ADR-021 (session lifetime); ADR-014 is unchanged (standard OIDC).
+
+**Decision:**
+- Android and iOS builds request the standard OIDC `offline_access` scope, so a phone stays signed in for at most **30 days from sign-in**, or until the user signs out. Refreshing does not extend it. After 30 days the refresh fails with `invalid_grant` and the user sees the normal "session expired, sign in again" screen; the app does not track the month itself.
+- Keycloak realm: `offline_access` is an **optional** client scope of `school-platform-app` (never a default scope); `offlineSessionMaxLifespanEnabled=true`, `offlineSessionMaxLifespan=2592000`, `offlineSessionIdleTimeout=2592000`. `scripts/check-keycloak-realm.py` allows `offline_access` only as an optional scope on the app client and fails if the maximum lifespan is disabled or above 2592000.
+- The web build never requests `offline_access`: it keeps the normal SSO session (30 min idle, 10 h max) and memory-only tokens (ADR-021), because browsers are often shared or public.
+- Sign-out on a phone must revoke the refresh (offline) token at the server (RFC 7009 revocation, or Keycloak logout with the refresh token). Local clearing still happens first and works offline; if revocation fails, a "pending revoke" record holding only that token in secure storage is retried on the next launch and deleted after success.
+- Locking a user still takes effect on the next request (ADR-016 `ACCOUNT_INACTIVE`, membership checks), whatever the token lifetime.
+
+**Reason:** Owner decision: parents and teachers should not have to sign in (and pay for an SMS OTP after M1-08) every day, but a lost or shared phone must not stay signed in for long. One month bounds the risk; the web stays short-lived.
+
+**Follow-ups:** lost-phone session termination by a school or platform admin (Keycloak admin console "sign out all sessions" until an in-app tool exists); Keycloak refresh-token rotation (Q-SEC-3) is more valuable with long-lived tokens.
+
+## ADR-024 — M1-06 implementation refinements to ADR-021 and ADR-022
+
+**Status:** ACCEPTED (Team Lead, M1-06, 2026-12-17, after independent validation and security review; reversible). Supersedes the `QueuedInterceptor` detail of ADR-021; adds to ADR-022.
+
+**Decision:**
+- `AuthInterceptor` is a plain Dio `Interceptor`. Single-flight refresh lives in `AuthController` (one shared future). A `QueuedInterceptor` deadlocks when the retried request gets a second 401. Requests carry the session generation; a request stamped by an earlier session is rejected, never re-stamped with a newer token.
+- A refresh that completes after sign-out (or any session change) must not leave tokens behind: the result is discarded, local token storage is cleared again, and on phones the newly obtained refresh token is revoked or queued for revocation.
+- Phone revocation queue (ADR-023): the refresh token is queued in secure storage before the revocation call and removed after success; queue updates are serialised. A session lost through `expire()` with a still-valid refresh token is revoked the same way.
+- OIDC network calls have a timeout and fail as a network error; the splash screen offers sign-out after a short delay while a session exists.
+- On web, the pending authorization request (state, nonce, PKCE verifier) is kept in `sessionStorage` across the top-level redirect and deleted after the callback, whether it succeeds or is rejected. Tokens stay in memory only.
+- ADR-022 addition: `/select-school?schoolId=N` may pre-select a school from a link, only through `ActiveSchoolController.select()` and only when `/me` lists it; a link never lifts the denial exclusion, only an explicit choice in the switcher does.
+- The realm sets `defaultDefaultClientScopes` and `defaultOptionalClientScopes` explicitly without `offline_access`, and the checker enforces it, so no built-in or future client gets offline tokens by default.
+
+**Reason:** Findings S6-01 to S6-08 and V6-01 to V6-03 of the M1-06 review. The library saves tokens when a refresh finishes, even after sign-out, so the app must clean up after it.
+
+## ADR-025 — Phone number + SMS OTP sign-in inside Keycloak (M1-08)
+
+**Status:** ACCEPTED; the **Limits** and **Client IP** bullets are SUPERSEDED by ADR-026 (2026-12-18). (Team Lead, 2026-12-18, after architecture review APPROVE WITH CHANGES and security design review PASS WITH CHANGES; owner decisions Q-OTP-1, Q-OTP-3, Q-OTP-4, Q-OTP-5 on 2026-12-18). Implements the owner decisions "Student/guardian sign-in", Q-ONB-7, Q-ID-8 and the approved sign-in follow-ups (`OPEN_QUESTIONS.md`).
+
+**Decision:**
+- **Where:** a small Keycloak extension, Java 21, Maven module `keycloak-extensions/sms-otp/`, compiled against Keycloak 26.8.1 (`keycloak-server-spi`, `keycloak-server-spi-private`, `keycloak-services`, all `provided`; not stable public APIs, so every Keycloak upgrade rebuilds and retests it). Built with the committed wrapper: `backend/mvnw -f keycloak-extensions/sms-otp/pom.xml verify`. Compose builds a Keycloak image with the JAR (multi-stage `build:`: Maven stage, then `quay.io/keycloak/keycloak:26.8.1`), so a missing or broken provider fails the image build instead of starting Keycloak without it. No third-party extension. The Flutter app, the backend and the contract do not change; identity stays `(iss, sub)` (ADR-011, ADR-014).
+- **Flow:** one `Authenticator` + `AuthenticatorFactory` (provider id `phone-otp`) shows both pages (phone, then OTP) and keeps its state in auth-session notes. Realm browser flow `phone-otp-browser` = Cookie ALTERNATIVE, subflow {`phone-otp` REQUIRED} ALTERNATIVE, bound as the realm `browserFlow`; the app client has no flow overrides. No password, username or email form anywhere. `loginWithEmailAllowed=false`; registration form, reset password, remember-me and direct-access grants off. All dev-user `credentials` and `KC_DEV_USER_PASSWORD` are removed.
+- **Phone step:** Indian mobile only (10 digits starting 6–9, optional `+91`/`0`), normalised to E.164 `+91XXXXXXXXXX`. No user lookup happens before the OTP is verified. Every well-formed number gets the same page, text and timing ("OTP sent"), including when a limit blocks the send (the text is then the same "try again later" for every number) (Q-ONB-7a).
+- **OTP:** 6 digits from `SecureRandom`. The auth session stores only `HMAC-SHA256(serverKey, authSessionId ‖ phone ‖ otp)`, the issue time and the attempt count; `serverKey` comes from the environment (`KC_SPI_..._OTP_HMAC_KEY`, required, fail at start-up if missing), never from the session store. Valid 5 minutes, only in the auth session that issued it. A failed attempt is recorded before the comparison (constant-time). 3 wrong tries or a success delete the OTP (single use, no replay).
+- **Limits (owner Q-OTP-1, 2026-12-18; all in the authenticator config in the realm JSON):** per phone: at least 30 s between sends, at most 5 sends per hour and 10 per day; 10 wrong codes in 24 h block sends to that number for 24 h. Per client IP: 100 sends per hour (IPv6 counted per /64). Whole realm: 500 sends per day, after which sending stops (circuit breaker) and an error-level alert line is logged. Counters live in Keycloak's `SingleUseObjectProvider` as fixed-window slots claimed with `putIfAbsent` (no get-then-put), keyed by `HMAC(serverKey, phone)` or IP, never the plain number. OTP failures are not reported to Keycloak's brute-force detector (it would reveal accounts and adds a second lockout path); the extension's own counters are the control. Accepted trade-off: someone spamming a victim's number can block that number for up to 24 h.
+- **Client IP:** `start-dev` uses the socket address. Production must set `proxy-headers=xforwarded` together with `proxy-trusted-addresses` (load balancer only); recorded for the deployment item.
+- **Accounts (owner Q-OTP-3, 2026-12-18):** after the OTP is verified the user is found by the `phone_number` attribute (exact E.164). If none exists, a bare account is created: random username, `phone_number`, enabled, no email, name or password, no school data. Creation takes a lock (`putIfAbsent("create:" + HMAC(phone))`) and searches again after creating. More than one account with the number fails closed with a generic error; an admin runbook fixes duplicates. Disabled accounts cannot sign in. The bare account grants nothing until a school code links it (Q-ONB-5/7); the backend provisions the app user on first `/me` (ADR-016) and the app shows the Q-ONB-7 screen. Keycloak's registration form stays off (Q-ID-8). Accounts with no membership are deleted after N days (follow-up, Q-PRIV-2).
+- **User profile:** the realm import declares the user profile: `phone_number` with pattern `^\+91[6-9]\d{9}$`, editable by admins only (users cannot view-edit it in the account console); email, first and last name not required; unmanaged attributes off; the `VERIFY_PROFILE` and `UPDATE_PROFILE` required actions disabled, so a new account gets its token straight after the OTP. The built-in `phone` client scope is never attached to the app client.
+- **SMS sender interface:** a Keycloak SPI `sms-sender`, one method send(E.164 number, message). There is no default provider: if none is configured, Keycloak start-up fails and no "OTP sent" page is ever shown. Dev provider `log` writes the OTP to the Keycloak log and refuses to start unless Keycloak runs in dev mode and `KC_SPI_SMS_SENDER__LOG__ENABLED=true` (set only in Compose); when another provider is selected the `log` factory stays inactive and does not block start-up. Production uses an MSG91 provider (Q-OTP-2) built with the deployment work once DLT sender and template registration exist, with provider-side spend caps; it never logs request bodies. No real SMS is sent in M1-08.
+- **Logging and privacy:** phone numbers appear in logs only as the last 2 digits (the dev `log` sender's OTP line is the only exception); OTPs are never logged otherwise; Keycloak event details must not record the phone. Error pages never reveal whether a number is registered.
+- **Pages:** FreeMarker templates and `messages_en.properties` under `theme-resources/` in the JAR, on the default login theme with the app name; mobile-friendly; OTP field `inputmode="numeric"` and `autocomplete="one-time-code"`; resend with a 30 s countdown; "Change number"; the number shown masked (`+91 98xxxxxx21`).
+- **Dev users:** the six synthetic users get `phone_number` `+919999900001` … `+919999900006`, no credentials.
+- **Checks:** `scripts/check-keycloak-realm.py` enforces: realm `browserFlow` = `phone-otp-browser` containing the `phone-otp` provider and no password/username form; no client flow overrides; no user `credentials`; `loginWithEmailAllowed=false`; registration, reset and remember-me off; direct grants off; the user-profile rules above; `VERIFY_PROFILE`/`UPDATE_PROFILE` disabled; unique, valid `phone_number` values in the import; with self-test cases for each. Tests: JUnit unit tests (normaliser, HMAC, counters, limits under concurrency) and a Testcontainers Keycloak integration test (`com.github.dasniko:testcontainers-keycloak`) with the real realm JSON and the built provider, driving the flow over HTTP (OTP read from the container log) up to a token; it also covers same response for unknown numbers, limits, duplicates, disabled users, no password form, and no profile form after the OTP. CI gets a job running the module's `verify`.
+
+**Owner-accepted risks (2026-12-18):** SIM swap: phone OTP is the only factor, including for Principal, School Admin and Platform Admin; a second factor for those roles is decided before the pilot (Q-OTP-4). Recycled numbers: links of an account with no sign-in for 90 days are paused until the school re-confirms with a fresh code; built in M2 (Q-OTP-5).
+
+**Reason:** owner decisions: phone + OTP for all roles inside the IdP; OTP first, then the registration check; MSG91 behind an interface. A custom authenticator is small, keeps the app standard-OIDC and avoids a third-party extension.
+
+**Consequences:** the Compose Keycloak is now a locally built image; after a realm change the container must be recreated. Each sign-in after sign-out (`prompt=login`) and each iOS sign-in costs an SMS, and the web costs about one SMS per working day (SSO max 10 h). Production needs MSG91 credentials, DLT registration, spend caps, trusted proxy settings and an SMS-volume alert before go-live.
+
+## ADR-026 — SMS OTP abuse controls and sign-in lockdown (M1-08 security review)
+
+**Status:** ACCEPTED (Team Lead, 2026-12-18; the owner approved the S8-01 proposal and asked for every security finding to be fixed). Supersedes the **Limits** and **Client IP** bullets of ADR-025. Everything else in ADR-025 stands.
+
+**Context:** the M1-08 security review (S8-01 to S8-08) showed two problems:
+- An attacker using about 5 IPs could use up the hard realm budget of 500 SMS a day in seconds. That stopped new sign-ins for every school until the UTC day reset.
+- The proxy setting in ADR-025 let clients choose their own IP.
+
+**Decision:**
+- **Limits per number (unchanged from Q-OTP-1):**
+  - at least 30 s between sends, 5 per hour and 10 per day;
+  - 10 wrong codes in 24 h block the number for 24 h. The block now also refuses guesses on codes issued before it (S8-03).
+  - 100 sends per client IP per hour (IPv6 per /64).
+- **New per-prefix limit:** 300 sends per hour per IPv4 /24 or IPv6 /48.
+- **Realm (S8-01):**
+  - 500 sends a day is now an **alert threshold**, not a stop. It logs one error-level `ALERT` line and turns on the challenge for every send until the UTC day ends.
+  - 5,000 a day is a **hard backstop** against runaway cost.
+  - The SMS provider's spend cap (Q-OTP-2) is the real cost ceiling and must be set at deployment.
+  - All values are in the authenticator config (`realmAlertPerDay`, `realmMaxPerDay`, `prefixMaxPerHour`, `ipChallengeAfterPerHour`, `prefixChallengeAfterPerHour`, `powBits`).
+- **Challenge:**
+  - A send needs a solved proof-of-work challenge when any of these holds: the realm passed its alert threshold, the client IP sent 10 or more in the current hour, or its prefix sent 30 or more.
+  - The page carries a random challenge, single use and stored in the auth session. The browser finds n so that SHA-256(challenge ":" n) starts with 18 zero bits; that takes about 1 to 2 s in Chrome. The browser submits on its own. A missing or wrong solution gets the same page with a new challenge, and no SMS is sent.
+  - The trigger never depends on the number, so it reveals nothing about accounts.
+  - The challenge is self-hosted: no third-party CAPTCHA sees children's or parents' traffic. It raises the cost of bulk sending but does not stop a well-resourced attacker. A third-party CAPTCHA is an open option (Q-OTP-6).
+- **Not done: a lower limit for numbers never seen before.** It would treat known and unknown numbers differently, which reveals which numbers are registered (Q-ONB-7a).
+- **Client IP (replaces ADR-025):** production sets `proxy-headers=xforwarded` with `proxy-trusted-addresses` (load balancer only). The **edge proxy must overwrite `X-Forwarded-For` with the connecting address** (nginx: `proxy_set_header X-Forwarded-For $remote_addr;`), never append to what the client sent; Keycloak uses the leftmost value (S8-02). The deployment smoke test sends a forged `X-Forwarded-For` and confirms the address Keycloak records.
+- **Other sign-in routes (S8-04):** the realm binds `registrationFlow`, `directGrantFlow`, `resetCredentialsFlow` and `firstBrokerLoginFlow` to `deny-all`, a flow with only a REQUIRED `deny-access-authenticator`. A password an admin sets can therefore never be used to get tokens, through any client including `admin-cli`. `scripts/check-keycloak-realm.py` enforces this.
+- **Unique numbers (S8-05):** the user-profile validator `up-unique-phone-number` (in the extension) refuses a `phone_number` that another account holds, on every write through the user profile. Keycloak answers 400 with `phoneNumberInUse`. Sign-in still fails closed on duplicates.
+- **Server key (S8-06):**
+  - Outside dev mode, the HMAC key must be hex of at least 64 characters, or standard base64 of at least 32 bytes (`openssl rand -hex 32`). Values containing `dev_only`, `change_me`, `changeme` or `example` are refused at start-up.
+  - Dev mode keeps accepting any value of 32 or more characters.
+  - Rotating the key invalidates open codes and resets every counter and block.
+- **Dev numbers (S8-07):** `+919999900000` to `+919999909999` (the synthetic dev users) get codes only through the dev `log` sender. With any other sender, the same page is shown and nothing is sent. Production and staging realms must not import the dev users.
+- **Dev sender (V8-01):** the `log` provider refuses to start only when it is the selected provider; otherwise it stays inactive.
+
+**Accepted (S8-08):**
+- Counters live in Keycloak's single-use cache, so a full restart clears them; a rolling restart keeps them.
+- Creating a bare account is logged but raises no Keycloak event.
+- Bare accounts are kept until the Q-PRIV-2 deletion job exists.
+- The SMS has no WebOTP line; that waits for the DLT template.
+- The page shows whether a number is currently rate-limited (never whether it is registered).
+
+**Reason:** owner approval of the S8-01 proposal; security review findings S8-01 to S8-07.
+
+**Consequences:**
+- Under attack, users solve a 1 to 2 s browser challenge instead of losing sign-in. Sign-in needs JavaScript and `crypto.subtle` (https or localhost) while the challenge is on.
+- A determined attacker can still spend up to the hard backstop each day, so the provider spend cap and the alert are required before go-live.

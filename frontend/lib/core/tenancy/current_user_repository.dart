@@ -2,6 +2,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:school_api_client/school_api_client.dart';
 
+import '../auth/auth_controller.dart';
+import '../auth/auth_state.dart';
 import '../errors/api_problem.dart';
 import '../network/api_client_provider.dart';
 
@@ -50,9 +52,38 @@ final Provider<CurrentUserRepository> currentUserRepositoryProvider =
       ),
     );
 
-/// The current user, kept in memory only. Refresh with
-/// `ref.invalidate(currentUserProvider)`.
-final FutureProvider<CurrentUser> currentUserProvider =
-    FutureProvider<CurrentUser>(
-      (Ref ref) => ref.watch(currentUserRepositoryProvider).fetch(),
+/// Thrown instead of calling `/me` when nobody is signed in.
+class NotSignedInException implements Exception {
+  const NotSignedInException();
+
+  @override
+  String toString() => 'NotSignedInException';
+}
+
+/// `GET /me` for one session, kept in memory only.
+///
+/// Keyed by [SessionKey]: a new session (sign-out, expiry, another subject)
+/// is a new provider instance, so a previous user's value can never show
+/// while the new one loads (Riverpod keeps the old value during a reload of
+/// the same instance). Refresh with `ref.invalidate(currentUserProvider)`.
+final currentUserProvider = FutureProvider.autoDispose
+    .family<CurrentUser, SessionKey>(
+      (Ref ref, SessionKey key) =>
+          ref.watch(currentUserRepositoryProvider).fetch(),
     );
+
+/// `/me` of the current session, or null when not signed in (no HTTP call).
+final Provider<AsyncValue<CurrentUser>?> currentUserStateProvider =
+    Provider<AsyncValue<CurrentUser>?>((Ref ref) {
+      final SessionKey? key = ref.watch(sessionKeyProvider);
+      return key == null ? null : ref.watch(currentUserProvider(key));
+    });
+
+/// Loads `/me` for the current session (tests and imperative callers).
+Future<CurrentUser> loadCurrentUser(Ref ref) {
+  final SessionKey? key = ref.read(sessionKeyProvider);
+  if (key == null) {
+    return Future<CurrentUser>.error(const NotSignedInException());
+  }
+  return ref.read(currentUserProvider(key).future);
+}

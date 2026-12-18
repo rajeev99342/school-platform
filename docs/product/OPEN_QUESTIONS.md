@@ -98,3 +98,27 @@ Where a row above says "Decision needed" and this table approves a recommendatio
 | Q-ROLE-3 non-teaching staff permissions (raised in M1-03 design, 2026-12-17) | **DECIDED (owner, 2026-12-17), reversible:** `NON_TEACHING_STAFF` can only read the school profile and their own notifications; no student, guardian, attendance or marks access. More can be added per feature. | — |
 | Q-ID-8 pilot account creation (owner decision, 2026-12-17) | **DECIDED (owner):** pilot users (real people at the pilot school, not the synthetic dev users in the realm import) get their IdP (Keycloak) account through their invitation. When a person opens a valid invitation and confirms their phone number with an SMS OTP, the account is created and linked to the invited membership. Keycloak self-registration stays **off**. Order: (1) the Platform Admin creates the school and invites the Principal (only the Platform Admin may grant `PRINCIPAL`, Q-ROLE-1); the Principal is the first pilot user; (2) the Principal adds the School Admin, teachers and non-teaching staff, and teachers may add staff (Q-ONB-6); (3) students and parents sign up with a teacher join code, which needs teacher approval and parent consent (Q-ONB-5). The Platform Admin login holds no school role (Q-ROLE-2). | — |
 | Q-SEC-1 per-user limit on school-access denials (raised in M1-04 security review, 2026-12-17) | **Proposed default (Team Lead), reversible:** ids are sequential (ADR-018), so a signed-in user could try many `X-School-Id` values. Responses are identical, so probing learns nothing, but add a per-user limit (for example 30 `SCHOOL_ACCESS_DENIED` per minute, then 429) and one audit row per limit breach. Build it in M1-05 or at the gateway. **DEFERRED (owner, 2026-12-17):** not built in M1-05; add it later, at the gateway or in M5-03 (load, security and observability hardening). | M5-03 or infrastructure |
+
+## Raised in the M1-06 design (2026-12-17)
+
+Source: architecture and security design reviews for M1-06 (ADR-021, ADR-022). M1-06 uses the defaults below; all are reversible.
+
+| ID | Question | Default used now | Decision needed |
+|---|---|---|---|
+| Q-SEC-2 | Session lifetime on mobile (shared family phones, children's data) | Keep the realm values: access token 5 min, SSO idle 30 min, SSO max 10 h; no `offline_access`. Users sign in again (SMS OTP after M1-08) after 30 min idle or each working day. | **DECIDED (owner, 2026-12-17):** phones stay signed in up to **one month** from sign-in or until sign-out (`offline_access`, max 30 days); the web keeps short sessions. Logout revokes the token at the server. See ADR-023. |
+| Q-SEC-3 | Refresh-token rotation at Keycloak (`revokeRefreshToken`) | Off. The app never implements rotation (CLAUDE.md). | Owner/Team Lead: does the CLAUDE.md rule also forbid rotation done by Keycloak? RFC 9700 recommends it for public clients |
+| Q-SEC-4 | Extra shared-device protections | None: no in-app idle lock; recent-apps screenshots not blanked | Owner: app idle lock, Android FLAG_SECURE / iOS privacy overlay (affects screenshots) |
+| Q-SEC-5 | Production redirect URIs | Placeholder private-use scheme `com.acme.schoolplatform` (ADR-014) | Owner, before release: final scheme or App Links / Universal Links domain; production realm with https-only URIs and `sslRequired=all` |
+| Q-OPS-2 | Flutter Web hosting headers | Documented requirement, enforced at deployment (M5): CSP `default-src 'self'` with API and issuer origins in `connect-src`, `frame-ancestors 'none'`, `Referrer-Policy: no-referrer`, `nosniff`, HSTS, `no-store` on the callback page, CanvasKit and fonts self-hosted | Confirm at the first web deployment |
+
+## Raised in the M1-08 design (2026-12-17)
+
+| ID | Question | Team Lead default (reversible) | Status |
+|---|---|---|---|
+| Q-OTP-1 | OTP and send limits | 6 digits; valid 5 min; 3 wrong tries per OTP; +91 mobiles only. | **DECIDED (owner, 2026-12-18, "suggested limits"):** per phone 30 s between sends, 5/hour, 10/day; 10 wrong codes in 24 h block the number for 24 h; per IP 100/hour; whole app 500 SMS/day, then sending stops and an alert fires. All configurable. A spammed victim number may be blocked up to 24 h (accepted). |
+| Q-OTP-3 | Account for an unknown number after a verified OTP | Create a bare IdP account (phone only). | **DECIDED (owner, 2026-12-18):** yes, a bare account with no school or data; it grants nothing until a school code links it; parent consent still gates any student record. Accounts with no membership are deleted after N days (Q-PRIV-2 follow-up). |
+| Q-OTP-4 | Second factor for Principal, School Admin, Platform Admin (SIM-swap risk) | Not in M1-08. | **DECIDED (owner, 2026-12-18):** not now; decide before the pilot goes live. Risk accepted until then. |
+| Q-OTP-5 | Recycled phone numbers | Re-confirm after inactivity. | **DECIDED (owner, 2026-12-18):** if an account has not signed in for 90 days, its school links pause until the school re-confirms with a fresh code. Built in M2. |
+| Q-OTP-2 | Production SMS provider | MSG91 (approved recommendation), behind the `sms-sender` interface; built with deployment once DLT sender and templates are registered. Dev uses the log-only sender. | OPEN until deployment |
+| Q-OTP-6 | Third-party CAPTCHA on the phone page | Not now: the self-hosted proof-of-work challenge (ADR-026) keeps traffic away from third parties. Revisit if abuse continues after go-live; a vendor would need a privacy review (children's data). | OPEN (proposed default recorded, 2026-12-18) |
+

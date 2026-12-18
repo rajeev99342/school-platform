@@ -17,8 +17,11 @@
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
+  <!-- Never send the URL (it may briefly hold an authorization code) to
+       other origins (ADR-021). -->
+  <meta name="referrer" content="no-referrer">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="description" content="School Platform">
 
   <!--
     Uncomment the tag below to lay the app out underneath the parts of the
@@ -41,7 +44,7 @@
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>school_platform</title>
+  <title>School Platform</title>
   <link rel="manifest" href="manifest.json">
 </head>
 <body>

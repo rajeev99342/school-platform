@@ -1,6 +1,6 @@
 # Implementation Status
 
-**Current phase:** M1 IN PROGRESS. M0 COMPLETE: tagged `milestone-m0-complete` at `9f11aefe717424902b1c3b21c3d3182c49fe8c0b` on 2026-12-16. M1-01 COMPLETE (commit `787c49b`). M1-07 COMPLETE (2026-12-17). M1-02, M1-03, ADR-018 and M1-04 COMPLETE (2026-12-17, commit `30fa071`). M1-05 COMPLETE (2026-12-17, committed on feature/m1-identity at the owner's request). Next: M1-06 (on hold by the owner).
+**Current phase:** M1 IN PROGRESS. M0 COMPLETE: tagged `milestone-m0-complete` at `9f11aefe717424902b1c3b21c3d3182c49fe8c0b` on 2026-12-16. M1-01 COMPLETE (commit `787c49b`). M1-07 COMPLETE (2026-12-17). M1-02, M1-03, ADR-018 and M1-04 COMPLETE (2026-12-17, commit `30fa071`). M1-05 COMPLETE (2026-12-17, committed on feature/m1-identity at the owner's request). M1-06 COMPLETE (2026-12-17; its known defect V6-06 was fixed by M1-06a). M1-08 IMPLEMENTED AND VALIDATED (2026-12-18, independent validator PASS WITH NOTES; V8-01 and V8-03 fixed); taken before M1-06a (the owner asked to resume M1-08). M1-06a COMPLETE (2026-12-18, independent validator PASS WITH NOTES). M1-08 security review PASS WITH NOTES (2026-12-18); S8-01 to S8-07 fixed (ADR-026). M1-08 COMPLETE (owner browser check 2026-12-18). All M1 plan items are ticked; M1 still needs its milestone review and tag (see "M1 open items"). **M2 started on 2026-12-18 by owner override** (see Prerequisite overrides).
 **Application code status:** Foundation only. No school business workflows are implemented.
 
 | ID | Status | Notes |
@@ -459,9 +459,142 @@ The review is in `docs/reviews/milestones/m0/2026-12-16/` (`REVIEW.md`, `REMEDIA
 - S-07 (INFO): document `Cache-Control: no-store` on the `Unauthorized` response in the contract.
 - Q-SEC-1 rate limit: deferred to M5-03 or infrastructure (owner).
 
+## 2026-12-17 — M1-06 Flutter sign-in, school switcher, role-aware shell, session expiry and logout: COMPLETE (known defect V6-06 fixed by M1-06a on 2026-12-18)
+
+**Mode:** general-purpose subagents following `.claude/agents/<role>.md`, Team Lead relaying (project agent types not loaded in this session; Agent Teams unavailable). Specialists: flutter-implementer (build + 3 fix rounds), build-diagnostics, security-reviewer, independent-validator (3 rounds, the maximum).
+**Design:** ADR-021 (OIDC client, token storage, AuthInterceptor), ADR-022 (routing and guards), ADR-023 (owner decision Q-SEC-2: phones request `offline_access`, up to 30 days; web keeps short sessions), ADR-024 (refinements after review). Library pin: `oidc` 5.0.2 (`pubspec.lock`; `oidc_core` 4.0.0, `oidc_web_core` 1.2.2).
+**Owner decision on closure (2026-12-17):** after the third and final validation cycle failed on V6-06, the owner chose "commit now, fix later". M1-06 is committed with V6-06 open as follow-up item M1-06a.
+
+**Team Lead-approved exemptions:** no contract, backend or database change (M1-06 consumes `GET /me` from M1-05 through the generated SDK). Changes outside `frontend/`: `infra/keycloak/realm-school-platform.json` (ADR-023 offline sessions, explicit realm default scopes) and `scripts/check-keycloak-realm.py` (enforces them).
+
+**Changes (by owner):**
+- flutter-implementer: `lib/app/` (routes, route guards, role navigation, pending location, router); `lib/core/auth/` (config, state, controller, providers, `OidcClient` port, `oidc` library adapter, token store, web callback); `core/storage`, `core/platform`, `core/network/auth_interceptor.dart`, `core/network/school_access_denied_interceptor.dart`, `core/tenancy/active_role_controller.dart`, `core/tenancy/school_preference_store.dart`, `core/errors/error_messages.dart`, `core/l10n/strings.dart`; features sign_in, school_switcher, shell, dashboard, platform_admin; welcome feature removed. Android: manifest (no backup, data extraction rules), gradle, `MainActivity` → `FlutterFragmentActivity`. `web/index.html` no-referrer meta. Realm and checker as above. Tests in `test/app`, `test/core/auth`, `test/core/network`, `test/security`, `test/support`.
+- Team Lead: ADR-021..024, `OPEN_QUESTIONS.md` (Q-SEC-2 decided; Q-SEC-3/4/5, Q-OPS-2 open), `LOCAL_SETUP.md`, `flutter-structure.md`, `BUILD-DIAGNOSTICS.md` (BD-002), PRD §22.2.1 (environment files, owner request), this entry, plan tick.
+
+**Acceptance criteria and evidence:**
+| Criterion | Evidence | Result |
+|---|---|---|
+| FR-IDENT-01: OIDC Code + PKCE, no password storage, system browser only | adapter config; `security/no_secret_logging_test.dart`; validator scripted flow against Compose Keycloak (PKCE S256 required, password/implicit grants refused, code replay `invalid_grant`) | PASS |
+| FR-IDENT-03: role-aware UI; school switch refreshes `/me` and dashboard | `app_flow_test.dart`, `active_school_controller_test.dart` | PASS |
+| ADR-021 token storage (secure storage on phones, memory on web) | `token_store.dart`; compiled web JS has 0 `localStorage` / `offline_access` references | PASS |
+| ADR-021 AuthInterceptor and 401/refresh rules | `auth_interceptor_test.dart` (single shared refresh, one retry, stale-generation reject) | PASS |
+| ADR-021 sign-out and `SessionKey` reset (M1-05 S-03) | `auth_controller_test.dart`; race probes P1–P4 | PASS |
+| ADR-022 redirect order, route groups, pending-location sanitising, error UI by code | `route_guards_test.dart`, `app_flow_test.dart` | PASS |
+| `SCHOOL_ACCESS_DENIED` handling, no auto-retry loop (M1-05 follow-up) | `app_flow_test.dart`, `denialThenFreshMeReArmsTheRefetchWithoutSelect`, `aLinkNeverLiftsADenial` | PASS |
+| ADR-023 phone/web sessions and realm | realm checker + self-test (13 negative cases); live Keycloak: web refresh 1800 s, phone offline 2592000 s, no client gets `offline_access` by default | PASS |
+| ADR-024: no tokens survive a refresh that lands after any session change | V6-04 fixed (sign-out case); V6-06 fixed by M1-06a (2026-12-18, validator PASS WITH NOTES) | PASS |
+| Browser end-to-end sign-in (web) | no browser in this environment | NOT VERIFIED |
+| Android / iOS build and sign-in | no Android SDK; no macOS (BD-002) | NOT VERIFIED |
+
+**Commands (real exit codes, Team Lead final run, 2026-12-17):** `scripts/verify-contract-sync.sh`: exit 0. `python3 -I scripts/check-keycloak-realm.py`: exit 0; `--self-test`: exit 0. `cd frontend && dart format --output=none --set-exit-if-changed lib test`: exit 0; `flutter analyze`: exit 0; `flutter test`: exit 0, 157 tests. Validator round 3: release web build with the five https defines exit 0. Backend `mvnw test` not rerun: no backend, contract or database file changed (last run 286 tests, exit 0, M1-05).
+
+**Verdicts:** build-diagnostics PASS (BD-002 P3 BLOCKED: Android/iOS not built). security-reviewer PASS WITH NOTES (S6-01 MEDIUM and S6-02..S6-06, S6-08 fixed; S6-07 INFO noted). independent-validator round 1 PASS WITH NOTES (V6-01..V6-03 fixed), round 2 PASS WITH NOTES (V6-04, V6-05 fixed), round 3 FAIL (V6-06 MEDIUM, owner accepted as follow-up; V6-07 LOW open).
+
+**Follow-ups:**
+- **M1-06a (V6-06, MEDIUM, owner-accepted known defect):** if a token refresh hangs for more than 20 s across a sign-out and a full interactive sign-in by another user on the same device, the late response makes the library store the previous user's session; the new session then sends the previous user's access token until its next refresh, and the late refresh token is not revoked. Fix: `signIn()` must not start while a library refresh is still running after `waitForPendingRefresh()` times out (show the failure banner), and `_onSessionStored` must also act while signed in, discarding and revoking any stored session that is not the current one. Make the test fake's `waitForPendingRefresh` time-limited like the real client. ADR-024's second bullet is not met for this case until then.
+  - **Implemented 2026-12-18, independent validation pending:** `waitForPendingRefresh()` now returns whether the client is idle, and `signIn()` shows the failure banner instead of signing in while a refresh is still running. `OidcLibraryClient` keeps a session counter, raised by `clearLocal` and `signIn`, and reports a refresh that finishes under an older counter on `staleSessionStored`. `AuthController` discards and revokes such a session in every state. The test fake now has a time-limited wait like the real client. Checks run: `cd frontend && dart format --output=none --set-exit-if-changed lib test` (0 changed), `flutter analyze` (no issues), `flutter test` (159 passed).
+- V6-07 (LOW): DONE 2026-12-18. Test "sign-in waits until a late session is fully discarded before the new interactive sign-in starts (V6-07)".
+- BD-002: build and sign in on Android (SDK host or CI) and iOS (macOS).
+- Browser end-to-end sign-in on web (manual steps in `LOCAL_SETUP.md`).
+- S6-07 (INFO): web/phone `offline_access` split is client-enforced; a separate web client would enforce it server-side (new ADR if wanted).
+- Owner questions open: Q-SEC-3 (rotation), Q-SEC-4 (app lock), Q-SEC-5 (production redirect scheme), Q-OPS-2 (web hosting headers).
+- DONE (2026-12-17, Team Lead, config only, no code): environment files per PRD §22.2.1: `frontend/config/{local.web,local.mobile,prod.web.example,prod.mobile.example}.json` + README, `.env.prod.example`, `.gitignore` (real prod files ignored). Check: `flutter build web --release --dart-define-from-file=config/prod.web.example.json`: exit 0; `flutter run -d chrome` with `config/local.web.json` used for the owner's manual test.
+
+## 2026-12-18 — M1-08 Phone number + SMS OTP sign-in inside Keycloak: COMPLETE
+
+**Design:** ADR-025 (ACCEPTED 2026-12-18 after architecture review APPROVE WITH CHANGES and security design review PASS WITH CHANGES; owner decisions Q-OTP-1, Q-OTP-3, Q-OTP-4, Q-OTP-5). Q-OTP-2 (production SMS provider, MSG91) stays open until deployment; no real SMS is sent.
+
+**Team Lead-approved exemptions:** no contract, backend, database or Flutter change. The app stays standard OIDC (Code + PKCE); identity stays `(iss, sub)` (ADR-011, ADR-014). Only the Keycloak page the app opens changes.
+
+**Changes:**
+- `keycloak-extensions/sms-otp/` (new Maven module, Java 21, Keycloak 26.8.1 `provided`): `phone-otp` authenticator and factory, `sms-sender` SPI with the dev-only `log` provider, phone normaliser, HMAC OTP hashing, limits and counters (`OtpLimiter`, `SlotCounter`), account find/create (`PhoneAccounts`), FreeMarker pages and messages; Dockerfile (Maven stage, then Keycloak with the JAR and `kc.sh build`).
+- `infra/keycloak/realm-school-platform.json`: browser flow `phone-otp-browser` with the limits config, login with email / reset password / remember-me off, declarative user profile with admin-only `phone_number`, VERIFY_PROFILE and UPDATE_PROFILE disabled, dev users with `+919999900001..06` and no credentials.
+- `compose.yaml` builds the Keycloak image; `.env.example`: `KC_DEV_USER_PASSWORD` replaced by `KC_OTP_HMAC_KEY`.
+- `scripts/check-keycloak-realm.py`: ADR-025 rules (browser flow, no password forms, no client flow overrides, no credentials, realm flags, user profile, required actions, unique valid dev numbers, no `phone` scope); 18 new self-test cases (31 in total).
+- `.github/workflows/ci.yml`: new `keycloak-extension` job (module `verify` incl. the integration test, and the Compose image build); the realm self-test now runs in the `contract` job.
+- Docs: ADR-025, `OPEN_QUESTIONS.md` (Q-OTP-1..5), `LOCAL_SETUP.md` (phone sign-in in dev), this entry.
+
+**Acceptance criteria and evidence:**
+| Criterion | Evidence | Result |
+|---|---|---|
+| Phone + OTP is the only sign-in; no password/username/email form | `PhoneOtpFlowIT.devUserSignsInWithPhoneAndOtpAndGetsTokens` (no password or username field); realm checker | PASS |
+| Dev user signs in and gets tokens with the fixed `sub` (Code + PKCE) | same test: token exchange, `sub` `...0003` | PASS |
+| Same page for known and unknown numbers (Q-ONB-7a) | `unknownNumberGetsTheSamePagesAndABareAccount` (pages equal after removing per-session ids) | PASS |
+| Unknown number gets a bare account after the OTP, no profile form (Q-OTP-3) | same test: redirect with code straight after the OTP; `u-` username, only `phone_number`, no email, no credentials, one account per number | PASS |
+| Invalid number refused without sending | `invalidNumberIsRejectedWithoutSending`; `PhoneNumbersTest` (28) | PASS |
+| 3 wrong codes delete the OTP; single use | `threeWrongCodesDeleteTheOtp`; `OtpLimiterTest` | PASS |
+| Limits (Q-OTP-1): 30 s resend, per phone/IP/realm, generic text | `resendWithinThirtySecondsIsRefusedWithTheGenericText` (no second SMS); `OtpLimiterTest` (13), `SlotCounterTest` (24, incl. concurrency) | PASS |
+| Disabled accounts and duplicate numbers fail closed | `disabledAccountCannotSignIn`, `twoAccountsWithOneNumberFailClosed` | PASS |
+| OTP stored only as HMAC; key required | `OtpHasherTest` (6); start-up refuses without the key / sender | PASS |
+| Compose Keycloak builds and loads the extension | `docker compose build keycloak` + `up --wait`: healthy; login page shows the phone form, no password field; log shows the dev sender warning | PASS |
+| Browser end-to-end sign-in from the Flutter app | owner manual check 2026-12-18 (dev.school.admin, phone OTP, /me 200) | PASS |
+
+**Commands (real exit codes, Team Lead, 2026-12-18):** `backend/mvnw -B -ntp -f keycloak-extensions/sms-otp/pom.xml verify`: exit 0 (74 unit tests, 7 integration tests against Keycloak 26.8.1 in Testcontainers). `python3 scripts/check-keycloak-realm.py`: exit 0; `--self-test`: exit 0 (31 negative cases). `docker compose build keycloak && docker compose up -d --force-recreate --wait keycloak`: exit 0, healthy. Backend, frontend and contract checks not rerun: no file under `backend/`, `frontend/` or `contracts/` changed.
+
+**Independent validation (2026-12-18, read-only validator; it reran every check itself):**
+- Results: frontend format, analyze and test exit 0. `./mvnw -q test` exit 0. Keycloak module `verify` exit 0 (74 unit and 7 integration tests). Docker image build exit 0. `verify-contract-sync.sh` exit 0. Realm checker and its self-test exit 0.
+- **M1-08: PASS WITH NOTES.** Browser sign-in NOT VERIFIED. DLT provider deferred by ADR-025 (Q-OTP-2).
+- **M1-06a: PASS WITH NOTES.** No cross-user race left.
+
+Findings:
+- **V8-01 MEDIUM, FIXED.** `LogSmsSenderFactory` refused to start whenever `KC_SPI_SMS_SENDER__LOG__ENABLED` was not `true`, even when another provider was selected. Keycloak loads every provider factory, so a production start with a real provider would have aborted. Now it refuses only when `log` is the selected provider; otherwise it stays inactive and `create()` throws. Test: `LogSmsSenderFactoryTest` (5 cases: other provider, no provider, selected in production, selected in dev without the flag, selected in dev with the flag).
+- **V8-02 LOW, open.** No automated test for the 5-minute expiry or for full numbers absent from logs. Both are covered only by code review.
+- **V8-03 LOW, FIXED.** ADR-025 named the flag `KC_SPI_SMS_SENDER_LOG_ENABLED`. It is now `KC_SPI_SMS_SENDER__LOG__ENABLED`, with a note on the inactive factory.
+- **V8-04 INFO.** After the 10-failure block, the current OTP keeps its remaining tries (at most 2).
+- **V6a-01 LOW, partly addressed.** Added a real-client test showing `waitForPendingRefresh()` reports idle with no refresh running. The epoch and stale-store path of the real `OidcLibraryClient` is still covered only through the test fakes: driving a real library refresh needs a validly signed ID token.
+- **V6a-02 LOW, accepted.** The fake's wait limit is an opt-in hook (`waitLimitFires`), so tests stay fast. The controller test for the limit uses it.
+- **V6a-03 LOW, by design.** A refresh that never finishes blocks sign-in (failure banner) until the app restarts.
+- **V6a-04 INFO.** A stale event while Authenticating would fail safe as a sign-out. It cannot happen today because of the idle check.
+
+**Commands after the fixes (Team Lead, 2026-12-18):**
+- `cd frontend && dart format --output=none --set-exit-if-changed lib test && flutter analyze && flutter test`: exit 0, 160 tests.
+- `backend/mvnw -B -ntp -f keycloak-extensions/sms-otp/pom.xml verify`: exit 0.
+- A Docker production start with `KC_SPI_SMS_SENDER__PROVIDER=msg91` was attempted. It stops earlier, at Keycloak's own "Failed to find provider msg91", because no MSG91 provider exists yet. The V8-01 fix is therefore proven by the unit test, not by a container start.
+
+**Security review (2026-12-18, read-only security reviewer):**
+- What it ran: `keycloak-extensions/sms-otp` `verify`, exit 0 (86 tests). It also probed a throwaway Keycloak built from the dev image over HTTP.
+- **Verdict: PASS WITH NOTES. Not production-ready until S8-01 and S8-02 are fixed.**
+- **Found sound:** OTP generation, storage and comparison; binding to the session, tab and phone; atomic tries across a cluster; no account enumeration; template escaping; reset, registration and account console closed; no full numbers or OTPs in logs; secrets and start-up checks.
+
+| ID | Severity | Finding | Status |
+|---|---|---|---|
+| S8-01 | HIGH | The realm-wide limit of 500 SMS a day can be used up from about 5 IPs in seconds. That stops new SMS sign-ins for every school for the rest of the UTC day. Proposed: a soft threshold with an alert and a challenge, plus limits per prefix (/24, /48) and for numbers not seen before. | FIXED (ADR-026): 500/day is now an alert plus a challenge for every send, with a 5,000 hard backstop; 300/h per /24 or /48; challenge after 10/h per IP or 30/h per prefix |
+| S8-02 | MEDIUM | ADR-025's proxy setting (`xforwarded` + trusted proxies) still takes the leftmost X-Forwarded-For value, which the client controls, when the load balancer appends to the header. The per-IP limit can then be bypassed. Fix: the edge proxy must overwrite the header; add a smoke test. | FIXED in the decision (ADR-026: the edge proxy must overwrite X-Forwarded-For; deployment smoke test). Applied at deployment |
+| S8-03 | LOW | The 10-failure block stops sends but not guesses on codes already issued: about 30 guesses a day per number instead of about 12. | FIXED: a blocked number takes no more guesses |
+| S8-04 | LOW | Direct grant, reset, first-broker and registration flows are left on Keycloak defaults, and `admin-cli` allows password grants. A password set by an admin would bypass phone OTP. | FIXED: the four flows are bound to `deny-all`; checker enforced; IT shows password grants are denied for `admin-cli` and the app |
+| S8-05 | LOW | `phone_number` is not checked for uniqueness on write. Duplicates lock both accounts out. | FIXED: `up-unique-phone-number` validator; IT shows create and update are refused (400 `phoneNumberInUse`) |
+| S8-06 | LOW | The published dev HMAC key is accepted outside dev, and the key check counts characters, not entropy. | FIXED: outside dev mode the key must be 32+ random bytes (hex/base64), and example values are refused |
+| S8-07 | LOW | The dev users have real-format Indian numbers; nothing stops them being used with a real SMS provider. | FIXED: the dev range gets codes only through the `log` sender |
+| S8-08 | INFO | Counters are lost on a full restart; no audit event when a bare account is created; bare accounts are kept until Q-PRIV-2; no WebOTP line in the SMS; the page shows whether a number is rate-limited. | ACCEPTED in ADR-026 |
+
+**Security fixes (2026-12-18, Team Lead; the owner approved the S8-01 proposal and asked for all findings to be fixed):** see ADR-026.
+- New code: `ProofOfWork`, `UniquePhoneNumberValidator`, the `phone-otp-pow.ftl` challenge macro, prefix and alert logic in `OtpLimiter`, the strict key check in `OtpHasher`, and the dev-range guard.
+- The IT `twoAccountsWithOneNumberFailClosed` is replaced by `aSecondAccountWithTheSameNumberIsRefusedOnWrite`. Duplicates can no longer be created through the admin API, so the fail-closed sign-in path for duplicates stays as defence in depth and is covered by code review only.
+
+Commands:
+- `backend/mvnw -B -ntp -f keycloak-extensions/sms-otp/pom.xml verify`: exit 0. That is 89 unit tests (new `ProofOfWorkTest`; prefix, alert, challenge and block tests in `OtpLimiterTest`; key tests in `OtpHasherTest`; dev range) and 9 ITs against Keycloak 26.8.1. New ITs: the challenge after the IP threshold (no SMS without a solution, a wrong solution refused, a solved one sent), duplicate numbers refused on write, and password grants denied for `admin-cli` and the app.
+- `python3 scripts/check-keycloak-realm.py`: exit 0. `--self-test`: exit 0 (37 negative cases).
+- Browser solver: the rendered `phone-otp-pow.ftl` script ran in headless Google Chrome against a local test server. It solved an 18-bit challenge and auto-submitted `phone`, `pow` and `send` in about 2 s, Chrome start-up included. The solution was checked independently: 19 zero bits.
+
+**Owner manual check (2026-12-18):** Flutter web sign-in through the phone OTP pages works (see M1 open items, item 1). **M1-08 COMPLETE.** Previously still to do: a Flutter web sign-in through the new pages; production items stay with deployment (MSG91 provider, DLT, spend caps, `proxy-headers`/trusted proxies, SMS-volume alert).
+
+## M1 open items (deferred by the owner, 2026-12-18)
+
+The owner chose to start M2 now and do these later. M1 is not closed and not tagged until items 1 to 3 are done.
+
+1. ~~Manual browser sign-in on Flutter web~~ **DONE 2026-12-18 by the owner.** Phone OTP sign-in as `dev.school.admin` (+919999900002) through the new pages at http://localhost:3000, against the Keycloak image with all S8 fixes; `/me` returned 200 and the admin shell loaded. The owner confirmed "it's working".
+2. ~~Tick M1-08~~ **DONE 2026-12-18.**
+3. **M1 milestone review and release check** (`/review-milestone M1`, `/release-readiness M1`). Then, with owner approval, the `milestone-m1-complete` tag. PR #2 merge by the owner.
+4. **V8-02 (LOW):** an automated test for the 5-minute OTP expiry (e.g. an IT that lowers `otpTtlSeconds`), and a log scan showing no full numbers outside `[DEV SMS]` lines.
+5. **V6a-01 (LOW):** a real-client test for the `OidcLibraryClient` epoch and stale-store path.
+6. **BD-002:** build and sign in on Android (an SDK host or CI) and iOS (macOS).
+7. **Owner questions:** Q-SEC-3 (token rotation), Q-SEC-4 (app lock), Q-SEC-5 (production redirect scheme) and Q-OPS-2 (web hosting headers). None of them blocks M2.
+8. **Before go-live** (deployment items, ADR-026): the MSG91 provider with a spend cap, the SMS alert routing, and an edge proxy that overwrites `X-Forwarded-For`, checked by a smoke test.
+
 ## Prerequisite overrides
 
 | Date | Target | What was missing | Owner's reason |
 |---|---|---|---|
 | 2026-12-17 | M1-07 (before M1-02..M1-06) | M1-02..M1-06 not ticked (plan order) | Owner chose "skip the review and continue" with M1-07 next, because M1-02 needs the `users` table that M1-07 creates. Not a milestone-gate override: M0 is complete and tagged. |
+| 2026-12-18 | M2 (before M1 is closed) | M1-08 not ticked (manual browser sign-in pending); no M1 milestone review; no `milestone-m1-complete` tag | Owner said "continue with M2" and deferred the remaining M1 items (listed under "M1 open items"). M1-01 to M1-07 and M1-06a are ticked; M1-08 is validated and security-fixed. |
 

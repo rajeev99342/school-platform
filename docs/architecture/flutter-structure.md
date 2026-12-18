@@ -93,7 +93,14 @@ Use immutable view state and unidirectional data flow. The Flutter documentation
 - `/admin/*`: school setup, users, students, staff, academics, reports, configuration.
 - `/principal/*`: attendance overview, academic progress, school announcements, teacher/class dashboards.
 
+- `/staff/*`: non-teaching staff (`NON_TEACHING_STAFF`): school profile and own notifications only (Q-ROLE-3).
+- `/platform`: platform admin only (placeholder; never shows school data).
+
+Each role shell has `/<role>/account`. Gate routes (M1-06, ADR-022): `/splash`, `/sign-in`, `/auth/callback` (web), `/account-blocked`, `/no-school-access`, `/not-available`, `/error`, `/select-school` (optional `?schoolId=`, applied only through `ActiveSchoolController.select()`). The redirect order is in `app/route_guards.dart` (`redirectFor`).
+
 A user with multiple roles can select a role/context. Hiding a route in Flutter is for usability only; Quarkus enforces authorization independently.
+
+Core modules added in M1-06: `core/auth` (OIDC port, session state, token stores; ADR-021/023), `core/storage`, `core/platform`, `core/l10n`, `core/errors/error_messages.dart`; feature folders `shell` and `platform_admin`.
 
 ## Offline behavior
 
