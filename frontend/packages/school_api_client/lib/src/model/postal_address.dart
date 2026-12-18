@@ -15,7 +15,7 @@ part 'postal_address.g.dart';
 /// * [line2] 
 /// * [city] 
 /// * [district] 
-/// * [state] - ISO 3166-2:IN subdivision code without the `IN-` prefix, for example KA for Karnataka or DL for Delhi.
+/// * [state] - A current ISO 3166-2:IN subdivision code without the `IN-` prefix, for example KA for Karnataka or DL for Delhi. Post-2023 codes apply (for example CG, OD, TS, UK, DH); the server checks the value against that list and returns 400 VALIDATION_FAILED for any other code.
 /// * [pinCode] - Six-digit Indian PIN code.
 /// * [mapUrl] - An https link to a map location.
 @BuiltValue()
@@ -32,7 +32,7 @@ abstract class PostalAddress implements Built<PostalAddress, PostalAddressBuilde
   @BuiltValueField(wireName: r'district')
   String? get district;
 
-  /// ISO 3166-2:IN subdivision code without the `IN-` prefix, for example KA for Karnataka or DL for Delhi.
+  /// A current ISO 3166-2:IN subdivision code without the `IN-` prefix, for example KA for Karnataka or DL for Delhi. Post-2023 codes apply (for example CG, OD, TS, UK, DH); the server checks the value against that list and returns 400 VALIDATION_FAILED for any other code.
   @BuiltValueField(wireName: r'state')
   String? get state;
 

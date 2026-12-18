@@ -34,7 +34,7 @@ class SchoolProfileScreen extends ConsumerWidget {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           key: const Key('campus-action-message'),
-          content: Text(apiFailureMessage(failure)),
+          content: Text(next.message ?? apiFailureMessage(failure)),
           action: next.offerReload
               ? SnackBarAction(
                   label: Strings.reload,

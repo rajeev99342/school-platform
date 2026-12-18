@@ -22,10 +22,10 @@ part 'school_profile.g.dart';
 /// * [managementType] 
 /// * [affiliationNumber] 
 /// * [udiseCode] - 11-digit UDISE+ code. Not unique across schools for now (Q-M2-2).
-/// * [establishedYear] 
+/// * [establishedYear] - 1800 or later and at most the current year (server-checked); the schema maximum 2100 is the database bound.
 /// * [mediumOfInstruction] 
 /// * [contactPhone] - E.164, for example +919876543210.
-/// * [contactEmail] 
+/// * [contactEmail] - An email address whose domain contains a dot (server-checked).
 /// * [website] 
 /// * [timezone] - Exact IANA region id, for example Asia/Kolkata.
 /// * [defaultLanguage] - Always `en` in this version (owner decision; ADR-027).
@@ -62,6 +62,7 @@ abstract class SchoolProfile implements Built<SchoolProfile, SchoolProfileBuilde
   @BuiltValueField(wireName: r'udiseCode')
   String? get udiseCode;
 
+  /// 1800 or later and at most the current year (server-checked); the schema maximum 2100 is the database bound.
   @BuiltValueField(wireName: r'establishedYear')
   int? get establishedYear;
 
@@ -72,6 +73,7 @@ abstract class SchoolProfile implements Built<SchoolProfile, SchoolProfileBuilde
   @BuiltValueField(wireName: r'contactPhone')
   String? get contactPhone;
 
+  /// An email address whose domain contains a dot (server-checked).
   @BuiltValueField(wireName: r'contactEmail')
   String? get contactEmail;
 

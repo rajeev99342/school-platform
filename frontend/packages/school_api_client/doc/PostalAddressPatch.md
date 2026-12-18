@@ -12,7 +12,7 @@ Name | Type | Description | Notes
 **line2** | **String** |  | [optional] 
 **city** | **String** |  | [optional] 
 **district** | **String** |  | [optional] 
-**state** | **String** | ISO 3166-2:IN suffix (`^[A-Z]{2}$`); empty string clears it. | [optional] 
+**state** | **String** | A current ISO 3166-2:IN subdivision suffix (`^[A-Z]{2}$`; post-2023 codes such as CG, OD, TS, UK, DH), checked by the server against that list; empty string clears it. | [optional] 
 **pinCode** | **String** | Six-digit PIN code (`^[1-9][0-9]{5}$`); empty string clears it. | [optional] 
 **mapUrl** | **String** | An https URL; empty string clears it. | [optional] 
 

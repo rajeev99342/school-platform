@@ -20,10 +20,10 @@ part 'school_profile_patch.g.dart';
 /// * [managementType] 
 /// * [affiliationNumber] - Empty string clears it.
 /// * [udiseCode] - Exactly 11 digits (`^[0-9]{11}$`); empty string clears it.
-/// * [establishedYear] - 1800 or later (the database also bounds it at 2100).
+/// * [establishedYear] - 1800 or later and at most the current year (server-checked); the schema maximum 2100 is the database bound.
 /// * [mediumOfInstruction] - Empty string clears it.
 /// * [contactPhone] - E.164 (`^[+][1-9][0-9]{7,14}$`); empty string clears it.
-/// * [contactEmail] - An email address (the server applies its email syntax check); empty string clears it.
+/// * [contactEmail] - An email address whose domain contains a dot (`^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$`, server-checked); empty string clears it.
 /// * [website] - An http or https URL; empty string clears it.
 /// * [timezone] - Exact IANA region id, for example Asia/Kolkata. Offsets and offset-style ids (+05:30, UTC+5, GMT+5) and ids that differ only in case are refused.
 @BuiltValue()
@@ -55,7 +55,7 @@ abstract class SchoolProfilePatch implements Built<SchoolProfilePatch, SchoolPro
   @BuiltValueField(wireName: r'udiseCode')
   String? get udiseCode;
 
-  /// 1800 or later (the database also bounds it at 2100).
+  /// 1800 or later and at most the current year (server-checked); the schema maximum 2100 is the database bound.
   @BuiltValueField(wireName: r'establishedYear')
   int? get establishedYear;
 
@@ -67,7 +67,7 @@ abstract class SchoolProfilePatch implements Built<SchoolProfilePatch, SchoolPro
   @BuiltValueField(wireName: r'contactPhone')
   String? get contactPhone;
 
-  /// An email address (the server applies its email syntax check); empty string clears it.
+  /// An email address whose domain contains a dot (`^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$`, server-checked); empty string clears it.
   @BuiltValueField(wireName: r'contactEmail')
   String? get contactEmail;
 

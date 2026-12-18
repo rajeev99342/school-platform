@@ -90,6 +90,7 @@ class CampusEditViewModel extends Notifier<CampusEditState> {
     );
     final Campus? campus = state.original;
     final Future<Campus> request;
+    CampusPatch? sent;
     if (campus == null) {
       request = repository.createCampus(
         campusCreate(state.form.values, isDefault: state.isDefault),
@@ -99,6 +100,7 @@ class CampusEditViewModel extends Notifier<CampusEditState> {
       if (patch == null) {
         return;
       }
+      sent = patch;
       request = repository.updateCampus(campus.id, patch);
     }
     state = state.copyWith(form: state.form.copyWith(saving: true));
@@ -106,7 +108,7 @@ class CampusEditViewModel extends Notifier<CampusEditState> {
       await request;
     } on ApiFailure catch (failure) {
       if (ref.mounted) {
-        state = state.copyWith(form: _failed(failure));
+        state = state.copyWith(form: _failed(failure, campus, sent));
       }
       return;
     }
@@ -153,13 +155,27 @@ class CampusEditViewModel extends Notifier<CampusEditState> {
         : CampusEditState.of(latest);
   }
 
-  EditFormState _failed(ApiFailure failure) {
+  EditFormState _failed(ApiFailure failure, Campus? campus, CampusPatch? sent) {
     if (failure.kind == ApiFailureKind.duplicateCode) {
       return state.form.failed(
         failure,
         fields: const <String, String>{
           CampusFields.code: Strings.errDuplicateCode,
         },
+      );
+    }
+    if (failure.kind == ApiFailureKind.stateConflict) {
+      return state.form.failed(
+        failure,
+        message: campus == null || sent == null
+            ? Strings.errCampusStateConflict
+            : campusStateConflictMessage(
+                campus: campus,
+                patch: sent,
+                campuses:
+                    ref.read(campusListControllerProvider).value ??
+                    <Campus>[campus],
+              ),
       );
     }
     return state.form.failed(failure);

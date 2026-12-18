@@ -27,7 +27,7 @@ void main() {
       // TODO
     });
 
-    // ISO 3166-2:IN subdivision code without the `IN-` prefix, for example KA for Karnataka or DL for Delhi.
+    // A current ISO 3166-2:IN subdivision code without the `IN-` prefix, for example KA for Karnataka or DL for Delhi. Post-2023 codes apply (for example CG, OD, TS, UK, DH); the server checks the value against that list and returns 400 VALIDATION_FAILED for any other code.
     // String state
     test('to test the property `state`', () async {
       // TODO

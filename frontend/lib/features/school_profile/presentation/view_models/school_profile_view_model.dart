@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:school_api_client/school_api_client.dart';
 
 import '../../../../core/errors/api_failure.dart';
+import '../../../../core/errors/error_messages.dart';
 import '../../../../core/tenancy/active_role_controller.dart';
 import '../../../../core/tenancy/active_school_controller.dart';
 import '../../data/school_profile_repository.dart';
@@ -81,13 +82,18 @@ campusListControllerProvider =
 /// State of the per-campus actions (make default, deactivate, reactivate).
 @immutable
 class CampusActionState {
-  const CampusActionState({this.busyCampusId, this.failure});
+  const CampusActionState({this.busyCampusId, this.failure, this.message});
 
   /// The campus whose action is in flight.
   final int? busyCampusId;
 
   /// The last action's failure, until [CampusActionsController.dismiss].
   final ApiFailure? failure;
+
+  /// The user-facing message for [failure]: a fixed client string (a state
+  /// conflict's is chosen from the attempted action and the known campus
+  /// state; the server's `detail` is never shown, ADR-022).
+  final String? message;
 
   bool get busy => busyCampusId != null;
 
@@ -132,7 +138,10 @@ class CampusActionsController extends Notifier<CampusActionState> {
           .updateCampus(campus.id, patch);
     } on ApiFailure catch (failure) {
       if (ref.mounted) {
-        state = CampusActionState(failure: failure);
+        state = CampusActionState(
+          failure: failure,
+          message: _messageFor(failure, campus, patch),
+        );
       }
       return;
     }
@@ -145,6 +154,18 @@ class CampusActionsController extends Notifier<CampusActionState> {
     if (ref.mounted) {
       state = const CampusActionState();
     }
+  }
+
+  String _messageFor(ApiFailure failure, Campus campus, CampusPatch patch) {
+    if (failure.kind != ApiFailureKind.stateConflict) {
+      return apiFailureMessage(failure);
+    }
+    return campusStateConflictMessage(
+      campus: campus,
+      patch: patch,
+      campuses:
+          ref.read(campusListControllerProvider).value ?? <Campus>[campus],
+    );
   }
 }
 

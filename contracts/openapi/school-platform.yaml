@@ -793,6 +793,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
   /campuses:
     get:
       operationId: listCampuses
@@ -882,6 +883,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
   /grade-levels:
     get:
       operationId: listGradeLevels
@@ -1276,7 +1278,17 @@ components:
         Resource state conflict or duplicate operation. Known codes include DUPLICATE_CODE (a
         code already used in the school, with a fieldErrors entry for `code`), VERSION_CONFLICT
         (the `version` sent is stale; re-read and retry) and CAMPUS_STATE_CONFLICT (a campus
-        state rule; other resources use `<RESOURCE>_STATE_CONFLICT`).
+        state rule; other resources use `<RESOURCE>_STATE_CONFLICT`). For
+        CAMPUS_STATE_CONFLICT, clients show their own message based on the action they
+        attempted; `detail` is for logs and support, not for display (ADR-022).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    UnsupportedMediaType:
+      description: >-
+        The request Content-Type is not supported by this operation; for a merge-patch
+        operation, any Content-Type other than application/merge-patch+json (including
+        application/json). The body is not processed.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -1785,14 +1797,27 @@ components:
           nullable: true
           pattern: '^[0-9]{11}$'
           description: 11-digit UDISE+ code. Not unique across schools for now (Q-M2-2).
-        establishedYear: { type: integer, nullable: true, minimum: 1800, maximum: 2100 }
+        establishedYear:
+          type: integer
+          nullable: true
+          minimum: 1800
+          maximum: 2100
+          description: >-
+            1800 or later and at most the current year (server-checked); the schema maximum
+            2100 is the database bound.
         mediumOfInstruction: { type: string, nullable: true, maxLength: 40 }
         contactPhone:
           type: string
           nullable: true
           pattern: '^[+][1-9][0-9]{7,14}$'
           description: E.164, for example +919876543210.
-        contactEmail: { type: string, nullable: true, format: email, maxLength: 254 }
+        contactEmail:
+          type: string
+          nullable: true
+          format: email
+          maxLength: 254
+          pattern: '^[^\s@]+@[^\s@]+\.[^\s@]+$'
+          description: An email address whose domain contains a dot (server-checked).
         website:
           type: string
           nullable: true
@@ -1854,7 +1879,9 @@ components:
           type: integer
           minimum: 1800
           maximum: 2100
-          description: 1800 or later (the database also bounds it at 2100).
+          description: >-
+            1800 or later and at most the current year (server-checked); the schema maximum
+            2100 is the database bound.
         mediumOfInstruction:
           type: string
           maxLength: 40
@@ -1866,10 +1893,10 @@ components:
         contactEmail:
           type: string
           maxLength: 254
-          pattern: '^([^\s@]+@[^\s@]+)?$'
+          pattern: '^([^\s@]+@[^\s@]+\.[^\s@]+)?$'
           description: >-
-            An email address (the server applies its email syntax check); empty string clears
-            it.
+            An email address whose domain contains a dot (`^[^\s@]+@[^\s@]+\.[^\s@]+$`,
+            server-checked); empty string clears it.
         website:
           type: string
           maxLength: 255
@@ -1898,8 +1925,10 @@ components:
           nullable: true
           pattern: '^[A-Z]{2}$'
           description: >-
-            ISO 3166-2:IN subdivision code without the `IN-` prefix, for example KA for
-            Karnataka or DL for Delhi.
+            A current ISO 3166-2:IN subdivision code without the `IN-` prefix, for example KA
+            for Karnataka or DL for Delhi. Post-2023 codes apply (for example CG, OD, TS, UK,
+            DH); the server checks the value against that list and returns 400
+            VALIDATION_FAILED for any other code.
         pinCode:
           type: string
           nullable: true
@@ -1924,7 +1953,10 @@ components:
         state:
           type: string
           pattern: '^([A-Z]{2})?$'
-          description: ISO 3166-2:IN suffix (`^[A-Z]{2}$`); empty string clears it.
+          description: >-
+            A current ISO 3166-2:IN subdivision suffix (`^[A-Z]{2}$`; post-2023 codes such as
+            CG, OD, TS, UK, DH), checked by the server against that list; empty string clears
+            it.
         pinCode:
           type: string
           pattern: '^([1-9][0-9]{5})?$'

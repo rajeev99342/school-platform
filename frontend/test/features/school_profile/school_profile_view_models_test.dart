@@ -265,28 +265,93 @@ void main() {
       expect(c.read(campusActionsControllerProvider).busy, isFalse);
     });
 
-    test('CAMPUS_STATE_CONFLICT keeps the detail for the message', () async {
+    const String serverDetail = 'SERVER DETAIL: rule R-7 violated';
+    const ApiFailure campusConflict = ApiFailure(
+      ApiFailureKind.stateConflict,
+      code: 'CAMPUS_STATE_CONFLICT',
+      detail: serverDetail,
+    );
+
+    test('CAMPUS_STATE_CONFLICT on an action shows a client string', () async {
       await start();
       final List<Campus> list = await c.read(
         campusListControllerProvider.future,
       );
       c.listen(campusActionsControllerProvider, (_, _) {});
-      repo.writeFailure = const ApiFailure(
-        ApiFailureKind.stateConflict,
-        code: 'CAMPUS_STATE_CONFLICT',
-        detail: 'The last active campus cannot be deactivated.',
-      );
+      repo.writeFailure = campusConflict;
       await c
           .read(campusActionsControllerProvider.notifier)
           .deactivate(list[1]);
       final CampusActionState s = c.read(campusActionsControllerProvider);
       expect(s.failure?.kind, ApiFailureKind.stateConflict);
-      expect(
-        s.failure?.detail,
-        'The last active campus cannot be deactivated.',
-      );
+      expect(s.message, Strings.errCampusStateConflict);
+      expect(s.message, isNot(contains('SERVER DETAIL')));
       expect(s.offerReload, isFalse);
     });
+
+    test(
+      'CAMPUS_STATE_CONFLICT uses the campus state the client knows',
+      () async {
+        await start();
+        // The client's (stale) list: MAIN is inactive, ANNEX the only active.
+        repo.campuses = <Campus>[
+          campusOf(campusJson(isDefault: false, status: 'INACTIVE')),
+          campusOf(campusJson(id: 11, code: 'ANNEX', isDefault: false)),
+        ];
+        c.listen(campusListControllerProvider, (_, _) {});
+        await c.read(campusListControllerProvider.notifier).reload();
+        final List<Campus> list = await c.read(
+          campusListControllerProvider.future,
+        );
+        c.listen(campusActionsControllerProvider, (_, _) {});
+        final CampusActionsController actions = c.read(
+          campusActionsControllerProvider.notifier,
+        );
+        repo.writeFailure = campusConflict;
+
+        await actions.deactivate(list[1]);
+        expect(
+          c.read(campusActionsControllerProvider).message,
+          Strings.errCampusLastActive,
+        );
+
+        actions.dismiss();
+        repo.writeFailure = campusConflict;
+        await actions.makeDefault(list[0]);
+        expect(
+          c.read(campusActionsControllerProvider).message,
+          Strings.errCampusInactiveDefault,
+        );
+      },
+    );
+
+    test(
+      'CAMPUS_STATE_CONFLICT on the edit form shows a client string',
+      () async {
+        await start();
+        final List<Campus> list = await c.read(
+          campusListControllerProvider.future,
+        );
+        final ProviderSubscription<CampusEditState> sub = c.listen(
+          campusEditViewModelProvider(list[1]),
+          (_, _) {},
+        );
+        final CampusEditViewModel vm = c.read(
+          campusEditViewModelProvider(list[1]).notifier,
+        );
+        repo.writeFailure = campusConflict;
+        vm.change(CampusFields.name, 'Annex Renamed');
+        await vm.save();
+        expect(sub.read().form.formMessage, Strings.errCampusStateConflict);
+        expect(sub.read().form.formMessage, isNot(contains('SERVER DETAIL')));
+
+        // A new failure drops the campus message.
+        repo.writeFailure = const ApiFailure(ApiFailureKind.versionConflict);
+        vm.change(CampusFields.name, 'Annex Renamed Again');
+        await vm.save();
+        expect(sub.read().form.formMessage, Strings.errVersionConflict);
+      },
+    );
 
     test('add campus: DUPLICATE_CODE lands on the code field', () async {
       await start();

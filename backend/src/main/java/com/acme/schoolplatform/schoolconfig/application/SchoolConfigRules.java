@@ -19,7 +19,6 @@ final class SchoolConfigRules {
     static final Pattern CAMPUS_CODE = Pattern.compile("^[A-Z0-9][A-Z0-9-]{1,19}$");
     static final Pattern UDISE = Pattern.compile("^[0-9]{11}$");
     static final Pattern PIN_CODE = Pattern.compile("^[1-9][0-9]{5}$");
-    static final Pattern STATE = Pattern.compile("^[A-Z]{2}$");
     static final Pattern E164 = Pattern.compile("^[+][1-9][0-9]{7,14}$");
     static final Pattern EMAIL = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
     static final Pattern HTTP_URL = Pattern.compile("^https?://[^\\s]+$");

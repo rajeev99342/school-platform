@@ -15,7 +15,7 @@ part 'postal_address_patch.g.dart';
 /// * [line2] 
 /// * [city] 
 /// * [district] 
-/// * [state] - ISO 3166-2:IN suffix (`^[A-Z]{2}$`); empty string clears it.
+/// * [state] - A current ISO 3166-2:IN subdivision suffix (`^[A-Z]{2}$`; post-2023 codes such as CG, OD, TS, UK, DH), checked by the server against that list; empty string clears it.
 /// * [pinCode] - Six-digit PIN code (`^[1-9][0-9]{5}$`); empty string clears it.
 /// * [mapUrl] - An https URL; empty string clears it.
 @BuiltValue()
@@ -32,7 +32,7 @@ abstract class PostalAddressPatch implements Built<PostalAddressPatch, PostalAdd
   @BuiltValueField(wireName: r'district')
   String? get district;
 
-  /// ISO 3166-2:IN suffix (`^[A-Z]{2}$`); empty string clears it.
+  /// A current ISO 3166-2:IN subdivision suffix (`^[A-Z]{2}$`; post-2023 codes such as CG, OD, TS, UK, DH), checked by the server against that list; empty string clears it.
   @BuiltValueField(wireName: r'state')
   String? get state;
 

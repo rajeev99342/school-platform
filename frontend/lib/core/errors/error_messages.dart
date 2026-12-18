@@ -48,9 +48,9 @@ String userErrorMessage(UserErrorKind kind) => switch (kind) {
 };
 
 /// Form-level message for a failed configuration write or read (ADR-027).
-/// Only a state conflict shows the server's `detail` (it explains which
-/// rule applies), as plain text and capped in length; every other kind uses
-/// a fixed string.
+/// Every kind uses a fixed string; the server's `detail` is never shown
+/// (ADR-022). Callers that know what was attempted (the campus actions)
+/// choose a more specific state-conflict string themselves.
 String apiFailureMessage(ApiFailure failure) => switch (failure.kind) {
   ApiFailureKind.versionConflict => Strings.errVersionConflict,
   ApiFailureKind.duplicateCode => Strings.errDuplicateCode,
@@ -58,18 +58,8 @@ String apiFailureMessage(ApiFailure failure) => switch (failure.kind) {
   ApiFailureKind.notFound => Strings.errNotFound,
   ApiFailureKind.validation => Strings.errValidation,
   ApiFailureKind.invalidRequest => Strings.errInvalidRequest,
-  ApiFailureKind.stateConflict => _detailOr(
-    failure.detail,
-    Strings.errStateConflict,
-  ),
+  ApiFailureKind.stateConflict => Strings.errStateConflict,
   ApiFailureKind.network => Strings.errNetwork,
   ApiFailureKind.schoolAccessDenied => Strings.errSchoolAccess,
   ApiFailureKind.unknown => Strings.errGeneric,
 };
-
-String _detailOr(String? detail, String fallback) {
-  if (detail == null || detail.trim().isEmpty) {
-    return fallback;
-  }
-  return detail.length > 300 ? '${detail.substring(0, 300)}…' : detail;
-}

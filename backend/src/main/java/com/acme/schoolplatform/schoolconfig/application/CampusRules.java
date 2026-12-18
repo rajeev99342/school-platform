@@ -2,6 +2,7 @@ package com.acme.schoolplatform.schoolconfig.application;
 
 import com.acme.schoolplatform.auditprivacy.application.AuditFields;
 import com.acme.schoolplatform.schoolconfig.domain.Campus;
+import com.acme.schoolplatform.schoolconfig.domain.IndianState;
 import com.acme.schoolplatform.schoolconfig.domain.PostalAddress;
 import com.acme.schoolplatform.shared.validation.FieldErrors;
 import java.util.HashMap;
@@ -38,13 +39,22 @@ final class CampusRules {
         return switch (name) {
             case "line1", "line2" -> SchoolConfigRules.freeText(errors, field, value, 200);
             case "city", "district" -> SchoolConfigRules.freeText(errors, field, value, 100);
-            case "state" -> SchoolConfigRules.matches(errors, field, value, SchoolConfigRules.STATE,
-                    "must be an ISO 3166-2:IN code without the IN- prefix, for example KA");
+            case "state" -> state(errors, field, value);
             case "pinCode" -> SchoolConfigRules.matches(errors, field, value, SchoolConfigRules.PIN_CODE,
                     "must be a six-digit PIN code");
             case "mapUrl" -> SchoolConfigRules.url(errors, field, value, true, 500);
             default -> throw new IllegalArgumentException("Unknown address field");
         };
+    }
+
+    /** A current ISO 3166-2:IN state or union territory code without the IN- prefix ({@link IndianState}). */
+    static Optional<String> state(FieldErrors errors, String field, String value) {
+        if (!IndianState.isValid(value)) {
+            errors.add(field, "must be a current ISO 3166-2:IN state or union territory code without the IN- prefix,"
+                    + " for example KA");
+            return Optional.empty();
+        }
+        return Optional.of(value);
     }
 
     static Map<String, Object> snapshot(Campus c) {

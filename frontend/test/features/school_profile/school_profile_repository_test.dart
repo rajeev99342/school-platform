@@ -4,6 +4,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:school_api_client/school_api_client.dart';
 import 'package:school_platform/core/errors/api_failure.dart';
+import 'package:school_platform/core/errors/error_messages.dart';
+import 'package:school_platform/core/l10n/strings.dart';
 import 'package:school_platform/features/school_profile/data/school_profile_repository.dart';
 import 'package:school_platform/features/school_profile/domain/campus_form.dart';
 import 'package:school_platform/features/school_profile/domain/profile_form.dart';
@@ -259,19 +261,27 @@ void main() {
       expect(f.fieldErrors.keys, <String>['code']);
     });
 
-    test('CAMPUS_STATE_CONFLICT keeps the detail', () async {
-      final ApiFailure f = await failureOf(
-        CannedResponse(
-          409,
-          problemJson(
+    test(
+      'CAMPUS_STATE_CONFLICT keeps the detail for diagnostics only',
+      () async {
+        final ApiFailure f = await failureOf(
+          CannedResponse(
             409,
-            'CAMPUS_STATE_CONFLICT',
-            detail: 'The default campus cannot be deactivated.',
+            problemJson(
+              409,
+              'CAMPUS_STATE_CONFLICT',
+              detail: 'The default campus cannot be deactivated.',
+            ),
           ),
-        ),
-      );
-      expect(f.detail, 'The default campus cannot be deactivated.');
-    });
+        );
+        expect(f.detail, 'The default campus cannot be deactivated.');
+        expect(
+          apiFailureMessage(f),
+          isNot(contains('The default campus cannot be deactivated.')),
+        );
+        expect(apiFailureMessage(f), Strings.errStateConflict);
+      },
+    );
 
     test('a body that is not a full Problem still yields the code', () async {
       final ApiFailure f = await failureOf(

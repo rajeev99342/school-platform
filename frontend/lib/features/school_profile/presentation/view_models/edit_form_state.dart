@@ -14,6 +14,7 @@ class EditFormState {
     this.submitted = false,
     this.saving = false,
     this.failure,
+    this.failureMessage,
     this.done = false,
   });
 
@@ -34,6 +35,11 @@ class EditFormState {
   /// The last failed save or reload.
   final ApiFailure? failure;
 
+  /// A client string chosen by the view model for [failure] (for example a
+  /// campus state conflict); null uses the fixed string of its kind. The
+  /// server's `detail` is never shown (ADR-022).
+  final String? failureMessage;
+
   /// Saved: the form can close.
   final bool done;
 
@@ -45,7 +51,7 @@ class EditFormState {
   /// The message shown above the actions, if any.
   String? get formMessage {
     final ApiFailure? f = failure;
-    return f == null ? null : apiFailureMessage(f);
+    return f == null ? null : failureMessage ?? apiFailureMessage(f);
   }
 
   /// A stale version (or a vanished item): offer a reload.
@@ -60,6 +66,7 @@ class EditFormState {
     bool? submitted,
     bool? saving,
     ApiFailure? Function()? failure,
+    String? failureMessage,
     bool? done,
   }) => EditFormState(
     values: values ?? this.values,
@@ -68,6 +75,8 @@ class EditFormState {
     submitted: submitted ?? this.submitted,
     saving: saving ?? this.saving,
     failure: failure == null ? this.failure : failure(),
+    // A new (or cleared) failure drops the old message.
+    failureMessage: failure == null ? this.failureMessage : failureMessage,
     done: done ?? this.done,
   );
 
@@ -92,14 +101,18 @@ class EditFormState {
 
   /// A failed save: field errors on the fields of the form (unknown paths
   /// only show the form message).
-  EditFormState failed(ApiFailure failure, {Map<String, String>? fields}) =>
-      copyWith(
-        saving: false,
-        failure: () => failure,
-        serverErrors: Map<String, String>.unmodifiable(<String, String>{
-          for (final MapEntry<String, String> e
-              in (fields ?? failure.fieldErrors).entries)
-            if (values.containsKey(e.key)) e.key: e.value,
-        }),
-      );
+  EditFormState failed(
+    ApiFailure failure, {
+    Map<String, String>? fields,
+    String? message,
+  }) => copyWith(
+    saving: false,
+    failure: () => failure,
+    failureMessage: message,
+    serverErrors: Map<String, String>.unmodifiable(<String, String>{
+      for (final MapEntry<String, String> e
+          in (fields ?? failure.fieldErrors).entries)
+        if (values.containsKey(e.key)) e.key: e.value,
+    }),
+  );
 }

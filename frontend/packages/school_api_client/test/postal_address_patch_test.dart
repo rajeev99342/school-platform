@@ -27,7 +27,7 @@ void main() {
       // TODO
     });
 
-    // ISO 3166-2:IN suffix (`^[A-Z]{2}$`); empty string clears it.
+    // A current ISO 3166-2:IN subdivision suffix (`^[A-Z]{2}$`; post-2023 codes such as CG, OD, TS, UK, DH), checked by the server against that list; empty string clears it.
     // String state
     test('to test the property `state`', () async {
       // TODO

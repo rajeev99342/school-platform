@@ -129,6 +129,20 @@ abstract final class Strings {
   static const String errInvalidRequest =
       'The change could not be sent. Please try again.';
   static const String errStateConflict = "This change isn't allowed right now.";
+
+  // Campus state conflicts (chosen on the client; the server's `detail` is
+  // never shown, ADR-022)
+  static const String errCampusDefaultDeactivate =
+      "The default campus can't be deactivated. Make another campus the "
+      'default first.';
+  static const String errCampusLastActive =
+      'A school needs at least one active campus.';
+  static const String errCampusInactiveDefault =
+      'Reactivate this campus before making it the default.';
+  static const String errCampusUnsetDefault =
+      'Choose another campus as the default instead.';
+  static const String errCampusStateConflict =
+      "This change isn't allowed for this campus right now.";
   static const String errNetwork =
       "We couldn't reach the server. Check your connection and try again.";
   static const String errGeneric = 'Something went wrong. Please try again.';

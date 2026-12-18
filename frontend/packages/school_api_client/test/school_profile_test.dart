@@ -50,6 +50,7 @@ void main() {
       // TODO
     });
 
+    // 1800 or later and at most the current year (server-checked); the schema maximum 2100 is the database bound.
     // int establishedYear
     test('to test the property `establishedYear`', () async {
       // TODO
@@ -66,6 +67,7 @@ void main() {
       // TODO
     });
 
+    // An email address whose domain contains a dot (server-checked).
     // String contactEmail
     test('to test the property `contactEmail`', () async {
       // TODO

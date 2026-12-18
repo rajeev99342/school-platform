@@ -380,12 +380,15 @@ class SchoolProfileResourceTest {
                 .extract(), 400, "INVALID_REQUEST");
     }
 
-    @Test
-    void plainJsonContentTypeIsNotAccepted() throws SQLException {
+    @ParameterizedTest
+    @ValueSource(strings = {"application/json", "text/plain", "application/xml", "application/merge-patch+xml"})
+    void otherContentTypesAreUnsupportedMediaType(String contentType) throws SQLException {
         Member m = member("SCHOOL_ADMIN");
-        ExtractableResponse<Response> response = as(m.user(), m.schoolId()).contentType("application/json")
-                .body("{\"version\":0}").when().patch(PATH).then().extract();
-        assertEquals(415, response.statusCode());
+        ExtractableResponse<Response> response = as(m.user(), m.schoolId()).contentType(contentType)
+                .body("{\"version\":0,\"name\":\"Changed Name\"}").when().patch(PATH).then().extract();
+        assertProblem(response, 415, "UNSUPPORTED_MEDIA_TYPE");
+        assertEquals(0, get(m).jsonPath().getInt("version"));
+        assertEquals(0, auditRows(m.schoolId()));
     }
 
     @Test

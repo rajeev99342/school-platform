@@ -216,5 +216,84 @@ void main() {
         <CampusAction>[CampusAction.edit, CampusAction.reactivate],
       );
     });
+
+    group('campus state conflict message', () {
+      final Campus main = campusOf(campusJson());
+      final Campus annex = campusOf(campusJson(id: 11, isDefault: false));
+      final Campus inactive = campusOf(
+        campusJson(id: 12, isDefault: false, status: 'INACTIVE'),
+      );
+
+      String message(Campus campus, CampusPatch patch, List<Campus> all) =>
+          campusStateConflictMessage(
+            campus: campus,
+            patch: patch,
+            campuses: all,
+          );
+
+      test('deactivating the default campus', () {
+        expect(
+          message(main, statusPatch(main, CampusStatus.INACTIVE), <Campus>[
+            main,
+            annex,
+          ]),
+          Strings.errCampusDefaultDeactivate,
+        );
+      });
+
+      test('deactivating the last active campus', () {
+        expect(
+          message(annex, statusPatch(annex, CampusStatus.INACTIVE), <Campus>[
+            annex,
+            inactive,
+          ]),
+          Strings.errCampusLastActive,
+        );
+      });
+
+      test('making an inactive campus the default', () {
+        expect(
+          message(inactive, makeDefaultPatch(inactive), <Campus>[
+            main,
+            inactive,
+          ]),
+          Strings.errCampusInactiveDefault,
+        );
+      });
+
+      test('un-setting the default', () {
+        final CampusPatch unset = CampusPatch(
+          (CampusPatchBuilder b) => b
+            ..version = main.version
+            ..isDefault = false,
+        );
+        expect(
+          message(main, unset, <Campus>[main, annex]),
+          Strings.errCampusUnsetDefault,
+        );
+      });
+
+      test('anything else falls back to the campus string', () {
+        expect(
+          message(annex, statusPatch(annex, CampusStatus.INACTIVE), <Campus>[
+            main,
+            annex,
+          ]),
+          Strings.errCampusStateConflict,
+        );
+        expect(
+          message(annex, makeDefaultPatch(annex), <Campus>[main, annex]),
+          Strings.errCampusStateConflict,
+        );
+        expect(
+          message(
+            inactive,
+            statusPatch(inactive, CampusStatus.ACTIVE),
+            <Campus>[main, inactive],
+          ),
+          Strings.errCampusStateConflict,
+        );
+      });
+    });
   });
 }

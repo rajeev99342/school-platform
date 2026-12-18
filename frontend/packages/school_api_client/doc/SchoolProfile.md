@@ -16,10 +16,10 @@ Name | Type | Description | Notes
 **managementType** | [**SchoolManagementType**](SchoolManagementType.md) |  | [optional] 
 **affiliationNumber** | **String** |  | [optional] 
 **udiseCode** | **String** | 11-digit UDISE+ code. Not unique across schools for now (Q-M2-2). | [optional] 
-**establishedYear** | **int** |  | [optional] 
+**establishedYear** | **int** | 1800 or later and at most the current year (server-checked); the schema maximum 2100 is the database bound. | [optional] 
 **mediumOfInstruction** | **String** |  | [optional] 
 **contactPhone** | **String** | E.164, for example +919876543210. | [optional] 
-**contactEmail** | **String** |  | [optional] 
+**contactEmail** | **String** | An email address whose domain contains a dot (server-checked). | [optional] 
 **website** | **String** |  | [optional] 
 **timezone** | **String** | Exact IANA region id, for example Asia/Kolkata. | 
 **defaultLanguage** | **String** | Always `en` in this version (owner decision; ADR-027). | 

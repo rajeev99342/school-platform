@@ -90,8 +90,8 @@ class ApiFailure implements Exception {
   final ApiFailureKind kind;
   final String? code;
 
-  /// The problem `detail`. Shown only for state conflicts (the server's
-  /// explanation of the rule); never for other kinds (ADR-022).
+  /// The problem `detail`, kept for diagnostics only. Never shown to users
+  /// (ADR-022): messages are chosen from [kind] and the client's state.
   final String? detail;
 
   /// Field errors keyed by the request-body path (`address.pinCode`).

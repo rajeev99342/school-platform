@@ -180,3 +180,32 @@ List<CampusAction> campusActions(Campus campus) {
     if (!active) CampusAction.reactivate,
   ];
 }
+
+/// The message for a `CAMPUS_STATE_CONFLICT` on [patch] of [campus], chosen
+/// from the attempted change and the campus state the client knows
+/// ([campuses] is the last loaded list). The server's `detail` is never
+/// shown (ADR-022).
+String campusStateConflictMessage({
+  required Campus campus,
+  required CampusPatch patch,
+  required Iterable<Campus> campuses,
+}) {
+  if (patch.status == CampusStatus.INACTIVE) {
+    if (campus.isDefault) {
+      return Strings.errCampusDefaultDeactivate;
+    }
+    final bool otherActive = campuses.any(
+      (Campus c) => c.id != campus.id && c.status == CampusStatus.ACTIVE,
+    );
+    return otherActive
+        ? Strings.errCampusStateConflict
+        : Strings.errCampusLastActive;
+  }
+  if (patch.isDefault == true && campus.status != CampusStatus.ACTIVE) {
+    return Strings.errCampusInactiveDefault;
+  }
+  if (patch.isDefault == false && campus.isDefault) {
+    return Strings.errCampusUnsetDefault;
+  }
+  return Strings.errCampusStateConflict;
+}

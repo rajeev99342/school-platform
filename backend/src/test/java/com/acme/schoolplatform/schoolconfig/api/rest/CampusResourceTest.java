@@ -254,6 +254,13 @@ class CampusResourceTest {
                 Arguments.of("{\"code\":\"AB\",\"name\":\"N\",\"address\":{\"pinCode\":560001}}", "address.pinCode"),
                 Arguments.of("{\"code\":\"AB\",\"name\":\"N\",\"address\":{\"state\":\"ka\"}}", "address.state"),
                 Arguments.of("{\"code\":\"AB\",\"name\":\"N\",\"address\":{\"state\":\"KAR\"}}", "address.state"),
+                Arguments.of("{\"code\":\"AB\",\"name\":\"N\",\"address\":{\"state\":\"CT\"}}", "address.state"),
+                Arguments.of("{\"code\":\"AB\",\"name\":\"N\",\"address\":{\"state\":\"OR\"}}", "address.state"),
+                Arguments.of("{\"code\":\"AB\",\"name\":\"N\",\"address\":{\"state\":\"TG\"}}", "address.state"),
+                Arguments.of("{\"code\":\"AB\",\"name\":\"N\",\"address\":{\"state\":\"UT\"}}", "address.state"),
+                Arguments.of("{\"code\":\"AB\",\"name\":\"N\",\"address\":{\"state\":\"DD\"}}", "address.state"),
+                Arguments.of("{\"code\":\"AB\",\"name\":\"N\",\"address\":{\"state\":\"DN\"}}", "address.state"),
+                Arguments.of("{\"code\":\"AB\",\"name\":\"N\",\"address\":{\"state\":\"XX\"}}", "address.state"),
                 Arguments.of("{\"code\":\"AB\",\"name\":\"N\",\"address\":{\"mapUrl\":\"http://maps.example.test\"}}",
                         "address.mapUrl"),
                 Arguments.of("{\"code\":\"AB\",\"name\":\"N\",\"address\":{\"mapUrl\":\"https://\"}}", "address.mapUrl"),
@@ -312,6 +319,8 @@ class CampusResourceTest {
                 Arguments.of("{\"version\":0,\"address\":{\"pinCode\":\"0\"}}", "address.pinCode"),
                 Arguments.of("{\"version\":0,\"address\":{\"city\":null}}", "address.city"),
                 Arguments.of("{\"version\":0,\"address\":{\"mapUrl\":\"ftp://m.test\"}}", "address.mapUrl"),
+                Arguments.of("{\"version\":0,\"address\":{\"state\":\"TG\"}}", "address.state"),
+                Arguments.of("{\"version\":0,\"address\":{\"state\":\"ts\"}}", "address.state"),
                 Arguments.of("{\"name\":\"No Version\"}", "version"));
     }
 
@@ -321,6 +330,18 @@ class CampusResourceTest {
         Member m = member("SCHOOL_ADMIN");
         String campus = db.campus(m.schoolId(), "MAIN", true, "ACTIVE");
         assertFieldErrors(patch(m, campus, body), "VALIDATION_FAILED", field);
+        assertEquals("MAIN|Campus MAIN|1|ACTIVE|0", campusRow(campus));
+        assertEquals(0, auditRows(m.schoolId()));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"application/json", "text/plain", "application/xml", "application/merge-patch+xml"})
+    void otherContentTypesAreUnsupportedMediaType(String contentType) throws SQLException {
+        Member m = member("SCHOOL_ADMIN");
+        String campus = db.campus(m.schoolId(), "MAIN", true, "ACTIVE");
+        ExtractableResponse<Response> response = as(m.user(), m.schoolId()).contentType(contentType)
+                .body("{\"version\":0,\"name\":\"Renamed\"}").when().patch(PATH + "/" + campus).then().extract();
+        assertProblem(response, 415, "UNSUPPORTED_MEDIA_TYPE");
         assertEquals("MAIN|Campus MAIN|1|ACTIVE|0", campusRow(campus));
         assertEquals(0, auditRows(m.schoolId()));
     }

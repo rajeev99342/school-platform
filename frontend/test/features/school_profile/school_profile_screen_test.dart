@@ -156,24 +156,27 @@ void main() {
       expect(repo.lists, lists + 1);
     });
 
-    testWidgets('CAMPUS_STATE_CONFLICT shows the problem detail', (
-      WidgetTester tester,
-    ) async {
-      await pump(tester);
-      await tester.pumpAndSettle();
-      repo.writeFailure = const ApiFailure(
-        ApiFailureKind.stateConflict,
-        detail: 'The last active campus cannot be deactivated.',
-      );
-      await tester.tap(find.byKey(const Key('campus-menu-11')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(Strings.deactivate));
-      await tester.pumpAndSettle();
-      expect(
-        find.text('The last active campus cannot be deactivated.'),
-        findsOneWidget,
-      );
-    });
+    testWidgets(
+      'CAMPUS_STATE_CONFLICT shows a client string, never the detail',
+      (WidgetTester tester) async {
+        const String detail = 'SERVER DETAIL: campus 11 rule R-7 violated';
+        await pump(tester);
+        await tester.pumpAndSettle();
+        repo.writeFailure = const ApiFailure(
+          ApiFailureKind.stateConflict,
+          code: 'CAMPUS_STATE_CONFLICT',
+          detail: detail,
+        );
+        await tester.tap(find.byKey(const Key('campus-menu-11')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(Strings.deactivate));
+        await tester.pumpAndSettle();
+        // Another campus is active and ANNEX is not the default, so no
+        // specific rule is known to the client: the campus fallback.
+        expect(find.text(Strings.errCampusStateConflict), findsOneWidget);
+        expect(find.textContaining('SERVER DETAIL'), findsNothing);
+      },
+    );
 
     testWidgets('VERSION_CONFLICT on a campus action offers Reload', (
       WidgetTester tester,
