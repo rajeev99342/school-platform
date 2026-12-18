@@ -25,6 +25,12 @@ final class SchoolConfigRules {
     static final Pattern HTTPS_URL = Pattern.compile("^https://[^\\s]+$");
     /** Offset-style ids that ZoneId lists (Etc/GMT+5, GMT0 aside) are refused: only region ids. */
     static final Pattern OFFSET_STYLE = Pattern.compile(".*[+-][0-9].*");
+    /**
+     * Region ids only: "Area/Location". Refuses POSIX-rule and legacy ids that ZoneId also lists
+     * (EST5EDT, GMT0, SystemV/EST5, Etc/GMT0); UTC and Etc/UTC are the only exceptions (V1-01).
+     */
+    static final Pattern REGION_STYLE = Pattern.compile("^(?!SystemV/)(?!Etc/)[A-Za-z_]+/[A-Za-z0-9_/-]+$");
+    private static final Set<String> UTC_IDS = Set.of("UTC", "Etc/UTC");
 
     static final int MIN_ESTABLISHED_YEAR = 1800;
 
@@ -44,7 +50,9 @@ final class SchoolConfigRules {
 
     /** An exact IANA region id from {@link ZoneId#getAvailableZoneIds()}; offsets and case variants are refused. */
     static Optional<String> timezone(FieldErrors errors, String field, String value) {
-        if (value.length() > 64 || !ZONE_IDS.contains(value) || OFFSET_STYLE.matcher(value).matches()) {
+        boolean regionId = UTC_IDS.contains(value) || REGION_STYLE.matcher(value).matches();
+        if (value.length() > 64 || !ZONE_IDS.contains(value) || OFFSET_STYLE.matcher(value).matches()
+                || !regionId) {
             errors.add(field, "must be an IANA time zone region id, for example Asia/Kolkata");
             return Optional.empty();
         }

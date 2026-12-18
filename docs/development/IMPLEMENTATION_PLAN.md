@@ -23,7 +23,7 @@ Work in milestone order. Deliver each item as a tested vertical slice and keep `
 - [x] M1-08 Phone number + SMS OTP sign-in for all roles inside Keycloak (custom authenticator behind an SMS-sender interface, fake log-only sender for dev, one phone per IdP account, India DLT-ready provider such as 2Factor or MSG91). The app stays standard-OIDC; no backend identity change. _(Added 2026-12-17 from the owner's sign-in decision.)_
 
 ## M2 — School configuration and people
-- [ ] M2-01 School and campus profile.
+- [x] M2-01 School and campus profile.
 - [ ] M2-01a Platform Admin creates and edits a school, with its default campus (Q-ONB-1, Q-ONB-8). _(Added 2026-12-18 from the M2-01 architecture review.)_
 - [ ] M2-01b The Principal sets the permanent school code once (Q-ONB-2): a Principal-only permission, `code_finalized_at`, a warning before saving. _(Added 2026-12-18 from the M2-01 architecture review.)_
 - [ ] M2-02 Academic years, grade levels, sections and subjects.

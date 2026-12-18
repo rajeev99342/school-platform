@@ -77,3 +77,12 @@ Result: PASS for everything that could run; Android build BLOCKED (BD-002).
 | Issue ID | Date | Severity | Component | Error | Root cause | Responsible agent | Fix | Verification | Status |
 |---|---|---|---|---|---|---|---|---|---|
 | BD-002 | 2026-12-17 | P3 | FRONTEND / CI_CD | Android (`flutter build apk --debug`) and iOS builds not run for M1-06 | No Android SDK on the diagnostics host; iOS needs macOS | flutter-implementer / Team Lead | Build on a machine or CI runner with the Android SDK (and macOS for iOS); also check the emulator issuer hostname (`10.0.2.2` vs `localhost` in `iss`) | — | BLOCKED |
+
+## Checkpoint 2026-12-18: M2-01 School and campus profile (ADR-027), commit 5a916cb
+
+Result: PASS, no new issues.
+- `./mvnw -B -ntp clean compile`: exit 0. `./mvnw -B -ntp test`: exit 0, 632 tests.
+- Flyway on a throwaway MySQL 8.4.13: fresh install V1 to V5 and `validate` exit 0; upgrade from V3 with synthetic schools (NULL board backfilled to CBSE) exit 0; fresh and upgraded schemas identical (`mysqldump --no-data` diff); constraint probes rejected each bad write; dev seed applies on V5.
+- Hibernate `validate` passes in tests and in the packaged jar; negative control (empty DB, no migrate) fails with `missing table [campuses]`.
+- Packaged jar starts; `/q/health` 200 (DB UP), `/q/openapi` 200, unauthenticated `GET /api/v1/school-profile` 401.
+- `scripts/verify-contract-sync.sh`: exit 0. Frontend format, analyze, test: exit 0 (243 tests).

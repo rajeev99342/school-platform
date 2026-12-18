@@ -13,7 +13,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class SchoolConfigRulesTest {
 
     @ParameterizedTest
-    @ValueSource(strings = {"Asia/Kolkata", "Asia/Kathmandu", "Europe/London", "UTC", "America/Argentina/Buenos_Aires"})
+    @ValueSource(strings = {"Asia/Kolkata", "Asia/Kathmandu", "Europe/London", "UTC", "Etc/UTC", "America/Argentina/Buenos_Aires"})
     void ianaRegionIdsAreAccepted(String zone) {
         FieldErrors errors = new FieldErrors();
         assertTrue(SchoolConfigRules.timezone(errors, "timezone", zone).isPresent());
@@ -22,7 +22,8 @@ class SchoolConfigRulesTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"+05:30", "UTC+05:30", "GMT+5", "Etc/GMT+5", "Etc/GMT-14", "asia/kolkata", "IST",
-            "Asia/Kolkata ", " Asia/Kolkata", "Z"})
+            "Asia/Kolkata ", " Asia/Kolkata", "Z", "SystemV/EST5", "SystemV/PST8", "EST5EDT", "GMT0", "Etc/GMT0",
+            "EST", "GMT", "Etc/Greenwich"})
     void offsetsCaseVariantsAndAbbreviationsAreRefused(String zone) {
         FieldErrors errors = new FieldErrors();
         assertFalse(SchoolConfigRules.timezone(errors, "timezone", zone).isPresent());

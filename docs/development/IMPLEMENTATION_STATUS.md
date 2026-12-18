@@ -1,6 +1,6 @@
 # Implementation Status
 
-**Current phase:** M1 IN PROGRESS. M0 COMPLETE: tagged `milestone-m0-complete` at `9f11aefe717424902b1c3b21c3d3182c49fe8c0b` on 2026-12-16. M1-01 COMPLETE (commit `787c49b`). M1-07 COMPLETE (2026-12-17). M1-02, M1-03, ADR-018 and M1-04 COMPLETE (2026-12-17, commit `30fa071`). M1-05 COMPLETE (2026-12-17, committed on feature/m1-identity at the owner's request). M1-06 COMPLETE (2026-12-17; its known defect V6-06 was fixed by M1-06a). M1-08 IMPLEMENTED AND VALIDATED (2026-12-18, independent validator PASS WITH NOTES; V8-01 and V8-03 fixed); taken before M1-06a (the owner asked to resume M1-08). M1-06a COMPLETE (2026-12-18, independent validator PASS WITH NOTES). M1-08 security review PASS WITH NOTES (2026-12-18); S8-01 to S8-07 fixed (ADR-026). M1-08 COMPLETE (owner browser check 2026-12-18). All M1 plan items are ticked; M1 still needs its milestone review and tag (see "M1 open items"). **M2 started on 2026-12-18 by owner override** (see Prerequisite overrides).
+**Current phase:** M1 IN PROGRESS. M0 COMPLETE: tagged `milestone-m0-complete` at `9f11aefe717424902b1c3b21c3d3182c49fe8c0b` on 2026-12-16. M1-01 COMPLETE (commit `787c49b`). M1-07 COMPLETE (2026-12-17). M1-02, M1-03, ADR-018 and M1-04 COMPLETE (2026-12-17, commit `30fa071`). M1-05 COMPLETE (2026-12-17, committed on feature/m1-identity at the owner's request). M1-06 COMPLETE (2026-12-17; its known defect V6-06 was fixed by M1-06a). M1-08 IMPLEMENTED AND VALIDATED (2026-12-18, independent validator PASS WITH NOTES; V8-01 and V8-03 fixed); taken before M1-06a (the owner asked to resume M1-08). M1-06a COMPLETE (2026-12-18, independent validator PASS WITH NOTES). M1-08 security review PASS WITH NOTES (2026-12-18); S8-01 to S8-07 fixed (ADR-026). M1-08 COMPLETE (owner browser check 2026-12-18). All M1 plan items are ticked; M1 still needs its milestone review and tag (see "M1 open items"). **M2 started on 2026-12-18 by owner override** (see Prerequisite overrides). M2-01 COMPLETE (2026-12-18, validator PASS WITH NOTES, build diagnostics PASS).
 **Application code status:** Foundation only. No school business workflows are implemented.
 
 | ID | Status | Notes |
@@ -577,6 +577,33 @@ Commands:
 - Browser solver: the rendered `phone-otp-pow.ftl` script ran in headless Google Chrome against a local test server. It solved an 18-bit challenge and auto-submitted `phone`, `pow` and `send` in about 2 s, Chrome start-up included. The solution was checked independently: 19 zero bits.
 
 **Owner manual check (2026-12-18):** Flutter web sign-in through the phone OTP pages works (see M1 open items, item 1). **M1-08 COMPLETE.** Previously still to do: a Flutter web sign-in through the new pages; production items stay with deployment (MSG91 provider, DLT, spend caps, `proxy-headers`/trusted proxies, SMS-volume alert).
+
+## 2026-12-18 — M2-01 School and campus profile: COMPLETE
+
+**Design:** ADR-027 (configuration write conventions; school profile and campuses). Contract 1.2.0. Migrations V4 (schools: board/status CHECKs, `ck_schools_status` fix) and V5 (campuses: one ACTIVE default per school, codes reserved per school, RESTRICT FK). Dev seed adds a MAIN default campus per dev school. Owner decisions applied: single-campus pilot, English only, Q-ONB-8. Q-M2-1 (Principal may edit) stays OPEN with the reversible default from ADR-017.
+**Scope:** GET/PATCH `/school/profile`; GET/POST `/campuses`, PATCH `/campuses/{campusId}` (merge patch, optimistic `version`, no hard delete); shared problem mappers (validation, invalid JSON, 415, duplicate code, version conflict, persistence races); first audit writer (`AuditRecorder`, same transaction, allowlisted fields, contact values never recorded); Flutter School page for School Admin and Principal with campus list and dialogs. Out of scope: M2-01a (platform creates a school) and M2-01b (permanent school code).
+
+**Build diagnostics (2026-12-18, at `5a916cb`): PASS.** Clean compile; Flyway fresh install and upgrade from V3 on MySQL 8.4.13 give identical schemas; constraint probes rejected each bad write with the intended constraint; Hibernate `validate` passes (negative control fails as expected); packaged jar starts, `/q/health` UP, unauthenticated `GET /api/v1/school-profile` 401.
+
+**Independent validation (2026-12-18, at `5a916cb`): PASS WITH NOTES.** AC1 to AC15 PASS with test evidence; AC16 (live Flutter against Quarkus) NOT VERIFIED; AC17 (this entry) now done. Findings:
+- V1-01 (LOW) time zone check accepted legacy and POSIX ids (`SystemV/EST5`, `EST5EDT`, `GMT0`, `Etc/GMT0`): **FIXED**. Only `Area/Location` region ids plus `UTC` and `Etc/UTC` are accepted; `SchoolConfigRulesTest` covers the refused ids.
+- V1-02 (LOW) contract gaps: **FIXED**. `createCampus` documents 415 and `Problem.code` lists `UNSUPPORTED_MEDIA_TYPE`; contract re-synced and SDK regenerated (docs only change in the generated `Problem`).
+- V1-03 (LOW) Flutter reads one page of 100 campuses: **ACCEPTED** for the single-campus pilot; revisit when multi-campus is enabled.
+- V1-04 (LOW) no status entry: **FIXED** (this section).
+- V1-05 (INFO) a wrong Content-Type returns 415 before the tenant and permission checks: accepted, no data is exposed.
+- V1-06 (INFO) `managementType` and `establishedYear` cannot be cleared once set: accepted, documented in the contract.
+- V1-07 (INFO) Principal edit rights depend on Q-M2-1 (OPEN, default applied).
+
+**Commands after the V1-01/V1-02 fixes:**
+
+| Command | Result |
+|---|---|
+| `scripts/sync-openapi.sh`, `scripts/generate-api-client.sh` (Flutter on PATH) | exit 0 |
+| `scripts/verify-contract-sync.sh` | exit 0, `No validation issues detected.` |
+| `cd backend && ./mvnw -B -ntp test` | exit 0, 641 tests, 0 failures, 0 errors, 0 skipped (9 new time zone cases) |
+| `cd frontend && dart format --output=none --set-exit-if-changed lib test && flutter analyze && flutter test` | exit 0 each: 84 files, 0 changed; `No issues found!`; 243 tests passed |
+
+**Not run:** a live end-to-end run of the Flutter app against Quarkus (AC16); Android and iOS builds (BD-002).
 
 ## M1 open items (deferred by the owner, 2026-12-18)
 

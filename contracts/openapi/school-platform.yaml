@@ -847,6 +847,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
   /campuses/{campusId}:
     parameters:
       - $ref: '#/components/parameters/SchoolContext'
@@ -2228,8 +2229,8 @@ components:
             Stable machine-readable error code. Open set: clients must tolerate codes they do
             not know. Known codes include UNAUTHENTICATED, SCHOOL_CONTEXT_REQUIRED,
             SCHOOL_ACCESS_DENIED, PERMISSION_DENIED, ACCOUNT_INACTIVE, METHOD_NOT_ALLOWED,
-            VALIDATION_FAILED, INVALID_REQUEST, DUPLICATE_CODE, VERSION_CONFLICT, NOT_FOUND and
-            CAMPUS_STATE_CONFLICT (ADR-027).
+            VALIDATION_FAILED, INVALID_REQUEST, DUPLICATE_CODE, VERSION_CONFLICT, NOT_FOUND,
+            CAMPUS_STATE_CONFLICT and UNSUPPORTED_MEDIA_TYPE (ADR-027).
         traceId: { type: string }
         fieldErrors:
           type: array
