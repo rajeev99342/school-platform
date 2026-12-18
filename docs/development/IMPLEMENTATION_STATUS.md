@@ -1,6 +1,6 @@
 # Implementation Status
 
-**Current phase:** M1 IN PROGRESS. M0 COMPLETE: tagged `milestone-m0-complete` at `9f11aefe717424902b1c3b21c3d3182c49fe8c0b` on 2026-12-16. M1-01 COMPLETE (commit `787c49b`). M1-07 COMPLETE (2026-12-17). M1-02, M1-03, ADR-018 and M1-04 COMPLETE (2026-12-17, commit `30fa071`). M1-05 COMPLETE (2026-12-17, committed on feature/m1-identity at the owner's request). M1-06 COMPLETE WITH A KNOWN DEFECT (2026-12-17; V6-06 accepted by the owner as a follow-up, M1-06a). M1-08 IMPLEMENTED AND VALIDATED (2026-12-18, independent validator PASS WITH NOTES; V8-01 and V8-03 fixed); taken before M1-06a (the owner asked to resume M1-08). M1-06a COMPLETE (2026-12-18, independent validator PASS WITH NOTES). Next for M1-08: security review and a Flutter web sign-in through the new pages; then the M1 milestone review.
+**Current phase:** M1 IN PROGRESS. M0 COMPLETE: tagged `milestone-m0-complete` at `9f11aefe717424902b1c3b21c3d3182c49fe8c0b` on 2026-12-16. M1-01 COMPLETE (commit `787c49b`). M1-07 COMPLETE (2026-12-17). M1-02, M1-03, ADR-018 and M1-04 COMPLETE (2026-12-17, commit `30fa071`). M1-05 COMPLETE (2026-12-17, committed on feature/m1-identity at the owner's request). M1-06 COMPLETE WITH A KNOWN DEFECT (2026-12-17; V6-06 accepted by the owner as a follow-up, M1-06a). M1-08 IMPLEMENTED AND VALIDATED (2026-12-18, independent validator PASS WITH NOTES; V8-01 and V8-03 fixed); taken before M1-06a (the owner asked to resume M1-08). M1-06a COMPLETE (2026-12-18, independent validator PASS WITH NOTES). M1-08 security review PASS WITH NOTES (2026-12-18; S8-01 HIGH needs an owner decision). Next for M1-08: the S8 fixes and a Flutter web sign-in through the new pages; then the M1 milestone review.
 **Application code status:** Foundation only. No school business workflows are implemented.
 
 | ID | Status | Notes |
@@ -551,7 +551,23 @@ Findings:
 - `backend/mvnw -B -ntp -f keycloak-extensions/sms-otp/pom.xml verify`: exit 0.
 - A Docker production start with `KC_SPI_SMS_SENDER__PROVIDER=msg91` was attempted. It stops earlier, at Keycloak's own "Failed to find provider msg91", because no MSG91 provider exists yet. The V8-01 fix is therefore proven by the unit test, not by a container start.
 
-**Still to do before COMPLETE:** security review of the implementation; a Flutter web sign-in through the new pages; production items stay with deployment (MSG91 provider, DLT, spend caps, `proxy-headers`/trusted proxies, SMS-volume alert).
+**Security review (2026-12-18, read-only security reviewer):**
+- What it ran: `keycloak-extensions/sms-otp` `verify`, exit 0 (86 tests). It also probed a throwaway Keycloak built from the dev image over HTTP.
+- **Verdict: PASS WITH NOTES. Not production-ready until S8-01 and S8-02 are fixed.**
+- **Found sound:** OTP generation, storage and comparison; binding to the session, tab and phone; atomic tries across a cluster; no account enumeration; template escaping; reset, registration and account console closed; no full numbers or OTPs in logs; secrets and start-up checks.
+
+| ID | Severity | Finding | Status |
+|---|---|---|---|
+| S8-01 | HIGH | The realm-wide limit of 500 SMS a day can be used up from about 5 IPs in seconds. That stops new SMS sign-ins for every school for the rest of the UTC day. Proposed: a soft threshold with an alert and a challenge, plus limits per prefix (/24, /48) and for numbers not seen before. | OPEN, needs an owner decision (changes the Q-OTP-1 limits) |
+| S8-02 | MEDIUM | ADR-025's proxy setting (`xforwarded` + trusted proxies) still takes the leftmost X-Forwarded-For value, which the client controls, when the load balancer appends to the header. The per-IP limit can then be bypassed. Fix: the edge proxy must overwrite the header; add a smoke test. | OPEN, deployment checklist |
+| S8-03 | LOW | The 10-failure block stops sends but not guesses on codes already issued: about 30 guesses a day per number instead of about 12. | OPEN |
+| S8-04 | LOW | Direct grant, reset, first-broker and registration flows are left on Keycloak defaults, and `admin-cli` allows password grants. A password set by an admin would bypass phone OTP. | OPEN |
+| S8-05 | LOW | `phone_number` is not checked for uniqueness on write. Duplicates lock both accounts out. | OPEN |
+| S8-06 | LOW | The published dev HMAC key is accepted outside dev, and the key check counts characters, not entropy. | OPEN |
+| S8-07 | LOW | The dev users have real-format Indian numbers; nothing stops them being used with a real SMS provider. | OPEN |
+| S8-08 | INFO | Counters are lost on a full restart; no audit event when a bare account is created; bare accounts are kept until Q-PRIV-2; no WebOTP line in the SMS; the page shows whether a number is rate-limited. | NOTED |
+
+**Still to do before COMPLETE:** owner decision on S8-01 and fixes for the security findings; a Flutter web sign-in through the new pages; production items stay with deployment (MSG91 provider, DLT, spend caps, `proxy-headers`/trusted proxies, SMS-volume alert).
 
 ## Prerequisite overrides
 
