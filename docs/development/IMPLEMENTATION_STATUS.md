@@ -635,6 +635,32 @@ Commands:
 
 **Not run:** Android and iOS builds (BD-002); a live Flutter UI session against Quarkus (the API was exercised live with a real token; the UI is covered by widget and app-flow tests).
 
+## 2026-12-19 — M2-01b The Principal sets the permanent school code once: COMPLETE
+
+**Design:** ADR-029 (ACCEPTED). Contract 1.4.0 (additive): `finalizeSchoolCode` (`POST /api/v1/school/code-finalization`, school context, body `{code, version}`). Migration V6: `schools.code_finalized_at` and `ck_schools_final_code`. New permission `SCHOOL_CODE_FINALIZE`, PRINCIPAL only (`RolePermissions.VERSION` 3). Open owner question Q-M2-6 (correction path; default: support database fix).
+**Scope:** set-once code with format, reserved-word, `TMP-` and at-least-one-letter rules; platform-wide case-insensitive uniqueness; 409 `SCHOOL_CODE_STATE_CONFLICT` on any second attempt; audit `SCHOOL_CODE_FINALIZED` in the same transaction; `codeFinalizedAt` visible in the school profile and to the Platform Admin; Flutter "Temporary" / "Permanent since …" chip, a Principal-only "Set school code" button and a warning dialog that must be confirmed. Commits `d3ec4fd`, `ceef543`.
+
+**Build diagnostics (2026-12-19, at `ceef543`): PASS.** See `docs/reviews/BUILD-DIAGNOSTICS.md`. The Flyway-driven V5→V6 upgrade was replaced by the same SQL through the `mysql` CLI; fresh and upgraded schemas identical.
+
+**Security review (2026-12-19, at `ceef543`): PASS WITH NOTES.** No Critical, High or Medium findings.
+- S1b-01 (LOW) a Principal can probe which codes exist through DUPLICATE_CODE, without a rate limit: **ACCEPTED** (ADR-029). Follow-up before M2-03 creates real Principals: a per-user rate limit. A school code must never become a secret or a sign-in factor.
+- S1b-02 (LOW) a misleading code is permanent until Q-M2-6 is answered: **ACCEPTED**, owner decision pending (Q-M2-6).
+- S1b-03 (LOW) the at-least-one-letter and reserved-word rules are application-only: **ACCEPTED** (only `FinalizeSchoolCode` writes the code; the database enforces the format).
+- S1b-04 (INFO) School Admin and Principal share `schools.version`: accepted (ADR-029).
+- S1b-05 (INFO) the unmapped persistence log line could leak the code: **checked by the Team Lead**, it logs only the exception class, SQL state and error code.
+
+**Independent validation (2026-12-19, at `ceef543`): PASS.** Every criterion PASS with test evidence; SDK regenerated with the pinned generator in a scratch folder, non-`.g.dart` files and `doc/` identical, `.openapi-source.sha256` matches. V1b-01 and V1b-02 (LOW) are the same as S1b-03 and S1b-01.
+
+**Commands (Team Lead, 2026-12-19, at `ceef543`):**
+
+| Command | Result |
+|---|---|
+| `scripts/verify-contract-sync.sh` | exit 0, `No validation issues detected.` |
+| `cd backend && ./mvnw -B -ntp test` | exit 0, 950 tests, 0 failures, 0 errors, 0 skipped |
+| `cd frontend && dart format --output=none --set-exit-if-changed lib test && flutter analyze && flutter test` | exit 0 each: 103 files, 0 changed; `No issues found!`; 341 tests passed |
+
+**Not run:** Android and iOS builds (BD-002); a live Flutter UI session against Quarkus (the flow is covered by widget and app-flow tests).
+
 ## M1 open items (deferred by the owner, 2026-12-18)
 
 The owner chose to start M2 now and do these later. M1 is not closed and not tagged until items 1 to 3 are done.

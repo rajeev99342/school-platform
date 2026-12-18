@@ -96,3 +96,12 @@ Result: PASS, no new issues.
 - Real Keycloak, `dev.platform.admin` via PKCE + phone OTP: create 201, list 200, PATCH 200, stale PATCH 409 `VERSION_CONFLICT`, audit rows written.
 - `scripts/verify-contract-sync.sh`: exit 0. Frontend format, analyze, test: exit 0 (299 tests).
 - P3 note (pre-existing): the prod jar contains `db/dev-seed/R__dev_seed.sql` as a classpath resource; Flyway does not apply it in prod.
+
+## Checkpoint 2026-12-19: M2-01b Permanent school code (ADR-029), commit ceef543
+
+Result: PASS, no new issues.
+- `./mvnw -B -ntp test`: exit 0, 950 tests. `package -DskipTests`: exit 0 (the earlier `target/quarkus-app` was stale and was rebuilt first).
+- Throwaway MySQL 8.4: Flyway fresh install V1 to V6 exit 0. Upgrade V5 to V6 applied as the same SQL through the `mysql` CLI (Flyway target overrides were ignored by the prod jar); upgraded and fresh schemas identical.
+- `ck_schools_final_code` probes: a finalized good code accepted; finalized `TMP-…`, lower case, too short, `--`, a leading `-` and `_` rejected (3819); unfinalized temporary or legacy codes accepted; `uq_schools_code` is case-insensitive (1062).
+- Prod-profile jar with Hibernate `validate`: starts in 3.6 s, no WARN or ERROR lines; `/q/health` 200 (DB UP); unauthenticated `POST /api/v1/school/code-finalization` 401. A local OIDC discovery stub was used with production OIDC checks disabled, so real-token paths were not exercised here (covered by tests).
+- Note: `FLYWAY_MIGRATE_AT_START` defaults to false in prod; a deployment must set it deliberately.
