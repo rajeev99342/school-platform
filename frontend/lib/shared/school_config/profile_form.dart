@@ -1,6 +1,6 @@
 import 'package:school_api_client/school_api_client.dart';
 
-import '../../../core/l10n/strings.dart';
+import '../../core/l10n/strings.dart';
 import 'field_rules.dart';
 
 /// Editable school profile fields (ADR-027), keyed by their JSON property
@@ -58,8 +58,22 @@ Map<String, String> validateProfile(
   SchoolProfile original,
   Map<String, String> values, {
   required int currentYear,
+}) => validateProfileValues(
+  values,
+  before: profileFormValues(original),
+  currentYear: currentYear,
+);
+
+/// Client-side errors for profile [values], keyed by field. [before] is the
+/// stored text (all `''` for a new school): a field that is set there
+/// cannot be cleared when its rule says so. Every field in [required] must
+/// be filled (the creation rules, ADR-028).
+Map<String, String> validateProfileValues(
+  Map<String, String> values, {
+  required Map<String, String> before,
+  required int currentYear,
+  Set<String> required = const <String>{},
 }) {
-  final Map<String, String> before = profileFormValues(original);
   final Map<String, String> errors = <String, String>{};
   String v(String field) => values[field] ?? '';
   void check(String field, String? error) {
@@ -72,7 +86,7 @@ Map<String, String> validateProfile(
       v(field).isEmpty ? null : FieldRules.text(v(field), max: max);
   String? notClearable(String field, String? Function(String) rule) {
     if (v(field).isEmpty) {
-      return before[field]!.isEmpty ? null : Strings.errCannotClear;
+      return (before[field] ?? '').isEmpty ? null : Strings.errCannotClear;
     }
     return rule(v(field));
   }
@@ -120,6 +134,11 @@ Map<String, String> validateProfile(
     ProfileFields.timezone,
     v(ProfileFields.timezone).isEmpty ? Strings.errRequired : null,
   );
+  for (final String field in required) {
+    if (v(field).isEmpty) {
+      errors.putIfAbsent(field, () => Strings.errRequired);
+    }
+  }
   return errors;
 }
 
@@ -134,7 +153,7 @@ SchoolProfilePatch? profilePatch(
   final Map<String, String> before = profileFormValues(original);
   String? changed(String field) {
     final String value = field == ProfileFields.contactPhone
-        ? _phoneToSend(values[field] ?? '')
+        ? phoneToSend(values[field] ?? '')
         : values[field] ?? '';
     return value == before[field] ? null : value;
   }
@@ -181,7 +200,8 @@ SchoolProfilePatch? profilePatch(
   });
 }
 
-String _phoneToSend(String value) =>
+/// [value] as sent: a phone number in E.164 form (`''` stays `''`).
+String phoneToSend(String value) =>
     value.isEmpty ? '' : FieldRules.normalizePhone(value) ?? value;
 
 T? _enumOrNull<T>(String? wire, T Function(String) valueOf) =>

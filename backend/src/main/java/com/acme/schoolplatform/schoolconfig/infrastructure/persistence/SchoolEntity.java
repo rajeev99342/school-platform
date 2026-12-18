@@ -6,6 +6,8 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
@@ -14,19 +16,22 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 /**
- * Maps the Flyway-owned {@code schools} table (V1, V4) for the profile only. Schools are never
- * inserted through this entity (creation is a platform item), and {@code code}, {@code status} and
- * {@code default_language} are read-only here. Identity keeps reading schools through native joins.
+ * Maps the Flyway-owned {@code schools} table (V1, V4). Schools are inserted only by the platform
+ * create (ADR-028); {@code code} and {@code default_language} are set at insert and never updated,
+ * and {@code status} is written only by the platform status change. Identity keeps reading schools
+ * through native joins.
  */
 @Entity
 @Table(name = "schools")
 public class SchoolEntity {
 
+    /** BIGINT AUTO_INCREMENT (ADR-018). */
     @Id
-    @Column(name = "id", nullable = false, insertable = false, updatable = false)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id", nullable = false, updatable = false)
     public Long id;
 
-    @Column(name = "code", length = 40, nullable = false, insertable = false, updatable = false)
+    @Column(name = "code", length = 40, nullable = false, updatable = false)
     public String code;
 
     @Column(name = "name", length = 200, nullable = false)
@@ -70,10 +75,10 @@ public class SchoolEntity {
     @Column(name = "timezone", length = 64, nullable = false)
     public String timezone;
 
-    @Column(name = "default_language", length = 10, nullable = false, insertable = false, updatable = false)
+    @Column(name = "default_language", length = 10, nullable = false, updatable = false)
     public String defaultLanguage;
 
-    @Column(name = "status", length = 20, nullable = false, insertable = false, updatable = false)
+    @Column(name = "status", length = 20, nullable = false)
     public String status;
 
     @Version

@@ -15,6 +15,7 @@ import 'package:school_platform/core/network/api_client_provider.dart';
 import 'package:school_platform/core/tenancy/active_school_controller.dart';
 
 import '../support/fake_http_adapter.dart';
+import '../support/platform_fixtures.dart';
 import '../support/school_fixtures.dart';
 import '../support/test_container.dart';
 
@@ -184,6 +185,76 @@ void main() {
     }
     expect(find.text('Alpha School'), findsNothing);
     expect(find.byType(NavigationBar), findsNothing);
+  });
+
+  testWidgets('platform admin home is the school list; platform requests '
+      'never carry X-School-Id; a school is suspended with a reason', (
+    WidgetTester tester,
+  ) async {
+    Map<String, Object?> school = platformSchoolJson(name: 'Gamma School');
+    final FakeApi api = FakeApi(
+      meOf(<Map<String, Object?>>[alpha], platformAdmin: true),
+    );
+    api.school = (RequestOptions r) {
+      if (r.method == 'PATCH' && r.uri.path.endsWith('/platform/schools/1')) {
+        school = platformSchoolJson(
+          name: 'Gamma School',
+          status: 'SUSPENDED',
+          version: 4,
+        );
+        return CannedResponse(200, school);
+      }
+      if (r.uri.path.endsWith('/platform/schools')) {
+        return CannedResponse(
+          200,
+          platformPageJson(<Map<String, Object?>>[school]),
+        );
+      }
+      return const CannedResponse(404, <String, Object?>{});
+    };
+    final AppUnderTest app = await pumpApp(
+      tester,
+      api,
+      size: const Size(1200, 1000),
+    );
+    await app.signIn();
+    expect(app.location, '/platform');
+    expect(find.text('Gamma School'), findsOneWidget);
+    expect(find.text('Alpha School'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('school-menu-1')));
+    await app.settleFrames();
+    await tester.tap(find.byKey(const Key('school-action-suspend')));
+    await app.settleFrames();
+    await tester.enterText(
+      find.byKey(const Key('status-reason')),
+      'Contract ended',
+    );
+    await tester.tap(find.byKey(const Key('status-confirm')));
+    await app.settleFrames();
+
+    expect(app.location, '/platform');
+    expect(find.text(Strings.statusSuspended), findsOneWidget);
+    final List<RequestOptions> platform = app.harness.adapter.requests
+        .where((RequestOptions r) => r.uri.path.contains('/platform/'))
+        .toList();
+    expect(
+      platform.map((RequestOptions r) => r.method),
+      containsAll(<String>['GET', 'PATCH']),
+    );
+    for (final RequestOptions r in platform) {
+      expect(
+        r.headers.keys.any((String k) => k.toLowerCase() == 'x-school-id'),
+        isFalse,
+        reason: '${r.method} ${r.uri.path}',
+      );
+    }
+    final String body =
+        app.harness.adapter.bodies[app.harness.adapter.requests.indexWhere(
+          (RequestOptions r) => r.method == 'PATCH',
+        )]!;
+    expect(body, contains('"statusReason":"Contract ended"'));
+    expect(body, contains('"status":"SUSPENDED"'));
   });
 
   testWidgets('ACCOUNT_INACTIVE: generic screen, sign-out only, /me called '

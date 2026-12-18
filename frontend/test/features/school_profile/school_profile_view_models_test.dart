@@ -9,11 +9,13 @@ import 'package:school_platform/core/l10n/strings.dart';
 import 'package:school_platform/core/tenancy/active_school_controller.dart';
 import 'package:school_platform/core/tenancy/current_user_repository.dart';
 import 'package:school_platform/features/school_profile/data/school_profile_repository.dart';
-import 'package:school_platform/features/school_profile/domain/campus_form.dart';
-import 'package:school_platform/features/school_profile/domain/profile_form.dart';
+import 'package:school_platform/shared/school_config/campus_form.dart';
+import 'package:school_platform/shared/school_config/profile_form.dart';
 import 'package:school_platform/features/school_profile/presentation/view_models/campus_edit_view_model.dart';
 import 'package:school_platform/features/school_profile/presentation/view_models/profile_edit_view_model.dart';
 import 'package:school_platform/features/school_profile/presentation/view_models/school_profile_view_model.dart';
+
+import 'package:school_platform/shared/forms/current_year.dart';
 
 import '../../support/fake_http_adapter.dart';
 import '../../support/school_fixtures.dart';

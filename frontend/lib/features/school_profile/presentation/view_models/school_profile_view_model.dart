@@ -7,7 +7,7 @@ import '../../../../core/errors/error_messages.dart';
 import '../../../../core/tenancy/active_role_controller.dart';
 import '../../../../core/tenancy/active_school_controller.dart';
 import '../../data/school_profile_repository.dart';
-import '../../domain/campus_form.dart';
+import '../../domain/campus_actions.dart';
 
 /// Roles shown the edit controls (ADR-027 D1: `SCHOOL_PROFILE_MANAGE`).
 /// UX only: the backend authorizes every write.
@@ -19,11 +19,6 @@ const Set<String> schoolProfileEditorRoles = <String>{
 /// Whether the active role sees Edit, Add campus and the campus actions.
 final Provider<bool> canEditSchoolProfileProvider = Provider<bool>(
   (Ref ref) => schoolProfileEditorRoles.contains(ref.watch(activeRoleProvider)),
-);
-
-/// The current calendar year (upper bound of `establishedYear`).
-final Provider<int> currentYearProvider = Provider<int>(
-  (Ref ref) => DateTime.now().year,
 );
 
 /// The selected school's profile. Reloads when the school changes.

@@ -1,8 +1,8 @@
-import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:school_api_client/school_api_client.dart';
 
 import '../../../core/errors/api_failure.dart';
+import '../../../core/network/api_call.dart';
 import '../../../core/network/api_client_provider.dart';
 import '../../../core/tenancy/active_school_controller.dart';
 
@@ -22,12 +22,12 @@ class SchoolProfileRepository {
   /// Campuses are few (single-campus pilot): one page of this size is read.
   static const int campusPageSize = 100;
 
-  Future<SchoolProfile> getProfile() => _call(
+  Future<SchoolProfile> getProfile() => callApi(
     () => _api.getSchoolProfile(xSchoolId: _schoolId()),
     'GET /school/profile',
   );
 
-  Future<SchoolProfile> updateProfile(SchoolProfilePatch patch) => _call(
+  Future<SchoolProfile> updateProfile(SchoolProfilePatch patch) => callApi(
     () => _api.updateSchoolProfile(
       xSchoolId: _schoolId(),
       schoolProfilePatch: patch,
@@ -37,7 +37,7 @@ class SchoolProfileRepository {
 
   /// The campuses, default first, then by code (the server's order).
   Future<List<Campus>> listCampuses() async {
-    final CampusPage page = await _call(
+    final CampusPage page = await callApi(
       () => _api.listCampuses(
         xSchoolId: _schoolId(),
         page: 0,
@@ -48,12 +48,12 @@ class SchoolProfileRepository {
     return page.items.toList(growable: false);
   }
 
-  Future<Campus> createCampus(CampusCreate campus) => _call(
+  Future<Campus> createCampus(CampusCreate campus) => callApi(
     () => _api.createCampus(xSchoolId: _schoolId(), campusCreate: campus),
     'POST /campuses',
   );
 
-  Future<Campus> updateCampus(int campusId, CampusPatch patch) => _call(
+  Future<Campus> updateCampus(int campusId, CampusPatch patch) => callApi(
     () => _api.updateCampus(
       xSchoolId: _schoolId(),
       campusId: campusId,
@@ -61,23 +61,6 @@ class SchoolProfileRepository {
     ),
     'PATCH /campuses/{id}',
   );
-
-  static Future<T> _call<T>(
-    Future<Response<T>> Function() request,
-    String operation,
-  ) async {
-    final Response<T> response;
-    try {
-      response = await request();
-    } on DioException catch (error) {
-      throw ApiFailure.from(error);
-    }
-    final T? data = response.data;
-    if (data == null) {
-      throw ApiFailure(ApiFailureKind.unknown, detail: '$operation: no body');
-    }
-    return data;
-  }
 }
 
 final Provider<SchoolProfileRepository> schoolProfileRepositoryProvider =

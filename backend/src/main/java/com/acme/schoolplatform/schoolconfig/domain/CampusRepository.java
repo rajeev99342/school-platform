@@ -1,6 +1,8 @@
 package com.acme.schoolplatform.schoolconfig.domain;
 
 import com.acme.schoolplatform.shared.persistence.PageResult;
+import java.util.Collection;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -22,6 +24,9 @@ public interface CampusRepository {
     long countActive(Long schoolId);
 
     Optional<Campus> findDefault(Long schoolId);
+
+    /** The default campus of each listed school that has one, by school id (platform list, ADR-028). */
+    Map<Long, Campus> findDefaults(Collection<Long> schoolIds);
 
     /**
      * {@code SELECT … FOR UPDATE} on the school row, so campus writes of one school (and the

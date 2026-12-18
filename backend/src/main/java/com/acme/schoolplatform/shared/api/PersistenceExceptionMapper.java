@@ -32,6 +32,8 @@ public class PersistenceExceptionMapper implements ExceptionMapper<PersistenceEx
     /** Named unique keys whose violation is an expected race outcome, by lower-case key name. */
     static final Map<String, UniqueKeyProblem> UNIQUE_KEYS = Map.of(
             "uq_campuses_school_code", UniqueKeyProblem.duplicateCode("code"),
+            // A temporary school code collision that slipped past the existence check (ADR-028).
+            "uq_schools_code", UniqueKeyProblem.duplicateCode("code"),
             "uq_campuses_one_default_per_school", UniqueKeyProblem.stateConflict("CAMPUS_STATE_CONFLICT",
                     "Another campus became the default at the same time. Reload and try again."));
 

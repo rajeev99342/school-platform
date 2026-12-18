@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
-import '../../../../core/errors/api_failure.dart';
-import '../../../../core/errors/error_messages.dart';
+import '../../core/errors/api_failure.dart';
+import '../../core/errors/error_messages.dart';
 
 /// Immutable state shared by the profile and campus edit forms: the field
 /// text, client and server field errors, and the save progress.

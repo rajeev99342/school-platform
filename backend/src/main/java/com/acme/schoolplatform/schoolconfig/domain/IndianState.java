@@ -6,7 +6,7 @@ import java.util.Set;
  * Indian states and union territories as current ISO 3166-2:IN subdivision codes without the
  * {@code IN-} prefix: 28 states and 8 union territories, using the 2023 codes (CG, OD, TS, UK and
  * the merged DH). Withdrawn codes such as CT, OR, TG, UT, DD and DN are not valid. This list must
- * match {@code indianStates} in {@code frontend/lib/features/school_profile/domain/reference_data.dart}.
+ * match {@code indianStates} in {@code frontend/lib/shared/school_config/reference_data.dart}.
  */
 public final class IndianState {
 

@@ -12,7 +12,11 @@ import io.quarkus.panache.common.Page;
 import io.quarkus.panache.common.Parameters;
 import io.quarkus.panache.common.Sort;
 import jakarta.enterprise.context.ApplicationScoped;
+import java.util.Collection;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @ApplicationScoped
 public class PanacheCampusRepository implements CampusRepository, PanacheRepositoryBase<CampusEntity, Long> {
@@ -58,6 +62,16 @@ public class PanacheCampusRepository implements CampusRepository, PanacheReposit
     public Optional<Campus> findDefault(Long schoolId) {
         return find("schoolId = ?1 and isDefault = true", schoolId).firstResultOptional()
                 .map(PanacheCampusRepository::toDomain);
+    }
+
+    @Override
+    public Map<Long, Campus> findDefaults(Collection<Long> schoolIds) {
+        if (schoolIds.isEmpty()) {
+            return Map.of();
+        }
+        return list("schoolId in ?1 and isDefault = true", schoolIds).stream()
+                .map(PanacheCampusRepository::toDomain)
+                .collect(Collectors.toMap(Campus::schoolId, Function.identity()));
     }
 
     @Override

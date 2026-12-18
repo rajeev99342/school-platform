@@ -54,7 +54,7 @@ class IndianStateTest {
     /** Drift guard: the Flutter dropdown and the server must offer exactly the same codes. */
     @Test
     void matchesTheFlutterReferenceList() throws IOException {
-        Path dart = Path.of("..", "frontend", "lib", "features", "school_profile", "domain", "reference_data.dart");
+        Path dart = Path.of("..", "frontend", "lib", "shared", "school_config", "reference_data.dart");
         String source = Files.readString(dart);
         int start = source.indexOf("indianStates");
         int end = source.indexOf("};", start);

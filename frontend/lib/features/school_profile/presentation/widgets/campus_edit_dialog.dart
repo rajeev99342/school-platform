@@ -3,11 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:school_api_client/school_api_client.dart';
 
 import '../../../../core/l10n/strings.dart';
-import '../../domain/campus_form.dart';
-import '../../domain/reference_data.dart';
+import '../../../../shared/forms/edit_form_state.dart';
+import '../../../../shared/forms/form_dialog.dart';
+import '../../../../shared/school_config/campus_form.dart';
+import '../../../../shared/school_config/widgets/address_fields_section.dart';
 import '../view_models/campus_edit_view_model.dart';
-import '../view_models/edit_form_state.dart';
-import 'form_dialog.dart';
 
 /// Opens the add-campus form ([campus] null) or the edit form (name and
 /// address; the code is read-only).
@@ -73,9 +73,11 @@ class _CampusFields extends StatefulWidget {
 class _CampusFieldsState extends State<_CampusFields> {
   late final Map<String, TextEditingController> _controllers =
       <String, TextEditingController>{
-        for (final String field in CampusFields.all)
-          if (field != CampusFields.state)
-            field: TextEditingController(text: widget.state.form.value(field)),
+        for (final String field in <String>[
+          CampusFields.code,
+          CampusFields.name,
+        ])
+          field: TextEditingController(text: widget.state.form.value(field)),
       };
 
   @override
@@ -91,7 +93,6 @@ class _CampusFieldsState extends State<_CampusFields> {
   Widget _text(
     String field,
     String label, {
-    TextInputType? keyboard,
     bool readOnly = false,
     bool upperCase = false,
   }) => TextField(
@@ -99,7 +100,6 @@ class _CampusFieldsState extends State<_CampusFields> {
     controller: _controllers[field],
     enabled: !_form.saving && !readOnly,
     readOnly: readOnly,
-    keyboardType: keyboard,
     textCapitalization: upperCase
         ? TextCapitalization.characters
         : TextCapitalization.none,
@@ -114,38 +114,6 @@ class _CampusFieldsState extends State<_CampusFields> {
     ),
     onChanged: (String v) => widget.onChanged(field, v),
   );
-
-  Widget _stateDropdown() {
-    final String current = _form.value(CampusFields.state);
-    final List<String> codes = <String>[
-      '',
-      ...indianStates.keys,
-      if (current.isNotEmpty && !indianStates.containsKey(current)) current,
-    ];
-    return DropdownButtonFormField<String>(
-      key: const Key('campus-field-${CampusFields.state}'),
-      initialValue: current,
-      isExpanded: true,
-      decoration: InputDecoration(
-        labelText: Strings.fieldState,
-        errorText: _form.errorFor(CampusFields.state),
-        border: const OutlineInputBorder(),
-      ),
-      items: <DropdownMenuItem<String>>[
-        for (final String code in codes)
-          DropdownMenuItem<String>(
-            value: code,
-            child: Text(
-              code.isEmpty ? Strings.notSet : indianStates[code] ?? code,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-      ],
-      onChanged: _form.saving
-          ? null
-          : (String? v) => widget.onChanged(CampusFields.state, v ?? ''),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -165,27 +133,7 @@ class _CampusFieldsState extends State<_CampusFields> {
           ],
         ),
         const SizedBox(height: 24),
-        Text(Strings.address, style: Theme.of(context).textTheme.titleSmall),
-        const SizedBox(height: 12),
-        AdaptiveFieldGrid(
-          children: <Widget>[
-            _text(CampusFields.line1, Strings.fieldLine1),
-            _text(CampusFields.line2, Strings.fieldLine2),
-            _text(CampusFields.city, Strings.fieldCity),
-            _text(CampusFields.district, Strings.fieldDistrict),
-            _stateDropdown(),
-            _text(
-              CampusFields.pinCode,
-              Strings.fieldPinCode,
-              keyboard: TextInputType.number,
-            ),
-            _text(
-              CampusFields.mapUrl,
-              Strings.fieldMapUrl,
-              keyboard: TextInputType.url,
-            ),
-          ],
-        ),
+        AddressFieldsSection(form: _form, onChanged: widget.onChanged),
         if (state.creating) ...<Widget>[
           const SizedBox(height: 12),
           CheckboxListTile(

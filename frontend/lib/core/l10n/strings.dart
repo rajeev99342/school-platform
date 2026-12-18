@@ -39,8 +39,6 @@ abstract final class Strings {
   static const String home = 'Home';
   static const String account = 'Account';
   static const String platformTitle = 'Platform administration';
-  static const String platformBody =
-      'Platform tools will appear here. No school data is shown.';
   static const String homePlaceholder =
       'Your dashboard will appear here as features are added.';
   static const String signedInAs = 'Signed in';
@@ -69,6 +67,40 @@ abstract final class Strings {
   static const String campusMoreActions = 'Campus actions';
   static const String makeDefaultOnCreate = 'Make this the default campus';
   static const String address = 'Address';
+
+  // Platform schools (M2-01a)
+  static const String schools = 'Schools';
+  static const String schoolsEmpty =
+      'No schools yet. Add the first school to get started.';
+  static const String addSchool = 'Add school';
+  static const String editSchool = 'Edit school';
+  static const String schoolMoreActions = 'School actions';
+  static const String suspend = 'Suspend';
+  static const String statusSuspended = 'Suspended';
+  static const String statusClosed = 'Closed';
+  static const String offlineTitle = "You're offline";
+  static const String previousPage = 'Previous page';
+  static const String nextPage = 'Next page';
+  static String pageOf(int page, int pages) => 'Page $page of $pages';
+  static const String defaultCampus = 'Default campus';
+  static const String noDefaultCampus =
+      "This school has no default campus, so campus details can't be edited "
+      'here.';
+  static const String newSchoolNote =
+      'The school gets a temporary code and a default campus named "Main '
+      'campus" at this address.';
+  static const String schoolAdded = 'School added.';
+  static const String schoolSuspended = 'School suspended.';
+  static const String schoolReactivated = 'School reactivated.';
+  static String suspendSchoolTitle(String name) => 'Suspend $name?';
+  static const String suspendSchoolBody =
+      'Its members lose access to the school until it is reactivated. No '
+      'data is deleted.';
+  static String reactivateSchoolTitle(String name) => 'Reactivate $name?';
+  static const String reactivateSchoolBody =
+      'Its members can use the school again.';
+  static const String fieldStatusReason = 'Reason (optional)';
+  static const String statusReasonHint = 'Kept in the audit log.';
 
   // Field labels
   static const String fieldName = 'School name';
@@ -129,6 +161,10 @@ abstract final class Strings {
   static const String errInvalidRequest =
       'The change could not be sent. Please try again.';
   static const String errStateConflict = "This change isn't allowed right now.";
+  static const String errSchoolStateConflict =
+      "A closed school's status can't be changed.";
+  static const String errSchoolCodeTaken =
+      'The school could not be added. Please try again.';
 
   // Campus state conflicts (chosen on the client; the server's `detail` is
   // never shown, ADR-022)

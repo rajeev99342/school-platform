@@ -1,6 +1,6 @@
 import 'package:school_api_client/school_api_client.dart';
 
-import '../../../core/l10n/strings.dart';
+import '../../core/l10n/strings.dart';
 import 'field_rules.dart';
 
 /// Campus form fields, keyed by their request-body path (the server's
@@ -73,16 +73,41 @@ Map<String, String> validateCampus(
         ? Strings.errRequired
         : FieldRules.text(v(CampusFields.name), max: 160),
   );
+  return errors..addAll(validateAddress(values));
+}
+
+/// The address fields a new school's default campus needs (ADR-028).
+const Set<String> requiredSchoolAddressFields = <String>{
+  CampusFields.line1,
+  CampusFields.city,
+  CampusFields.state,
+  CampusFields.pinCode,
+};
+
+/// Client-side errors for the address fields of [values]. Every field in
+/// [required] must be filled; the others may be empty (unset or cleared).
+Map<String, String> validateAddress(
+  Map<String, String> values, {
+  Set<String> required = const <String>{},
+}) {
+  final Map<String, String> errors = <String, String>{};
+  String v(String field) => values[field] ?? '';
   for (final (String field, String? Function(String) rule)
       in <(String, String? Function(String))>[
         (CampusFields.line1, (String s) => FieldRules.text(s, max: 200)),
         (CampusFields.line2, (String s) => FieldRules.text(s, max: 200)),
         (CampusFields.city, (String s) => FieldRules.text(s, max: 100)),
         (CampusFields.district, (String s) => FieldRules.text(s, max: 100)),
+        (CampusFields.state, (_) => null),
         (CampusFields.pinCode, FieldRules.pinCode),
         (CampusFields.mapUrl, FieldRules.mapUrl),
       ]) {
-    check(field, v(field).isEmpty ? null : rule(v(field)));
+    final String? error = v(field).isEmpty
+        ? (required.contains(field) ? Strings.errRequired : null)
+        : rule(v(field));
+    if (error != null) {
+      errors[field] = error;
+    }
   }
   return errors;
 }
@@ -146,66 +171,4 @@ CampusPatch? campusEditPatch(Campus original, Map<String, String> values) {
         ..mapUrl = address[CampusFields.mapUrl];
     }
   });
-}
-
-/// Makes [campus] the default.
-CampusPatch makeDefaultPatch(Campus campus) => CampusPatch(
-  (CampusPatchBuilder b) => b
-    ..version = campus.version
-    ..isDefault = true,
-);
-
-/// Deactivates or reactivates [campus].
-CampusPatch statusPatch(Campus campus, CampusStatus status) => CampusPatch(
-  (CampusPatchBuilder b) => b
-    ..version = campus.version
-    ..status = status,
-);
-
-/// Per-campus actions offered in the list.
-enum CampusAction { edit, makeDefault, deactivate, reactivate }
-
-/// The actions that can succeed for [campus] (ADR-027 state rules): only
-/// an ACTIVE non-default campus can become the default or be deactivated
-/// (the default is always the last ACTIVE campus to remain); an INACTIVE
-/// one can be reactivated. The server still enforces the rules.
-List<CampusAction> campusActions(Campus campus) {
-  final bool active = campus.status == CampusStatus.ACTIVE;
-  return <CampusAction>[
-    CampusAction.edit,
-    if (active && !campus.isDefault) ...<CampusAction>[
-      CampusAction.makeDefault,
-      CampusAction.deactivate,
-    ],
-    if (!active) CampusAction.reactivate,
-  ];
-}
-
-/// The message for a `CAMPUS_STATE_CONFLICT` on [patch] of [campus], chosen
-/// from the attempted change and the campus state the client knows
-/// ([campuses] is the last loaded list). The server's `detail` is never
-/// shown (ADR-022).
-String campusStateConflictMessage({
-  required Campus campus,
-  required CampusPatch patch,
-  required Iterable<Campus> campuses,
-}) {
-  if (patch.status == CampusStatus.INACTIVE) {
-    if (campus.isDefault) {
-      return Strings.errCampusDefaultDeactivate;
-    }
-    final bool otherActive = campuses.any(
-      (Campus c) => c.id != campus.id && c.status == CampusStatus.ACTIVE,
-    );
-    return otherActive
-        ? Strings.errCampusStateConflict
-        : Strings.errCampusLastActive;
-  }
-  if (patch.isDefault == true && campus.status != CampusStatus.ACTIVE) {
-    return Strings.errCampusInactiveDefault;
-  }
-  if (patch.isDefault == false && campus.isDefault) {
-    return Strings.errCampusUnsetDefault;
-  }
-  return Strings.errCampusStateConflict;
 }

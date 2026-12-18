@@ -3,6 +3,9 @@ package com.acme.schoolplatform.architecture;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.acme.schoolplatform.shared.auth.CurrentPlatformAdmin;
+import com.acme.schoolplatform.shared.auth.CurrentSchool;
+import com.acme.schoolplatform.shared.auth.SchoolAccessResolver;
 import com.acme.schoolplatform.shared.auth.SchoolContextRequestFilter;
 import com.acme.schoolplatform.shared.auth.WithoutSchoolContext;
 import io.smallrye.common.annotation.Blocking;
@@ -48,13 +51,45 @@ import org.junit.jupiter.api.Test;
  */
 class SchoolContextExemptionsTest {
 
-    /** "fully.qualified.Class#method". GET /me is user-level (ADR-020). */
-    private static final Set<String> ALLOWED_OPT_OUTS =
-            Set.of("com.acme.schoolplatform.identity.api.CurrentUserResource#getCurrentUser");
+    /** GET /me is user-level (ADR-020); the only opt-out that is not a platform operation. */
+    private static final String ME = "com.acme.schoolplatform.identity.api.CurrentUserResource#getCurrentUser";
+
+    private static final String PLATFORM_SCHOOLS = "com.acme.schoolplatform.schoolconfig.api.rest.PlatformSchoolResource";
+
+    /** "fully.qualified.Class#method". The platform school operations are ADR-028. */
+    private static final Set<String> ALLOWED_OPT_OUTS = Set.of(ME,
+            PLATFORM_SCHOOLS + "#listPlatformSchools",
+            PLATFORM_SCHOOLS + "#createPlatformSchool",
+            PLATFORM_SCHOOLS + "#getPlatformSchool",
+            PLATFORM_SCHOOLS + "#updatePlatformSchool",
+            PLATFORM_SCHOOLS + "#updatePlatformSchoolDefaultCampus");
 
     @Test
     void productionOptOutsMatchTheGoldenAllowlist() throws Exception {
         assertEquals(new TreeSet<>(ALLOWED_OPT_OUTS), optOuts(productionClasses()));
+    }
+
+    /**
+     * ADR-028: every opt-out except /me is a platform operation. Its class injects
+     * {@link CurrentPlatformAdmin}, and so does every application-layer bean it injects.
+     */
+    @Test
+    void platformOptOutsAreGuardedByCurrentPlatformAdmin() throws Exception {
+        assertEquals(List.of(), unguardedPlatformOptOuts(productionClasses()));
+    }
+
+    /**
+     * ADR-028: a class that injects {@link CurrentPlatformAdmin} (platform resource or use case)
+     * never injects {@link CurrentSchool} or {@link SchoolAccessResolver}, and depends only on
+     * schoolconfig, auditprivacy, shared and JDK types, so it cannot read users, memberships,
+     * students or guardians (identity, people and later modules).
+     */
+    @Test
+    void platformClassesNeverUseSchoolContextOrPersonData() throws Exception {
+        List<Class<?>> classes = productionClasses();
+        assertTrue(classes.stream().filter(SchoolContextExemptionsTest::injectsPlatformAdmin).count() >= 6,
+                "the platform resource and its five use cases are scanned");
+        assertEquals(List.of(), platformDependencyViolations(classes));
     }
 
     @Test
@@ -126,7 +161,98 @@ class SchoolContextExemptionsTest {
                 nonBlockingReactiveMethods(fixtures));
     }
 
+    @Test
+    void platformChecksDetectViolations() {
+        List<Class<?>> fixtures = List.of(UnguardedPlatformFixture.class, GuardedPlatformFixture.class,
+                LeakyUseCaseFixture.application.class, GuardedUseCaseFixture.application.class);
+        assertEquals(List.of(UnguardedPlatformFixture.class.getName() + "#list",
+                GuardedPlatformFixture.class.getName() + "#get"), unguardedPlatformOptOuts(fixtures));
+        assertEquals(List.of(LeakyUseCaseFixture.application.class.getName() + " -> "
+                        + com.acme.schoolplatform.identity.domain.UserRepository.class.getName(),
+                LeakyUseCaseFixture.application.class.getName() + " -> " + CurrentSchool.class.getName()),
+                platformDependencyViolations(List.of(LeakyUseCaseFixture.application.class,
+                        GuardedUseCaseFixture.application.class, UnguardedPlatformFixture.class)));
+    }
+
     // --- checks --------------------------------------------------------------------------------
+
+    static List<String> unguardedPlatformOptOuts(List<Class<?>> classes) {
+        List<String> found = new ArrayList<>();
+        for (Class<?> type : classes) {
+            for (Method method : sorted(type)) {
+                String name = type.getName() + "#" + method.getName();
+                if (!method.isAnnotationPresent(WithoutSchoolContext.class) || name.equals(ME)) {
+                    continue;
+                }
+                boolean guarded = injectsPlatformAdmin(type);
+                for (Class<?> dependency : dependencies(type)) {
+                    if (isApplicationLayer(dependency) && !injectsPlatformAdmin(dependency)) {
+                        guarded = false;
+                    }
+                }
+                if (!guarded) {
+                    found.add(name);
+                }
+            }
+        }
+        return found;
+    }
+
+    static List<String> platformDependencyViolations(List<Class<?>> classes) {
+        List<String> found = new ArrayList<>();
+        for (Class<?> type : classes) {
+            if (!injectsPlatformAdmin(type)) {
+                continue;
+            }
+            for (Class<?> dependency : dependencies(type)) {
+                String name = dependency.getName();
+                boolean allowed = !dependency.equals(CurrentSchool.class)
+                        && !dependency.equals(SchoolAccessResolver.class)
+                        && (dependency.isPrimitive() || name.startsWith("java.")
+                                || name.startsWith("com.acme.schoolplatform.schoolconfig.")
+                                || name.startsWith("com.acme.schoolplatform.auditprivacy.")
+                                || name.startsWith("com.acme.schoolplatform.shared."));
+                if (!allowed) {
+                    found.add(type.getName() + " -> " + name);
+                }
+            }
+        }
+        return found;
+    }
+
+    static boolean isApplicationLayer(Class<?> type) {
+        return type.getName().replace('$', '.').contains(".application.");
+    }
+
+    static boolean injectsPlatformAdmin(Class<?> type) {
+        return dependencies(type).contains(CurrentPlatformAdmin.class);
+    }
+
+    /** Constructor parameter and instance field types, in a stable order. */
+    static List<Class<?>> dependencies(Class<?> type) {
+        SortedSet<String> seen = new TreeSet<>();
+        List<Class<?>> result = new ArrayList<>();
+        List<Class<?>> candidates = new ArrayList<>();
+        for (java.lang.reflect.Constructor<?> constructor : type.getDeclaredConstructors()) {
+            candidates.addAll(List.of(constructor.getParameterTypes()));
+        }
+        for (java.lang.reflect.Field field : type.getDeclaredFields()) {
+            if (!java.lang.reflect.Modifier.isStatic(field.getModifiers()) && !field.isSynthetic()) {
+                candidates.add(field.getType());
+            }
+        }
+        candidates.sort((a, b) -> a.getName().compareTo(b.getName()));
+        for (Class<?> candidate : candidates) {
+            // Inner fixture classes take their enclosing instance as a constructor parameter.
+            if (candidate.equals(type.getEnclosingClass())) {
+                continue;
+            }
+            if (seen.add(candidate.getName())) {
+                result.add(candidate);
+            }
+        }
+        return result;
+    }
 
     static SortedSet<String> optOuts(List<Class<?>> classes) {
         SortedSet<String> found = new TreeSet<>();
@@ -320,6 +446,49 @@ class SchoolContextExemptionsTest {
         @GET
         public String get() {
             return "";
+        }
+    }
+
+    /** Opts out without any platform check. */
+    @Path("/api/v1/unguarded")
+    static class UnguardedPlatformFixture {
+        @GET
+        @WithoutSchoolContext
+        public String list() {
+            return "";
+        }
+    }
+
+    /** Checks the platform admin itself but delegates to a use case that does not. */
+    @Path("/api/v1/half-guarded")
+    static class GuardedPlatformFixture {
+        // Plain fields, not a constructor: Quarkus indexes test classes and would try to inject one.
+        CurrentPlatformAdmin admin;
+        LeakyUseCaseFixture.application.Unchecked useCase;
+
+        @GET
+        @WithoutSchoolContext
+        public String get() {
+            return "";
+        }
+    }
+
+    /** Package-like nesting so the fixture's name contains ".application.". */
+    static class LeakyUseCaseFixture {
+        static class application {
+            CurrentPlatformAdmin admin;
+            CurrentSchool school;
+            com.acme.schoolplatform.identity.domain.UserRepository users;
+
+            static class Unchecked {
+            }
+        }
+    }
+
+    static class GuardedUseCaseFixture {
+        static class application {
+            CurrentPlatformAdmin admin;
+            com.acme.schoolplatform.schoolconfig.domain.SchoolProfileRepository profiles;
         }
     }
 

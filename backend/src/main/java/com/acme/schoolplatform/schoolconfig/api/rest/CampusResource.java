@@ -92,7 +92,7 @@ public class CampusResource {
     }
 
     /** Null for a malformed id: it cannot name a campus, so the use case answers 404 after the permission check. */
-    private static Long parseId(String raw) {
+    static Long parseId(String raw) {
         if (raw == null || !raw.matches(CANONICAL_ID)) {
             return null;
         }

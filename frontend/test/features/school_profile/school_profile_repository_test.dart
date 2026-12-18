@@ -7,8 +7,9 @@ import 'package:school_platform/core/errors/api_failure.dart';
 import 'package:school_platform/core/errors/error_messages.dart';
 import 'package:school_platform/core/l10n/strings.dart';
 import 'package:school_platform/features/school_profile/data/school_profile_repository.dart';
-import 'package:school_platform/features/school_profile/domain/campus_form.dart';
-import 'package:school_platform/features/school_profile/domain/profile_form.dart';
+import 'package:school_platform/features/school_profile/domain/campus_actions.dart';
+import 'package:school_platform/shared/school_config/campus_form.dart';
+import 'package:school_platform/shared/school_config/profile_form.dart';
 
 import '../../support/fake_http_adapter.dart';
 import '../../support/school_fixtures.dart';

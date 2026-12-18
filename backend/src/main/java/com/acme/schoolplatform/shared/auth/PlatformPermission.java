@@ -6,6 +6,8 @@ package com.acme.schoolplatform.shared.auth;
  * None of these permissions reads student or guardian data (Q-ONB-1).
  */
 public enum PlatformPermission {
+    /** List and read schools with their default campus (ADR-028; catalogue version 2). */
+    SCHOOL_READ,
     SCHOOL_CREATE,
     SCHOOL_UPDATE,
     SCHOOL_STATUS_CHANGE,

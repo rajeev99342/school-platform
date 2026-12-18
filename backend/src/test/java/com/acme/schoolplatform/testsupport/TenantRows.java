@@ -50,6 +50,11 @@ public final class TenantRows {
         return id;
     }
 
+    /** Registers a school created through the API, so {@link #cleanUp()} removes it with its rows. */
+    public void track(String schoolId) {
+        schoolIds.add(schoolId);
+    }
+
     public TestUser user(String status) throws SQLException {
         String subject = UserRows.uniqueSubject("tenant");
         String id = users.insert(subject, status, null);

@@ -1,9 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:school_api_client/school_api_client.dart';
 import 'package:school_platform/core/l10n/strings.dart';
-import 'package:school_platform/features/school_profile/domain/campus_form.dart';
-import 'package:school_platform/features/school_profile/domain/field_rules.dart';
-import 'package:school_platform/features/school_profile/domain/profile_form.dart';
+import 'package:school_platform/features/school_profile/domain/campus_actions.dart';
+import 'package:school_platform/shared/school_config/campus_form.dart';
+import 'package:school_platform/shared/school_config/field_rules.dart';
+import 'package:school_platform/shared/school_config/profile_form.dart';
 
 import '../../support/school_fixtures.dart';
 

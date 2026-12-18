@@ -1,4 +1,4 @@
-import '../../../core/l10n/strings.dart';
+import '../../core/l10n/strings.dart';
 
 /// Client-side mirrors of the server's field rules (ADR-027, contract
 /// 1.2.0). They give early feedback only: the server stays authoritative.

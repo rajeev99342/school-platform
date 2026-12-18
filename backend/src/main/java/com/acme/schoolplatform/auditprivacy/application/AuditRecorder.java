@@ -53,6 +53,16 @@ public class AuditRecorder {
     @Transactional(Transactional.TxType.MANDATORY)
     public void record(String actionCode, Subject subject, AuditFields fields, Map<String, ?> before,
             Map<String, ?> after, Map<String, ?> extra) {
+        record(actionCode, subject, fields, before, after, extra, null);
+    }
+
+    /**
+     * As {@link #record(String, Subject, AuditFields, Map, Map, Map)}, with the reason the actor
+     * gave (stored in {@code audit_events.reason}, at most 500 characters), or null.
+     */
+    @Transactional(Transactional.TxType.MANDATORY)
+    public void record(String actionCode, Subject subject, AuditFields fields, Map<String, ?> before,
+            Map<String, ?> after, Map<String, ?> extra, String reason) {
         Map<String, Object> beforeOut = new TreeMap<>();
         Map<String, Object> afterOut = new TreeMap<>();
         List<String> nameOnlyChanged = new ArrayList<>();
@@ -85,7 +95,7 @@ public class AuditRecorder {
             afterOut.put(NAME_ONLY_KEY, nameOnlyChanged);
         }
         writer.append(new AuditEvent(subject.schoolId(), subject.actorUserId(), actionCode, subject.entityType(),
-                subject.entityId(), before == null ? null : json(beforeOut), json(afterOut)));
+                subject.entityId(), before == null ? null : json(beforeOut), json(afterOut), reason));
     }
 
     private String json(Map<String, Object> values) {

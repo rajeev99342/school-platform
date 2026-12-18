@@ -5,8 +5,9 @@ import 'package:school_api_client/school_api_client.dart';
 import '../../../../core/errors/api_failure.dart';
 import '../../../../core/l10n/strings.dart';
 import '../../data/school_profile_repository.dart';
-import '../../domain/campus_form.dart';
-import 'edit_form_state.dart';
+import '../../../../shared/forms/edit_form_state.dart';
+import '../../../../shared/school_config/campus_form.dart';
+import '../../domain/campus_actions.dart';
 import 'school_profile_view_model.dart';
 
 @immutable

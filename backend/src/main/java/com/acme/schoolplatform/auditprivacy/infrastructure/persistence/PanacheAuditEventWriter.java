@@ -16,8 +16,8 @@ public class PanacheAuditEventWriter implements AuditEventWriter {
 
     static final String INSERT = """
             INSERT INTO audit_events
-              (school_id, actor_user_id, action_code, entity_type, entity_id, before_json, after_json)
-            VALUES (?1, ?2, ?3, ?4, ?5, CAST(?6 AS JSON), CAST(?7 AS JSON))""";
+              (school_id, actor_user_id, action_code, entity_type, entity_id, before_json, after_json, reason)
+            VALUES (?1, ?2, ?3, ?4, ?5, CAST(?6 AS JSON), CAST(?7 AS JSON), ?8)""";
 
     private final EntityManager entityManager;
 
@@ -35,6 +35,7 @@ public class PanacheAuditEventWriter implements AuditEventWriter {
                 .setParameter(5, event.entityId())
                 .setParameter(6, event.beforeJson())
                 .setParameter(7, event.afterJson())
+                .setParameter(8, event.reason())
                 .executeUpdate();
     }
 }

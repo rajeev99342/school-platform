@@ -8,6 +8,9 @@ import com.acme.schoolplatform.schoolconfig.domain.Campus;
 import com.acme.schoolplatform.schoolconfig.domain.CampusRepository;
 import com.acme.schoolplatform.schoolconfig.domain.CampusStatus;
 import com.acme.schoolplatform.schoolconfig.domain.PostalAddress;
+import com.acme.schoolplatform.schoolconfig.domain.SchoolBoard;
+import com.acme.schoolplatform.schoolconfig.domain.SchoolProfile;
+import com.acme.schoolplatform.schoolconfig.domain.SchoolProfileRepository;
 import com.acme.schoolplatform.shared.api.PersistenceExceptionMapper;
 import com.acme.schoolplatform.shared.api.Problem;
 import com.acme.schoolplatform.testsupport.TenantRows;
@@ -38,6 +41,9 @@ class PersistenceRaceMappingTest {
     @Inject
     EntityManager entityManager;
 
+    @Inject
+    SchoolProfileRepository schools;
+
     private TenantRows db;
 
     @BeforeEach
@@ -63,6 +69,23 @@ class PersistenceRaceMappingTest {
         assertEquals("DUPLICATE_CODE", problem.code());
         assertEquals("code", problem.fieldErrors().get(0).field());
         assertEquals(1, db.count("SELECT COUNT(*) FROM campuses WHERE school_id = ?", school));
+    }
+
+    @Test
+    void duplicateSchoolCodeInsertMapsToDuplicateCode() throws SQLException {
+        // ADR-028: a temporary code taken by a concurrent create between the check and the insert.
+        String existing = db.school("ACTIVE");
+        String code = db.value("SELECT code FROM schools WHERE id = ?", existing);
+        long before = db.count("SELECT COUNT(*) FROM schools");
+        RuntimeException error = assertThrows(RuntimeException.class, () -> QuarkusTransaction.requiringNew()
+                .run(() -> schools.insert(new SchoolProfile(null, code.toLowerCase(java.util.Locale.ROOT),
+                        "Race School", null, SchoolBoard.CBSE, null, null, null, null, null, null, null, null,
+                        "Asia/Kolkata", "en", "ACTIVE", 0))));
+        Problem problem = PersistenceExceptionMapper.map(error);
+        assertEquals(409, problem.status());
+        assertEquals("DUPLICATE_CODE", problem.code());
+        assertEquals("code", problem.fieldErrors().get(0).field());
+        assertEquals(before, db.count("SELECT COUNT(*) FROM schools"));
     }
 
     @Test

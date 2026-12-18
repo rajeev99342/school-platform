@@ -17,10 +17,12 @@ import java.util.Set;
  */
 public final class RolePermissions {
 
-    public static final int VERSION = 1;
+    /** 2: SCHOOL_READ added to the platform admin (ADR-028). */
+    public static final int VERSION = 2;
 
     private static final Map<RoleCode, Set<Permission>> CATALOGUE;
     private static final Set<PlatformPermission> PLATFORM_ADMIN = Collections.unmodifiableSet(EnumSet.of(
+            PlatformPermission.SCHOOL_READ,
             PlatformPermission.SCHOOL_CREATE,
             PlatformPermission.SCHOOL_UPDATE,
             PlatformPermission.SCHOOL_STATUS_CHANGE,

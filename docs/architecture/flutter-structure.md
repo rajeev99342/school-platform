@@ -94,13 +94,15 @@ Use immutable view state and unidirectional data flow. The Flutter documentation
 - `/principal/*`: attendance overview, academic progress, school announcements, teacher/class dashboards.
 
 - `/staff/*`: non-teaching staff (`NON_TEACHING_STAFF`): school profile and own notifications only (Q-ROLE-3).
-- `/platform`: platform admin only (placeholder; never shows school data).
+- `/platform`: platform admin only. Since M2-01a (ADR-028) it is the school list with create, edit and suspend/reactivate dialogs; it shows school and campus profile data only, never user, member, student or guardian data, and never sends `X-School-Id`.
 
 Each role shell has `/<role>/account`. Gate routes (M1-06, ADR-022): `/splash`, `/sign-in`, `/auth/callback` (web), `/account-blocked`, `/no-school-access`, `/not-available`, `/error`, `/select-school` (optional `?schoolId=`, applied only through `ActiveSchoolController.select()`). The redirect order is in `app/route_guards.dart` (`redirectFor`).
 
 A user with multiple roles can select a role/context. Hiding a route in Flutter is for usability only; Quarkus enforces authorization independently.
 
 Core modules added in M1-06: `core/auth` (OIDC port, session state, token stores; ADR-021/023), `core/storage`, `core/platform`, `core/l10n`, `core/errors/error_messages.dart`; feature folders `shell` and `platform_admin`.
+
+Shared code added in M2-01a: `shared/forms` (edit form state, form dialog, current year) and `shared/school_config` (school and address field rules, reference data, profile and address form sections). `shared/school_config` is school-configuration domain logic used by both `school_profile` and `platform_admin`; it is an accepted exception to `shared/` being non-domain. `core/network/api_call.dart` wraps SDK calls into `ApiFailure`.
 
 ## Offline behavior
 

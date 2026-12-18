@@ -48,16 +48,36 @@ class RolePermissionsTest {
             PlatformPermission.SCHOOL_LEADER_INVITE, PlatformPermission.SCHOOL_STAFF_RECORD_MANAGE,
             PlatformPermission.SCHOOL_USAGE_AGGREGATE_READ, PlatformPermission.PLATFORM_AUDIT_READ);
 
-    private static final Map<Integer, Map<RoleCode, Set<Permission>>> GOLDEN = Map.of(1, V1);
-    private static final Map<Integer, Set<PlatformPermission>> PLATFORM_GOLDEN = Map.of(1, PLATFORM_V1);
+    /** Version 2 (ADR-028): the school matrix is unchanged; the platform admin gains SCHOOL_READ. */
+    private static final Map<RoleCode, Set<Permission>> V2 = V1;
+
+    private static final Set<PlatformPermission> PLATFORM_V2 = EnumSet.of(PlatformPermission.SCHOOL_READ,
+            PlatformPermission.SCHOOL_CREATE, PlatformPermission.SCHOOL_UPDATE,
+            PlatformPermission.SCHOOL_STATUS_CHANGE, PlatformPermission.SCHOOL_LEADER_INVITE,
+            PlatformPermission.SCHOOL_STAFF_RECORD_MANAGE, PlatformPermission.SCHOOL_USAGE_AGGREGATE_READ,
+            PlatformPermission.PLATFORM_AUDIT_READ);
+
+    private static final Map<Integer, Map<RoleCode, Set<Permission>>> GOLDEN = Map.of(1, V1, 2, V2);
+    private static final Map<Integer, Set<PlatformPermission>> PLATFORM_GOLDEN =
+            Map.of(1, PLATFORM_V1, 2, PLATFORM_V2);
 
     @Test
     void catalogueMatchesTheGoldenMatrixOfItsVersion() {
-        assertEquals(1, RolePermissions.VERSION, "bump only together with a new golden matrix");
+        assertEquals(2, RolePermissions.VERSION, "bump only together with a new golden matrix");
         Map<RoleCode, Set<Permission>> golden = GOLDEN.get(RolePermissions.VERSION);
         assertNotNull(golden, "no golden matrix for catalogue version " + RolePermissions.VERSION);
         assertEquals(golden, RolePermissions.catalogue());
         assertEquals(PLATFORM_GOLDEN.get(RolePermissions.VERSION), RolePermissions.platformAdmin());
+    }
+
+    @Test
+    void version2OnlyAddsSchoolReadToThePlatformAdmin() {
+        assertEquals(GOLDEN.get(1), GOLDEN.get(2));
+        Set<PlatformPermission> added = EnumSet.copyOf(PLATFORM_GOLDEN.get(2));
+        added.removeAll(PLATFORM_GOLDEN.get(1));
+        assertEquals(EnumSet.of(PlatformPermission.SCHOOL_READ), added);
+        assertTrue(PLATFORM_GOLDEN.get(2).containsAll(PLATFORM_GOLDEN.get(1)));
+        assertTrue(RolePermissions.platformAdmin().contains(PlatformPermission.SCHOOL_READ));
     }
 
     @ParameterizedTest
