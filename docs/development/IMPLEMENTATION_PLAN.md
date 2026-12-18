@@ -20,7 +20,7 @@ Work in milestone order. Deliver each item as a tested vertical slice and keep `
 - [x] M1-06 Build Flutter sign-in, school switcher, role-aware route shell and session expiry/logout. _(Committed with known defect V6-06, owner-accepted 2026-12-17; fix in M1-06a.)_
 - [x] M1-06a Fix V6-06: a late token refresh must never put a previous user's session into a new user's session (see the M1-06 status entry). _(Added 2026-12-17, owner decision.)_
 - [x] M1-07 Create the first Flyway migration (`V1`, identity and tenancy tables) from the reviewed reference schema. Apply ADR-013 and the decisions on Q-ID-1, Q-ID-2 and Q-ID-6. Enable Flyway, validate Hibernate in tests, and test fresh install and upgrade. _(Moved from M0-05.)_ **Order:** done before M1-02, which needs the `users` table (owner-approved 2026-12-17).
-- [ ] M1-08 Phone number + SMS OTP sign-in for all roles inside Keycloak (custom authenticator behind an SMS-sender interface, fake log-only sender for dev, one phone per IdP account, India DLT-ready provider such as 2Factor or MSG91). The app stays standard-OIDC; no backend identity change. _(Added 2026-12-17 from the owner's sign-in decision.)_
+- [x] M1-08 Phone number + SMS OTP sign-in for all roles inside Keycloak (custom authenticator behind an SMS-sender interface, fake log-only sender for dev, one phone per IdP account, India DLT-ready provider such as 2Factor or MSG91). The app stays standard-OIDC; no backend identity change. _(Added 2026-12-17 from the owner's sign-in decision.)_
 
 ## M2 — School configuration and people
 - [ ] M2-01 School and campus profile.
