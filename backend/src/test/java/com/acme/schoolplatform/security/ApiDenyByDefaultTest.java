@@ -38,6 +38,29 @@ class ApiDenyByDefaultTest {
     }
 
     @Test
+    void m2SchoolConfigEndpointsRejectMissingAndExpiredTokens() throws Exception {
+        // M2-01: getSchoolProfile, updateSchoolProfile, listCampuses, createCampus, updateCampus.
+        String expired = TestTokens.expired("deny-by-default-m2");
+        for (String token : new String[] {null, expired}) {
+            assertUnauthenticated(request(token).when().get("/api/v1/school/profile").then().extract(), token);
+            assertUnauthenticated(request(token).contentType("application/merge-patch+json")
+                    .body("{\"version\":0,\"name\":\"X School\"}").when().patch("/api/v1/school/profile")
+                    .then().extract(), token);
+            assertUnauthenticated(request(token).when().get("/api/v1/campuses").then().extract(), token);
+            assertUnauthenticated(request(token).contentType("application/json")
+                    .body("{\"code\":\"MAIN\",\"name\":\"Main\",\"address\":{}}").when().post("/api/v1/campuses")
+                    .then().extract(), token);
+            assertUnauthenticated(request(token).contentType("application/merge-patch+json")
+                    .body("{\"version\":0}").when().patch("/api/v1/campuses/1").then().extract(), token);
+        }
+    }
+
+    private static io.restassured.specification.RequestSpecification request(String token) {
+        io.restassured.specification.RequestSpecification spec = given().header("X-School-Id", "1");
+        return token == null ? spec : spec.header("Authorization", "Bearer " + token);
+    }
+
+    @Test
     void invalidAndExpiredTokensGetTheSameProblemAsNoToken() throws Exception {
         String reference = given().when().get("/api/v1/me").then().extract().asString();
         String expired = TestTokens.expired("deny-by-default-expired");

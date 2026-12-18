@@ -67,6 +67,12 @@ public final class TenantRows {
         return id;
     }
 
+    /** A campus inserted directly (bypassing the application rules), for state-rule and IDOR tests. */
+    public String campus(String schoolId, String code, boolean isDefault, String status) throws SQLException {
+        return insert("INSERT INTO campuses (school_id, code, name, is_default, status) VALUES (?, ?, ?, ?, ?)",
+                schoolId, code, "Campus " + code, isDefault, status);
+    }
+
     public void platformAdmin(String userId) throws SQLException {
         update("INSERT INTO platform_admins (user_id) VALUES (?)", userId);
     }
@@ -77,10 +83,14 @@ public final class TenantRows {
 
     public void cleanUp() throws SQLException {
         for (String school : schoolIds) {
+            // Test-only: audit_events is append-only in production.
+            update("DELETE FROM audit_events WHERE school_id = ?", school);
+            update("DELETE FROM campuses WHERE school_id = ?", school);
             update("DELETE FROM membership_roles WHERE school_id = ?", school);
             update("DELETE FROM school_memberships WHERE school_id = ?", school);
         }
         for (String user : userIds) {
+            update("DELETE FROM audit_events WHERE actor_user_id = ?", user);
             update("DELETE FROM platform_admins WHERE user_id = ?", user);
             update("DELETE FROM users WHERE id = ?", user);
         }
@@ -89,6 +99,30 @@ public final class TenantRows {
         }
         schoolIds.clear();
         userIds.clear();
+    }
+
+    public long count(String sql, Object... params) throws SQLException {
+        try (Connection c = dataSource.getConnection(); PreparedStatement s = c.prepareStatement(sql)) {
+            for (int i = 0; i < params.length; i++) {
+                s.setObject(i + 1, params[i]);
+            }
+            try (ResultSet rs = s.executeQuery()) {
+                rs.next();
+                return rs.getLong(1);
+            }
+        }
+    }
+
+    /** The first column of the single row of {@code sql}, as a string (null for SQL NULL or no row). */
+    public String value(String sql, Object... params) throws SQLException {
+        try (Connection c = dataSource.getConnection(); PreparedStatement s = c.prepareStatement(sql)) {
+            for (int i = 0; i < params.length; i++) {
+                s.setObject(i + 1, params[i]);
+            }
+            try (ResultSet rs = s.executeQuery()) {
+                return rs.next() ? rs.getString(1) : null;
+            }
+        }
     }
 
     private String insert(String sql, Object... params) throws SQLException {
