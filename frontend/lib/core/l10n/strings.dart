@@ -100,7 +100,8 @@ abstract final class Strings {
   static const String reactivateSchoolBody =
       'Its members can use the school again.';
   static const String fieldStatusReason = 'Reason (optional)';
-  static const String statusReasonHint = 'Kept in the audit log.';
+  static const String statusReasonHint =
+      'Kept in the audit log. Do not include names or phone numbers.';
 
   // Field labels
   static const String fieldName = 'School name';

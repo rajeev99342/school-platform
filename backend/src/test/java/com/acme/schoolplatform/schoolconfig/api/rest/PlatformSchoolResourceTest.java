@@ -12,11 +12,18 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.acme.schoolplatform.auditprivacy.domain.AuditEvent;
+import com.acme.schoolplatform.auditprivacy.domain.AuditEventWriter;
+import com.acme.schoolplatform.auditprivacy.infrastructure.persistence.PanacheAuditEventWriter;
+import com.acme.schoolplatform.identity.application.ResolvePlatformAccess;
 import com.acme.schoolplatform.schoolconfig.application.TemporarySchoolCodes;
 import com.acme.schoolplatform.schoolconfig.domain.Campus;
 import com.acme.schoolplatform.schoolconfig.domain.CampusRepository;
 import com.acme.schoolplatform.schoolconfig.domain.CampusStatus;
 import com.acme.schoolplatform.schoolconfig.infrastructure.persistence.PanacheCampusRepository;
+import com.acme.schoolplatform.shared.auth.PlatformAccess;
+import com.acme.schoolplatform.shared.auth.PlatformAccessResolver;
+import com.acme.schoolplatform.shared.auth.PlatformPermission;
 import com.acme.schoolplatform.shared.persistence.PageResult;
 import com.acme.schoolplatform.testsupport.TenantRows;
 import com.acme.schoolplatform.testsupport.TenantRows.TestUser;
@@ -39,6 +46,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Deque;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -83,6 +91,12 @@ class PlatformSchoolResourceTest {
 
     @Inject
     CampusRepository campusRepository;
+
+    @Inject
+    PlatformAccessResolver platformAccessResolver;
+
+    @Inject
+    AuditEventWriter auditEventWriter;
 
     private TenantRows db;
     private TestUser admin;
@@ -436,6 +450,46 @@ class PlatformSchoolResourceTest {
         assertEquals(0, db.count("SELECT COUNT(*) FROM audit_events WHERE actor_user_id = ?", admin.id()));
     }
 
+    @Test
+    void aFailureAfterTheSchoolCreatedAuditRowCreatesNothing() throws SQLException {
+        FailingCampusCreatedAudit failing = new FailingCampusCreatedAudit(ClientProxy.unwrap(auditEventWriter));
+        QuarkusMock.installMockForType(failing, AuditEventWriter.class);
+        String name = uniqueName();
+        long schoolsBefore = db.count("SELECT COUNT(*) FROM schools");
+        long campusesBefore = db.count("SELECT COUNT(*) FROM campuses");
+        long auditBefore = db.count("SELECT COUNT(*) FROM audit_events");
+        ExtractableResponse<Response> response = create(admin, validCreate(name).toString());
+        assertEquals(500, response.statusCode(), response.asString());
+        assertEquals(List.of("SCHOOL_CREATED", "CAMPUS_CREATED"), failing.seen,
+                "the SCHOOL_CREATED row was written before the failure");
+        assertEquals(0, schoolsNamed(name));
+        assertEquals(schoolsBefore, db.count("SELECT COUNT(*) FROM schools"));
+        assertEquals(campusesBefore, db.count("SELECT COUNT(*) FROM campuses"));
+        assertEquals(auditBefore, db.count("SELECT COUNT(*) FROM audit_events"));
+        assertEquals(0, db.count("SELECT COUNT(*) FROM audit_events WHERE actor_user_id = ?", admin.id()));
+    }
+
+    /** Writes every audit row through the real writer, but fails CAMPUS_CREATED (after SCHOOL_CREATED). */
+    static class FailingCampusCreatedAudit extends PanacheAuditEventWriter {
+
+        private final AuditEventWriter real;
+        final List<String> seen = new ArrayList<>();
+
+        FailingCampusCreatedAudit(AuditEventWriter real) {
+            super(null);
+            this.real = real;
+        }
+
+        @Override
+        public void append(AuditEvent event) {
+            seen.add(event.actionCode());
+            if ("CAMPUS_CREATED".equals(event.actionCode())) {
+                throw new IllegalStateException("simulated audit write failure");
+            }
+            real.append(event);
+        }
+    }
+
     /** Delegates to the real repository but fails every insert, after the school row was written. */
     static class FailingCampusInsert extends PanacheCampusRepository {
 
@@ -786,6 +840,49 @@ class PlatformSchoolResourceTest {
         assertEquals(1, schoolVersion(id));
         assertEquals(List.of("SCHOOL_CREATED", "CAMPUS_CREATED", "SCHOOL_PROFILE_UPDATED", "SCHOOL_STATUS_CHANGED"),
                 auditActions(id));
+    }
+
+    // --- SCHOOL_STATUS_CHANGE is separate from SCHOOL_UPDATE ---------------------------------------------
+
+    /** Installs a resolver that grants the real platform admins every permission except the given ones. */
+    private void withoutPermissions(PlatformPermission... removed) {
+        PlatformAccessResolver real = ClientProxy.unwrap(platformAccessResolver);
+        QuarkusMock.installMockForType(new ResolvePlatformAccess(null) {
+            @Override
+            public Optional<PlatformAccess> resolve(String userId) {
+                return real.resolve(userId).map(access -> {
+                    EnumSet<PlatformPermission> kept = EnumSet.copyOf(access.permissions());
+                    kept.removeAll(List.of(removed));
+                    return new PlatformAccess(access.userId(), kept);
+                });
+            }
+        }, PlatformAccessResolver.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"\"SUSPENDED\"", "\"ACTIVE\"", "null"})
+    void statusInThePatchNeedsStatusChangeEvenWithSchoolUpdate(String status) throws SQLException {
+        String id = createSchool();
+        withoutPermissions(PlatformPermission.SCHOOL_STATUS_CHANGE);
+        assertProblem(patch(admin, id, "{\"version\":0,\"status\":" + status + ",\"name\":\"Not Applied\"}"),
+                403, "PERMISSION_DENIED");
+        assertEquals("ACTIVE", db.value("SELECT status FROM schools WHERE id = ?", id));
+        assertNotEquals("Not Applied", db.value("SELECT name FROM schools WHERE id = ?", id));
+        assertEquals(0, schoolVersion(id));
+        assertEquals(List.of("SCHOOL_CREATED", "CAMPUS_CREATED"), auditActions(id));
+    }
+
+    @Test
+    void aProfileOnlyPatchWorksWithSchoolUpdateAlone() throws SQLException {
+        String id = createSchool();
+        withoutPermissions(PlatformPermission.SCHOOL_STATUS_CHANGE);
+        ExtractableResponse<Response> response = patch(admin, id, "{\"version\":0,\"name\":\"Renamed Without Status\"}");
+        assertEquals(200, response.statusCode(), response.asString());
+        assertEquals("Renamed Without Status", response.jsonPath().getString("profile.name"));
+        assertEquals("ACTIVE", response.jsonPath().getString("profile.status"));
+        assertEquals("Renamed Without Status", db.value("SELECT name FROM schools WHERE id = ?", id));
+        assertEquals(1, schoolVersion(id));
+        assertEquals(List.of("SCHOOL_CREATED", "CAMPUS_CREATED", "SCHOOL_PROFILE_UPDATED"), auditActions(id));
     }
 
     @Test

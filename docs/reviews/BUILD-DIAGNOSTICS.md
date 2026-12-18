@@ -86,3 +86,13 @@ Result: PASS, no new issues.
 - Hibernate `validate` passes in tests and in the packaged jar; negative control (empty DB, no migrate) fails with `missing table [campuses]`.
 - Packaged jar starts; `/q/health` 200 (DB UP), `/q/openapi` 200, unauthenticated `GET /api/v1/school-profile` 401.
 - `scripts/verify-contract-sync.sh`: exit 0. Frontend format, analyze, test: exit 0 (243 tests).
+
+## Checkpoint 2026-12-18: M2-01a Platform school create/edit (ADR-028), commit 57081cb
+
+Result: PASS, no new issues.
+- `./mvnw -B -ntp clean compile`: exit 0. `./mvnw -B -ntp test`: exit 0, 791 tests. `package`: exit 0.
+- Packaged jar (prod profile, Hibernate validate) on a throwaway MySQL 8.4.13: Flyway V1 to V5 fresh install OK; validate passes with `SchoolEntity` id IDENTITY; negative control (empty DB, no migrate) fails with `missing table [campuses]`.
+- Unauthenticated `GET /api/v1/platform/schools`: 401. `/q/health`: 200 (DB UP). `/q/openapi`: 200.
+- Real Keycloak, `dev.platform.admin` via PKCE + phone OTP: create 201, list 200, PATCH 200, stale PATCH 409 `VERSION_CONFLICT`, audit rows written.
+- `scripts/verify-contract-sync.sh`: exit 0. Frontend format, analyze, test: exit 0 (299 tests).
+- P3 note (pre-existing): the prod jar contains `db/dev-seed/R__dev_seed.sql` as a classpath resource; Flyway does not apply it in prod.

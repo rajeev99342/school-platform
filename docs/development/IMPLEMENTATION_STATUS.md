@@ -1,6 +1,6 @@
 # Implementation Status
 
-**Current phase:** M1 IN PROGRESS. M0 COMPLETE: tagged `milestone-m0-complete` at `9f11aefe717424902b1c3b21c3d3182c49fe8c0b` on 2026-12-16. M1-01 COMPLETE (commit `787c49b`). M1-07 COMPLETE (2026-12-17). M1-02, M1-03, ADR-018 and M1-04 COMPLETE (2026-12-17, commit `30fa071`). M1-05 COMPLETE (2026-12-17, committed on feature/m1-identity at the owner's request). M1-06 COMPLETE (2026-12-17; its known defect V6-06 was fixed by M1-06a). M1-08 IMPLEMENTED AND VALIDATED (2026-12-18, independent validator PASS WITH NOTES; V8-01 and V8-03 fixed); taken before M1-06a (the owner asked to resume M1-08). M1-06a COMPLETE (2026-12-18, independent validator PASS WITH NOTES). M1-08 security review PASS WITH NOTES (2026-12-18); S8-01 to S8-07 fixed (ADR-026). M1-08 COMPLETE (owner browser check 2026-12-18). All M1 plan items are ticked; M1 still needs its milestone review and tag (see "M1 open items"). **M2 started on 2026-12-18 by owner override** (see Prerequisite overrides). M2-01 COMPLETE (2026-12-18, validator PASS WITH NOTES, build diagnostics PASS).
+**Current phase:** M1 IN PROGRESS. M0 COMPLETE: tagged `milestone-m0-complete` at `9f11aefe717424902b1c3b21c3d3182c49fe8c0b` on 2026-12-16. M1-01 COMPLETE (commit `787c49b`). M1-07 COMPLETE (2026-12-17). M1-02, M1-03, ADR-018 and M1-04 COMPLETE (2026-12-17, commit `30fa071`). M1-05 COMPLETE (2026-12-17, committed on feature/m1-identity at the owner's request). M1-06 COMPLETE (2026-12-17; its known defect V6-06 was fixed by M1-06a). M1-08 IMPLEMENTED AND VALIDATED (2026-12-18, independent validator PASS WITH NOTES; V8-01 and V8-03 fixed); taken before M1-06a (the owner asked to resume M1-08). M1-06a COMPLETE (2026-12-18, independent validator PASS WITH NOTES). M1-08 security review PASS WITH NOTES (2026-12-18); S8-01 to S8-07 fixed (ADR-026). M1-08 COMPLETE (owner browser check 2026-12-18). All M1 plan items are ticked; M1 still needs its milestone review and tag (see "M1 open items"). **M2 started on 2026-12-18 by owner override** (see Prerequisite overrides). M2-01 COMPLETE (2026-12-18, validator PASS WITH NOTES, build diagnostics PASS). M2-01a COMPLETE (2026-12-18, validator and security review PASS WITH NOTES, build diagnostics PASS).
 **Application code status:** Foundation only. No school business workflows are implemented.
 
 | ID | Status | Notes |
@@ -581,7 +581,7 @@ Commands:
 ## 2026-12-18 — M2-01 School and campus profile: COMPLETE
 
 **Design:** ADR-027 (configuration write conventions; school profile and campuses). Contract 1.2.0. Migrations V4 (schools: board/status CHECKs, `ck_schools_status` fix) and V5 (campuses: one ACTIVE default per school, codes reserved per school, RESTRICT FK). Dev seed adds a MAIN default campus per dev school. Owner decisions applied: single-campus pilot, English only, Q-ONB-8. Q-M2-1 (Principal may edit) stays OPEN with the reversible default from ADR-017.
-**Scope:** GET/PATCH `/school/profile`; GET/POST `/campuses`, PATCH `/campuses/{campusId}` (merge patch, optimistic `version`, no hard delete); shared problem mappers (validation, invalid JSON, 415, duplicate code, version conflict, persistence races); first audit writer (`AuditRecorder`, same transaction, allowlisted fields, contact values never recorded); Flutter School page for School Admin and Principal with campus list and dialogs. Out of scope: M2-01a (platform creates a school) and M2-01b (permanent school code).
+**Scope:** GET/PATCH `/school/profile`; GET/POST `/campuses`, PATCH `/campuses/{campusId}` (merge patch, optimistic `version`, no hard delete); shared problem mappers (validation, invalid JSON, 415, duplicate code, version conflict, persistence races); first audit writer (`AuditRecorder`, same transaction, allowlisted fields, contact values never recorded); Flutter School page for School Admin and Principal with campus list and dialogs. Out of scope: M2-01a (platform creates a school; delivered separately, see its entry below) and M2-01b (permanent school code).
 
 **Build diagnostics (2026-12-18, at `5a916cb`): PASS.** Clean compile; Flyway fresh install and upgrade from V3 on MySQL 8.4.13 give identical schemas; constraint probes rejected each bad write with the intended constraint; Hibernate `validate` passes (negative control fails as expected); packaged jar starts, `/q/health` UP, unauthenticated `GET /api/v1/school-profile` 401.
 
@@ -604,6 +604,36 @@ Commands:
 | `cd frontend && dart format --output=none --set-exit-if-changed lib test && flutter analyze && flutter test` | exit 0 each: 84 files, 0 changed; `No issues found!`; 243 tests passed |
 
 **Not run:** a live end-to-end run of the Flutter app against Quarkus (AC16); Android and iOS builds (BD-002).
+
+## 2026-12-18 — M2-01a Platform Admin creates and edits a school: COMPLETE
+
+**Design:** ADR-028 (ACCEPTED by the Team Lead under the owner's "apply reversible defaults, do not wait" instruction). Contract 1.3.0 (additive): `listPlatformSchools`, `createPlatformSchool`, `getPlatformSchool`, `updatePlatformSchool`, `updatePlatformSchoolDefaultCampus` under `/api/v1/platform/schools`, all `@WithoutSchoolContext`. No migration (every field exists since V4/V5). New open-question defaults Q-M2-4 (no CLOSED status) and Q-M2-5 (Principal name and phone not stored until M2-03).
+**Scope:** create a school and its default campus `MAIN` in one transaction with a temporary `TMP-` code; paged list; get; merge-patch profile edit with ACTIVE↔SUSPENDED status and an audited reason; default-campus name and address edit. Request-scoped `CurrentPlatformAdmin`; `PlatformPermission.SCHOOL_READ` added (`RolePermissions.VERSION` 2). Shared `SchoolProfilePatcher` (M2-01 behaviour unchanged). Flutter: `/platform` is the school list with add, edit and suspend/reactivate dialogs; shared form code moved to `shared/forms` and `shared/school_config`. Out of scope: M2-01b, the Principal invitation (M2-03), subscription, CLOSED status, search, Idempotency-Key.
+
+**Build diagnostics (2026-12-18, at `57081cb`): PASS.** Clean compile, 791 backend tests, package; prod-profile jar on a throwaway MySQL 8.4.13 passes Hibernate `validate` with the `SchoolEntity` IDENTITY id (negative control fails as expected); unauthenticated `GET /api/v1/platform/schools` 401; `/q/health` UP. **Live run against the local Keycloak:** `dev.platform.admin` signed in through PKCE + phone OTP; create 201 (id after the seeded ids, code `TMP-…`, default campus MAIN), list 200, PATCH 200, stale PATCH 409 `VERSION_CONFLICT`, audit rows written with the right actor and school.
+
+**Security review (2026-12-18, at `57081cb`): PASS WITH NOTES.** No Critical, High or Medium findings.
+- S1a-01 (LOW) allowlist keyed by method name only, rule checks structure not behaviour: **FIXED**: allowlist keyed by class, method, parameter types, HTTP method and path; runtime guard (`PlatformAccessGuardResponseFilter`) turns a 2xx from an opted-out platform method that never resolved platform access into a 500; `/me` is marked `@WithoutSchoolContext(userLevel = true)` and is the only allowlisted user-level opt-out. The guard blocks the response, not side effects already done.
+- S1a-02 (LOW) platform dependency rule allowed all of `schoolconfig`: **FIXED**: explicit type allowlist.
+- S1a-03 (LOW) status reason could hold personal data: **FIXED**: the helper text warns against names and phone numbers.
+- S1a-04 (INFO) stale `WithoutSchoolContext` Javadoc: **FIXED**.
+- S1a-05 (INFO) `SCHOOL_STATUS_CHANGE` separation untested: **FIXED** (test added).
+
+**Independent validation (2026-12-18, at `57081cb`): PASS WITH NOTES.** AC1 to AC14 PASS with test evidence; SDK regenerated in scratch and byte-identical; M2-01 not regressed.
+- V1a-01 (LOW) no status entry: **FIXED** (this section).
+- V1a-02 (LOW) Flutter list stale after a partial save: **FIXED**: the list reloads after any successful profile save.
+- V1a-03 (INFO) rollback test did not cover a failure after an audit write: **FIXED** (test added).
+- V1a-04 (INFO) fields required at creation can be cleared later: accepted (ADR-028 consequences).
+
+**Commands after the review fixes:**
+
+| Command | Result |
+|---|---|
+| `scripts/verify-contract-sync.sh` | exit 0, `No validation issues detected.` |
+| `cd backend && ./mvnw -B -ntp test` | exit 0, 803 tests, 0 failures, 0 errors, 0 skipped |
+| `cd frontend && dart format --output=none --set-exit-if-changed lib test && flutter analyze && flutter test` | exit 0 each: 100 files, 0 changed; `No issues found!`; 300 tests passed |
+
+**Not run:** Android and iOS builds (BD-002); a live Flutter UI session against Quarkus (the API was exercised live with a real token; the UI is covered by widget and app-flow tests).
 
 ## M1 open items (deferred by the owner, 2026-12-18)
 

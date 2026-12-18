@@ -12,6 +12,10 @@ import java.util.Optional;
  * request. A caller that is not a platform admin, or lacks the permission, gets 403
  * {@code PERMISSION_DENIED}; every school role is refused here because school roles never grant
  * platform permissions.
+ *
+ * <p>A successful {@link #require} marks the request as checked ({@link #granted()}).
+ * {@link PlatformAccessGuardResponseFilter} turns any 2xx answer of a platform opt-out that was
+ * never checked into a 500, so a platform endpoint that forgets the check fails closed.
  */
 @RequestScoped
 public class CurrentPlatformAdmin {
@@ -19,6 +23,7 @@ public class CurrentPlatformAdmin {
     private final CurrentPrincipal currentPrincipal;
     private final PlatformAccessResolver resolver;
     private Optional<PlatformAccess> access;
+    private boolean granted;
 
     public CurrentPlatformAdmin(CurrentPrincipal currentPrincipal, PlatformAccessResolver resolver) {
         this.currentPrincipal = currentPrincipal;
@@ -33,12 +38,18 @@ public class CurrentPlatformAdmin {
     public PlatformAccess require(PlatformPermission permission) {
         PlatformAccess resolved = resolve().orElseThrow(PermissionDeniedException::new);
         resolved.require(permission);
+        granted = true;
         return resolved;
     }
 
     /** The acting platform admin's user id; only after a successful {@link #require}. */
     public Long userId() {
         return resolve().orElseThrow(PermissionDeniedException::new).userId();
+    }
+
+    /** True once {@link #require} has succeeded during this request. */
+    boolean granted() {
+        return granted;
     }
 
     private Optional<PlatformAccess> resolve() {

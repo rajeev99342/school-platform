@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.acme.schoolplatform.shared.auth.CurrentPlatformAdmin;
 import com.acme.schoolplatform.shared.auth.CurrentSchool;
+import com.acme.schoolplatform.shared.auth.PlatformAccessGuardResponseFilter;
 import com.acme.schoolplatform.shared.auth.SchoolAccessResolver;
 import com.acme.schoolplatform.shared.auth.SchoolContextRequestFilter;
 import com.acme.schoolplatform.shared.auth.WithoutSchoolContext;
@@ -16,7 +17,10 @@ import io.smallrye.mutiny.Uni;
 import jakarta.ws.rs.ApplicationPath;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.HttpMethod;
+import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.QueryParam;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.annotation.Annotation;
@@ -28,6 +32,7 @@ import java.util.List;
 import java.util.Properties;
 import java.util.Set;
 import java.util.SortedSet;
+import java.util.StringJoiner;
 import java.util.TreeSet;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.Flow;
@@ -38,8 +43,9 @@ import org.junit.jupiter.api.Test;
  * ADR-019 architecture rules, checked by reflection over the PRODUCTION classes only
  * (target/classes, never test classes):
  * <ul>
- * <li>every {@link WithoutSchoolContext} method is on a golden allowlist, so an opt-out from tenant
- * scope always needs a reviewed change here;</li>
+ * <li>every {@link WithoutSchoolContext} method is on a golden allowlist keyed by class, method
+ * name, parameter types, HTTP method, full path and the {@code userLevel} flag, so an opt-out from
+ * tenant scope (an overload included) always needs a reviewed change here;</li>
  * <li>no sub-resource locators under /api, so the school-context filter always sees the final
  * resource method;</li>
  * <li>no /api resource method returns Uni, Multi, CompletionStage or a Publisher without
@@ -51,18 +57,50 @@ import org.junit.jupiter.api.Test;
  */
 class SchoolContextExemptionsTest {
 
-    /** GET /me is user-level (ADR-020); the only opt-out that is not a platform operation. */
-    private static final String ME = "com.acme.schoolplatform.identity.api.CurrentUserResource#getCurrentUser";
+    /**
+     * GET /me is user-level (ADR-020): the only opt-out that is not a platform operation, and the
+     * only production method with {@code userLevel = true} (exempt from the runtime platform guard).
+     */
+    private static final String ME =
+            "com.acme.schoolplatform.identity.api.CurrentUserResource#getCurrentUser() GET /api/v1/me userLevel";
 
     private static final String PLATFORM_SCHOOLS = "com.acme.schoolplatform.schoolconfig.api.rest.PlatformSchoolResource";
+    private static final String SCHOOLS_PATH = "/api/v1/platform/schools";
 
-    /** "fully.qualified.Class#method". The platform school operations are ADR-028. */
+    /**
+     * "fully.qualified.Class#method(parameter types) HTTP_METHOD /full/path", plus " userLevel" when
+     * the opt-out is user-level (see {@link #optOutKey}). The platform school operations are ADR-028.
+     */
     private static final Set<String> ALLOWED_OPT_OUTS = Set.of(ME,
-            PLATFORM_SCHOOLS + "#listPlatformSchools",
-            PLATFORM_SCHOOLS + "#createPlatformSchool",
-            PLATFORM_SCHOOLS + "#getPlatformSchool",
-            PLATFORM_SCHOOLS + "#updatePlatformSchool",
-            PLATFORM_SCHOOLS + "#updatePlatformSchoolDefaultCampus");
+            PLATFORM_SCHOOLS + "#listPlatformSchools(java.lang.String,java.lang.String,java.lang.String) GET "
+                    + SCHOOLS_PATH,
+            PLATFORM_SCHOOLS + "#createPlatformSchool(byte[]) POST " + SCHOOLS_PATH,
+            PLATFORM_SCHOOLS + "#getPlatformSchool(java.lang.String) GET " + SCHOOLS_PATH + "/{schoolId}",
+            PLATFORM_SCHOOLS + "#updatePlatformSchool(java.lang.String,byte[]) PATCH " + SCHOOLS_PATH + "/{schoolId}",
+            PLATFORM_SCHOOLS + "#updatePlatformSchoolDefaultCampus(java.lang.String,byte[]) PATCH " + SCHOOLS_PATH
+                    + "/{schoolId}/default-campus");
+
+    /**
+     * The schoolconfig types a platform class (one that injects {@link CurrentPlatformAdmin}) may
+     * depend on: the platform use cases, the school and campus repository ports and the temporary
+     * code generator. Any other schoolconfig type (for example a future person-data repository or
+     * a persistence entity) is refused until it is reviewed and added here.
+     */
+    private static final Set<String> PLATFORM_SCHOOLCONFIG_DEPENDENCIES = Set.of(
+            "com.acme.schoolplatform.schoolconfig.application.CreateSchool",
+            "com.acme.schoolplatform.schoolconfig.application.GetPlatformSchool",
+            "com.acme.schoolplatform.schoolconfig.application.ListPlatformSchools",
+            "com.acme.schoolplatform.schoolconfig.application.TemporarySchoolCodes",
+            "com.acme.schoolplatform.schoolconfig.application.UpdatePlatformDefaultCampus",
+            "com.acme.schoolplatform.schoolconfig.application.UpdatePlatformSchool",
+            "com.acme.schoolplatform.schoolconfig.domain.CampusRepository",
+            "com.acme.schoolplatform.schoolconfig.domain.SchoolProfileRepository");
+
+    /**
+     * Shared infrastructure that injects {@link CurrentPlatformAdmin} without being a platform
+     * resource or use case: the runtime guard reads its grant flag only.
+     */
+    private static final Set<Class<?>> PLATFORM_INFRASTRUCTURE = Set.of(PlatformAccessGuardResponseFilter.class);
 
     @Test
     void productionOptOutsMatchTheGoldenAllowlist() throws Exception {
@@ -80,14 +118,16 @@ class SchoolContextExemptionsTest {
 
     /**
      * ADR-028: a class that injects {@link CurrentPlatformAdmin} (platform resource or use case)
-     * never injects {@link CurrentSchool} or {@link SchoolAccessResolver}, and depends only on
-     * schoolconfig, auditprivacy, shared and JDK types, so it cannot read users, memberships,
-     * students or guardians (identity, people and later modules).
+     * never injects {@link CurrentSchool} or {@link SchoolAccessResolver}, and depends only on the
+     * allowlisted schoolconfig types ({@link #PLATFORM_SCHOOLCONFIG_DEPENDENCIES}) and on
+     * auditprivacy, shared and JDK types, so it cannot read users, memberships, students or
+     * guardians (identity, people, later modules, or a person-data type added to schoolconfig).
      */
     @Test
     void platformClassesNeverUseSchoolContextOrPersonData() throws Exception {
         List<Class<?>> classes = productionClasses();
-        assertTrue(classes.stream().filter(SchoolContextExemptionsTest::injectsPlatformAdmin).count() >= 6,
+        assertTrue(classes.stream().filter(SchoolContextExemptionsTest::injectsPlatformAdmin)
+                .filter(c -> !PLATFORM_INFRASTRUCTURE.contains(c)).count() >= 6,
                 "the platform resource and its five use cases are scanned");
         assertEquals(List.of(), platformDependencyViolations(classes));
     }
@@ -153,7 +193,10 @@ class SchoolContextExemptionsTest {
     void checksDetectViolations() {
         List<Class<?>> fixtures = List.of(OptOutFixture.class, LocatorFixture.class, ReactiveFixture.class,
                 OutsideApiFixture.class, ThreadingFixture.class, NonBlockingClassFixture.class);
-        assertEquals(new TreeSet<>(Set.of(OptOutFixture.class.getName() + "#me")), optOuts(fixtures));
+        assertEquals(new TreeSet<>(Set.of(OptOutFixture.class.getName() + "#me() GET /api/v1/fixture userLevel",
+                OptOutFixture.class.getName() + "#me(java.lang.String) POST /api/v1/fixture",
+                OptOutFixture.class.getName() + "#me(java.lang.String,int) GET /api/v1/fixture/{id}")),
+                optOuts(fixtures));
         assertEquals(List.of(LocatorFixture.class.getName() + "#children"), subResourceLocators(fixtures));
         assertEquals(List.of(ReactiveFixture.class.getName() + "#publisher", ReactiveFixture.class.getName() + "#stage",
                 ReactiveFixture.class.getName() + "#uni", ThreadingFixture.class.getName() + "#nonBlocking",
@@ -169,6 +212,8 @@ class SchoolContextExemptionsTest {
                 GuardedPlatformFixture.class.getName() + "#get"), unguardedPlatformOptOuts(fixtures));
         assertEquals(List.of(LeakyUseCaseFixture.application.class.getName() + " -> "
                         + com.acme.schoolplatform.identity.domain.UserRepository.class.getName(),
+                LeakyUseCaseFixture.application.class.getName() + " -> "
+                        + com.acme.schoolplatform.schoolconfig.infrastructure.persistence.SchoolEntity.class.getName(),
                 LeakyUseCaseFixture.application.class.getName() + " -> " + CurrentSchool.class.getName()),
                 platformDependencyViolations(List.of(LeakyUseCaseFixture.application.class,
                         GuardedUseCaseFixture.application.class, UnguardedPlatformFixture.class)));
@@ -181,7 +226,9 @@ class SchoolContextExemptionsTest {
         for (Class<?> type : classes) {
             for (Method method : sorted(type)) {
                 String name = type.getName() + "#" + method.getName();
-                if (!method.isAnnotationPresent(WithoutSchoolContext.class) || name.equals(ME)) {
+                WithoutSchoolContext optOut = method.getAnnotation(WithoutSchoolContext.class);
+                // userLevel is pinned to GET /me by the golden allowlist.
+                if (optOut == null || optOut.userLevel()) {
                     continue;
                 }
                 boolean guarded = injectsPlatformAdmin(type);
@@ -201,7 +248,7 @@ class SchoolContextExemptionsTest {
     static List<String> platformDependencyViolations(List<Class<?>> classes) {
         List<String> found = new ArrayList<>();
         for (Class<?> type : classes) {
-            if (!injectsPlatformAdmin(type)) {
+            if (!injectsPlatformAdmin(type) || PLATFORM_INFRASTRUCTURE.contains(type)) {
                 continue;
             }
             for (Class<?> dependency : dependencies(type)) {
@@ -209,7 +256,7 @@ class SchoolContextExemptionsTest {
                 boolean allowed = !dependency.equals(CurrentSchool.class)
                         && !dependency.equals(SchoolAccessResolver.class)
                         && (dependency.isPrimitive() || name.startsWith("java.")
-                                || name.startsWith("com.acme.schoolplatform.schoolconfig.")
+                                || PLATFORM_SCHOOLCONFIG_DEPENDENCIES.contains(name)
                                 || name.startsWith("com.acme.schoolplatform.auditprivacy.")
                                 || name.startsWith("com.acme.schoolplatform.shared."));
                 if (!allowed) {
@@ -259,11 +306,34 @@ class SchoolContextExemptionsTest {
         for (Class<?> type : classes) {
             for (Method method : type.getDeclaredMethods()) {
                 if (method.isAnnotationPresent(WithoutSchoolContext.class)) {
-                    found.add(type.getName() + "#" + method.getName());
+                    found.add(optOutKey(type, method));
                 }
             }
         }
         return found;
+    }
+
+    /**
+     * "Class#method(parameter types) HTTP_METHOD /full/path[ userLevel]". An opt-out without an
+     * HTTP method annotation is keyed with "NONE", so it can never match an allowlisted entry.
+     */
+    static String optOutKey(Class<?> type, Method method) {
+        StringJoiner parameters = new StringJoiner(",", "(", ")");
+        for (Class<?> parameter : method.getParameterTypes()) {
+            parameters.add(parameter.getTypeName());
+        }
+        String httpMethod = "NONE";
+        for (Annotation annotation : method.getAnnotations()) {
+            HttpMethod meta = annotation.annotationType().getAnnotation(HttpMethod.class);
+            if (meta != null) {
+                httpMethod = meta.value();
+            }
+        }
+        String path = method.isAnnotationPresent(Path.class)
+                ? join(classPath(type), method.getAnnotation(Path.class).value()) : classPath(type);
+        boolean userLevel = method.getAnnotation(WithoutSchoolContext.class).userLevel();
+        return type.getName() + "#" + method.getName() + parameters + " " + httpMethod + " " + path
+                + (userLevel ? " userLevel" : "");
     }
 
     static List<String> subResourceLocators(List<Class<?>> classes) {
@@ -360,11 +430,25 @@ class SchoolContextExemptionsTest {
 
     // --- fixtures for the self-check (test classes: never part of the production scan) ---------
 
+    /** Three overloads of one name: each is a separate allowlist key. */
     @Path("/api/v1/fixture")
     static class OptOutFixture {
         @GET
-        @WithoutSchoolContext
+        @WithoutSchoolContext(userLevel = true)
         public String me() {
+            return "";
+        }
+
+        @POST
+        @WithoutSchoolContext
+        public String me(String body) {
+            return "";
+        }
+
+        @GET
+        @Path("{id}")
+        @WithoutSchoolContext
+        public String me(@PathParam("id") String id, @QueryParam("n") int n) {
             return "";
         }
 
@@ -479,6 +563,7 @@ class SchoolContextExemptionsTest {
             CurrentPlatformAdmin admin;
             CurrentSchool school;
             com.acme.schoolplatform.identity.domain.UserRepository users;
+            com.acme.schoolplatform.schoolconfig.infrastructure.persistence.SchoolEntity entity;
 
             static class Unchecked {
             }

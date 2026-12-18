@@ -304,6 +304,35 @@ void main() {
       expect(state().form.done, isTrue);
     });
 
+    test('profile saved, campus failed, dialog cancelled: the list is '
+        'reloaded so a following suspend sends the new version', () async {
+      await open();
+      vm()
+        ..change(ProfileFields.name, 'Renamed Synthetic School')
+        ..change(CampusFields.city, 'Mysuru');
+      repo.campusFailure = const ApiFailure(ApiFailureKind.validation);
+      final int lists = repo.listedPages.length;
+      await vm().save();
+      expect(state().form.done, isFalse);
+      expect(repo.listedPages.length, lists + 1);
+
+      // Cancel: the dialog closes and the edit view model is disposed.
+      sub.close();
+      final PlatformSchool listed = (await list()).items.first;
+      expect(listed.profile.name, 'Renamed Synthetic School');
+      expect(listed.profile.version, 4);
+
+      c.listen(platformStatusControllerProvider, (_, _) {});
+      await c
+          .read(platformStatusControllerProvider.notifier)
+          .suspend(listed, reason: 'Unpaid invoice');
+      expect(repo.patches.last.$2.version, 4);
+      expect(
+        c.read(platformStatusControllerProvider).done,
+        SchoolStatus.SUSPENDED,
+      );
+    });
+
     test('VERSION_CONFLICT: message, then reload restarts from the latest '
         'copy and reloads the list', () async {
       await open();

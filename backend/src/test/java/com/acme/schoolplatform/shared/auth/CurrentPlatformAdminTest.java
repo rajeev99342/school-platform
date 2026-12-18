@@ -1,7 +1,9 @@
 package com.acme.schoolplatform.shared.auth;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.EnumSet;
 import java.util.Optional;
@@ -50,6 +52,23 @@ class CurrentPlatformAdminTest {
         admin.require(PlatformPermission.SCHOOL_STATUS_CHANGE);
         admin.userId();
         assertEquals(1, calls.get());
+    }
+
+    @Test
+    void onlyASuccessfulRequireGrantsTheRequest() {
+        CurrentPlatformAdmin admin = new CurrentPlatformAdmin(principal(5),
+                id -> Optional.of(new PlatformAccess(5L, EnumSet.of(PlatformPermission.SCHOOL_READ))));
+        assertFalse(admin.granted());
+        admin.userId();
+        assertFalse(admin.granted(), "reading the user id is not a grant");
+        assertThrows(PermissionDeniedException.class, () -> admin.require(PlatformPermission.SCHOOL_CREATE));
+        assertFalse(admin.granted(), "a denied permission is not a grant");
+        admin.require(PlatformPermission.SCHOOL_READ);
+        assertTrue(admin.granted());
+
+        CurrentPlatformAdmin nonAdmin = new CurrentPlatformAdmin(principal(6), id -> Optional.empty());
+        assertThrows(PermissionDeniedException.class, () -> nonAdmin.require(PlatformPermission.SCHOOL_READ));
+        assertFalse(nonAdmin.granted());
     }
 
     @Test

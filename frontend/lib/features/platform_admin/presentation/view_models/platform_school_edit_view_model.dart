@@ -63,6 +63,10 @@ class PlatformSchoolEditViewModel extends Notifier<PlatformSchoolEditState> {
 
   final PlatformSchool? _initial;
 
+  /// Set when a write of the current save succeeded, so the list must be
+  /// reloaded even if a later write of the same save fails.
+  bool _listStale = false;
+
   @override
   PlatformSchoolEditState build() => PlatformSchoolEditState.of(_initial);
 
@@ -94,12 +98,18 @@ class PlatformSchoolEditViewModel extends Notifier<PlatformSchoolEditState> {
       return;
     }
     final PlatformSchool? school = state.original;
+    _listStale = false;
     final bool saved = school == null ? await _create() : await _update(school);
-    if (!saved || !ref.mounted) {
+    if (!ref.mounted) {
       return;
     }
-    await ref.read(platformSchoolListControllerProvider.notifier).reload();
-    if (ref.mounted) {
+    // The list also reloads after a partial save (profile saved, campus
+    // failed), so a cancelled dialog never leaves a stale name or version
+    // behind for a following status change.
+    if (saved || _listStale) {
+      await ref.read(platformSchoolListControllerProvider.notifier).reload();
+    }
+    if (saved && ref.mounted) {
       state = state.copyWith(
         form: state.form.copyWith(saving: false, done: true),
       );
@@ -153,6 +163,7 @@ class PlatformSchoolEditViewModel extends Notifier<PlatformSchoolEditState> {
           id,
           profile,
         );
+        _listStale = true;
         // Kept as the new original, so a failed campus save never resends
         // the profile with a stale version.
         if (ref.mounted) {
