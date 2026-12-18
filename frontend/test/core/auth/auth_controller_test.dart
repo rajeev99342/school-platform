@@ -343,6 +343,49 @@ void main() {
       );
     });
 
+    test('sign-in waits until a late session is fully discarded before the '
+        'new interactive sign-in starts (V6-07)', () async {
+      harness = TestHarness(oidcFor: LibraryLikeOidcClient.new);
+      c = harness.container();
+      final LibraryLikeOidcClient lib = harness.oidc as LibraryLikeOidcClient;
+      await signInNow(c);
+
+      lib.refreshGate = Completer<void>();
+      lib.timeoutFires = Completer<void>();
+      harness.clock.advance(const Duration(hours: 1));
+      final Future<String?> pending = auth(c).validAccessToken();
+      await pumpEventQueue();
+      lib.timeoutFires!.complete();
+      await pending;
+      await auth(c).signOut();
+      lib.timeoutFires = null;
+
+      // The late result lands; its discard is held at the revocation call.
+      lib.revokeGate = Completer<void>();
+      lib.refreshGate!.complete();
+      await lib.libraryRefreshDone;
+      await pumpEventQueue();
+      final String lateToken = lib.issuedRefreshTokens.last;
+      final int signInsBefore = lib.signInCalls;
+
+      final Future<void> signIn = auth(c).signIn();
+      await pumpEventQueue();
+      expect(
+        lib.signInCalls,
+        signInsBefore,
+        reason: 'no interactive sign-in while the discard is still running',
+      );
+      expect(c.read(authControllerProvider), isA<SignedOut>());
+
+      lib.revokeGate!.complete();
+      await signIn;
+      await pumpEventQueue();
+      expect(lib.signInCalls, signInsBefore + 1);
+      expect(c.read(authControllerProvider), isA<SignedIn>());
+      expect(lib.revokedTokens, contains(lateToken));
+      expect(lib.accessToken, isNotNull, reason: 'the new session survives');
+    });
+
     test(
       'same, provider unreachable: the late token is queued (V6-04)',
       () async {

@@ -1,6 +1,6 @@
 # Implementation Status
 
-**Current phase:** M1 IN PROGRESS. M0 COMPLETE: tagged `milestone-m0-complete` at `9f11aefe717424902b1c3b21c3d3182c49fe8c0b` on 2026-12-16. M1-01 COMPLETE (commit `787c49b`). M1-07 COMPLETE (2026-12-17). M1-02, M1-03, ADR-018 and M1-04 COMPLETE (2026-12-17, commit `30fa071`). M1-05 COMPLETE (2026-12-17, committed on feature/m1-identity at the owner's request). M1-06 COMPLETE WITH A KNOWN DEFECT (2026-12-17; V6-06 accepted by the owner as a follow-up, M1-06a). M1-08 IMPLEMENTED AND VALIDATED (2026-12-18, independent validator PASS WITH NOTES; V8-01 and V8-03 fixed); taken before M1-06a (the owner asked to resume M1-08). M1-06a COMPLETE (2026-12-18, independent validator PASS WITH NOTES). M1-08 security review PASS WITH NOTES (2026-12-18); S8-01 to S8-07 fixed (ADR-026). Next for M1-08: a Flutter web sign-in through the new pages; then the M1 milestone review.
+**Current phase:** M1 IN PROGRESS. M0 COMPLETE: tagged `milestone-m0-complete` at `9f11aefe717424902b1c3b21c3d3182c49fe8c0b` on 2026-12-16. M1-01 COMPLETE (commit `787c49b`). M1-07 COMPLETE (2026-12-17). M1-02, M1-03, ADR-018 and M1-04 COMPLETE (2026-12-17, commit `30fa071`). M1-05 COMPLETE (2026-12-17, committed on feature/m1-identity at the owner's request). M1-06 COMPLETE (2026-12-17; its known defect V6-06 was fixed by M1-06a). M1-08 IMPLEMENTED AND VALIDATED (2026-12-18, independent validator PASS WITH NOTES; V8-01 and V8-03 fixed); taken before M1-06a (the owner asked to resume M1-08). M1-06a COMPLETE (2026-12-18, independent validator PASS WITH NOTES). M1-08 security review PASS WITH NOTES (2026-12-18); S8-01 to S8-07 fixed (ADR-026). M1 is not yet closed: see "M1 open items (deferred by the owner)". **M2 started on 2026-12-18 by owner override** (see Prerequisite overrides).
 **Application code status:** Foundation only. No school business workflows are implemented.
 
 | ID | Status | Notes |
@@ -459,7 +459,7 @@ The review is in `docs/reviews/milestones/m0/2026-12-16/` (`REVIEW.md`, `REMEDIA
 - S-07 (INFO): document `Cache-Control: no-store` on the `Unauthorized` response in the contract.
 - Q-SEC-1 rate limit: deferred to M5-03 or infrastructure (owner).
 
-## 2026-12-17 — M1-06 Flutter sign-in, school switcher, role-aware shell, session expiry and logout: COMPLETE WITH A KNOWN DEFECT
+## 2026-12-17 — M1-06 Flutter sign-in, school switcher, role-aware shell, session expiry and logout: COMPLETE (known defect V6-06 fixed by M1-06a on 2026-12-18)
 
 **Mode:** general-purpose subagents following `.claude/agents/<role>.md`, Team Lead relaying (project agent types not loaded in this session; Agent Teams unavailable). Specialists: flutter-implementer (build + 3 fix rounds), build-diagnostics, security-reviewer, independent-validator (3 rounds, the maximum).
 **Design:** ADR-021 (OIDC client, token storage, AuthInterceptor), ADR-022 (routing and guards), ADR-023 (owner decision Q-SEC-2: phones request `offline_access`, up to 30 days; web keeps short sessions), ADR-024 (refinements after review). Library pin: `oidc` 5.0.2 (`pubspec.lock`; `oidc_core` 4.0.0, `oidc_web_core` 1.2.2).
@@ -482,7 +482,7 @@ The review is in `docs/reviews/milestones/m0/2026-12-16/` (`REVIEW.md`, `REMEDIA
 | ADR-022 redirect order, route groups, pending-location sanitising, error UI by code | `route_guards_test.dart`, `app_flow_test.dart` | PASS |
 | `SCHOOL_ACCESS_DENIED` handling, no auto-retry loop (M1-05 follow-up) | `app_flow_test.dart`, `denialThenFreshMeReArmsTheRefetchWithoutSelect`, `aLinkNeverLiftsADenial` | PASS |
 | ADR-023 phone/web sessions and realm | realm checker + self-test (13 negative cases); live Keycloak: web refresh 1800 s, phone offline 2592000 s, no client gets `offline_access` by default | PASS |
-| ADR-024: no tokens survive a refresh that lands after any session change | V6-04 fixed (sign-out case); **V6-06 open** (late refresh landing after a different user signed in) | PARTIAL (owner-accepted) |
+| ADR-024: no tokens survive a refresh that lands after any session change | V6-04 fixed (sign-out case); V6-06 fixed by M1-06a (2026-12-18, validator PASS WITH NOTES) | PASS |
 | Browser end-to-end sign-in (web) | no browser in this environment | NOT VERIFIED |
 | Android / iOS build and sign-in | no Android SDK; no macOS (BD-002) | NOT VERIFIED |
 
@@ -493,7 +493,7 @@ The review is in `docs/reviews/milestones/m0/2026-12-16/` (`REVIEW.md`, `REMEDIA
 **Follow-ups:**
 - **M1-06a (V6-06, MEDIUM, owner-accepted known defect):** if a token refresh hangs for more than 20 s across a sign-out and a full interactive sign-in by another user on the same device, the late response makes the library store the previous user's session; the new session then sends the previous user's access token until its next refresh, and the late refresh token is not revoked. Fix: `signIn()` must not start while a library refresh is still running after `waitForPendingRefresh()` times out (show the failure banner), and `_onSessionStored` must also act while signed in, discarding and revoking any stored session that is not the current one. Make the test fake's `waitForPendingRefresh` time-limited like the real client. ADR-024's second bullet is not met for this case until then.
   - **Implemented 2026-12-18, independent validation pending:** `waitForPendingRefresh()` now returns whether the client is idle, and `signIn()` shows the failure banner instead of signing in while a refresh is still running. `OidcLibraryClient` keeps a session counter, raised by `clearLocal` and `signIn`, and reports a refresh that finishes under an older counter on `staleSessionStored`. `AuthController` discards and revokes such a session in every state. The test fake now has a time-limited wait like the real client. Checks run: `cd frontend && dart format --output=none --set-exit-if-changed lib test` (0 changed), `flutter analyze` (no issues), `flutter test` (159 passed).
-- V6-07 (LOW): add a test for `await _discardTail` in `signIn`.
+- V6-07 (LOW): DONE 2026-12-18. Test "sign-in waits until a late session is fully discarded before the new interactive sign-in starts (V6-07)".
 - BD-002: build and sign in on Android (SDK host or CI) and iOS (macOS).
 - Browser end-to-end sign-in on web (manual steps in `LOCAL_SETUP.md`).
 - S6-07 (INFO): web/phone `offline_access` split is client-enforced; a separate web client would enforce it server-side (new ADR if wanted).
@@ -578,9 +578,23 @@ Commands:
 
 **Still to do before COMPLETE:** a Flutter web sign-in through the new pages; production items stay with deployment (MSG91 provider, DLT, spend caps, `proxy-headers`/trusted proxies, SMS-volume alert).
 
+## M1 open items (deferred by the owner, 2026-12-18)
+
+The owner chose to start M2 now and do these later. M1 is not closed and not tagged until items 1 to 3 are done.
+
+1. **Manual browser sign-in on Flutter web** through the phone OTP pages. This covers the web end-to-end checks of M1-06 and M1-08 (steps in `LOCAL_SETUP.md`). Owner, manual.
+2. **Tick M1-08** in the plan after item 1 passes.
+3. **M1 milestone review and release check** (`/review-milestone M1`, `/release-readiness M1`). Then, with owner approval, the `milestone-m1-complete` tag. PR #2 merge by the owner.
+4. **V8-02 (LOW):** an automated test for the 5-minute OTP expiry (e.g. an IT that lowers `otpTtlSeconds`), and a log scan showing no full numbers outside `[DEV SMS]` lines.
+5. **V6a-01 (LOW):** a real-client test for the `OidcLibraryClient` epoch and stale-store path.
+6. **BD-002:** build and sign in on Android (an SDK host or CI) and iOS (macOS).
+7. **Owner questions:** Q-SEC-3 (token rotation), Q-SEC-4 (app lock), Q-SEC-5 (production redirect scheme) and Q-OPS-2 (web hosting headers). None of them blocks M2.
+8. **Before go-live** (deployment items, ADR-026): the MSG91 provider with a spend cap, the SMS alert routing, and an edge proxy that overwrites `X-Forwarded-For`, checked by a smoke test.
+
 ## Prerequisite overrides
 
 | Date | Target | What was missing | Owner's reason |
 |---|---|---|---|
 | 2026-12-17 | M1-07 (before M1-02..M1-06) | M1-02..M1-06 not ticked (plan order) | Owner chose "skip the review and continue" with M1-07 next, because M1-02 needs the `users` table that M1-07 creates. Not a milestone-gate override: M0 is complete and tagged. |
+| 2026-12-18 | M2 (before M1 is closed) | M1-08 not ticked (manual browser sign-in pending); no M1 milestone review; no `milestone-m1-complete` tag | Owner said "continue with M2" and deferred the remaining M1 items (listed under "M1 open items"). M1-01 to M1-07 and M1-06a are ticked; M1-08 is validated and security-fixed. |
 
