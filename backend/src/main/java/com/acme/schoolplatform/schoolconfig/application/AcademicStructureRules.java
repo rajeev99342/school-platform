@@ -36,8 +36,9 @@ final class AcademicStructureRules {
             Set.of("code", "name", "displayOrder", "status"), Set.of());
     static final AuditFields SECTION_AUDIT = new AuditFields(
             Set.of("academicYearId", "gradeLevelId", "campusId", "name", "capacity", "status"), Set.of());
+    /** The description is free text and could hold personal data, so only the fact that it changed is audited. */
     static final AuditFields SUBJECT_AUDIT = new AuditFields(
-            Set.of("code", "name", "description", "status"), Set.of());
+            Set.of("code", "name", "status"), Set.of("description"));
 
     private AcademicStructureRules() {
     }

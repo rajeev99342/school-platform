@@ -1,6 +1,6 @@
 # Implementation Status
 
-**Current phase:** M1 IN PROGRESS. M0 COMPLETE: tagged `milestone-m0-complete` at `9f11aefe717424902b1c3b21c3d3182c49fe8c0b` on 2026-12-16. M1-01 COMPLETE (commit `787c49b`). M1-07 COMPLETE (2026-12-17). M1-02, M1-03, ADR-018 and M1-04 COMPLETE (2026-12-17, commit `30fa071`). M1-05 COMPLETE (2026-12-17, committed on feature/m1-identity at the owner's request). M1-06 COMPLETE (2026-12-17; its known defect V6-06 was fixed by M1-06a). M1-08 IMPLEMENTED AND VALIDATED (2026-12-18, independent validator PASS WITH NOTES; V8-01 and V8-03 fixed); taken before M1-06a (the owner asked to resume M1-08). M1-06a COMPLETE (2026-12-18, independent validator PASS WITH NOTES). M1-08 security review PASS WITH NOTES (2026-12-18); S8-01 to S8-07 fixed (ADR-026). M1-08 COMPLETE (owner browser check 2026-12-18). All M1 plan items are ticked; M1 still needs its milestone review and tag (see "M1 open items"). **M2 started on 2026-12-18 by owner override** (see Prerequisite overrides). M2-01 COMPLETE (2026-12-18, validator PASS WITH NOTES, build diagnostics PASS). M2-01a COMPLETE (2026-12-18, validator and security review PASS WITH NOTES, build diagnostics PASS).
+**Current phase:** M1 IN PROGRESS. M0 COMPLETE: tagged `milestone-m0-complete` at `9f11aefe717424902b1c3b21c3d3182c49fe8c0b` on 2026-12-16. M1-01 COMPLETE (commit `787c49b`). M1-07 COMPLETE (2026-12-17). M1-02, M1-03, ADR-018 and M1-04 COMPLETE (2026-12-17, commit `30fa071`). M1-05 COMPLETE (2026-12-17, committed on feature/m1-identity at the owner's request). M1-06 COMPLETE (2026-12-17; its known defect V6-06 was fixed by M1-06a). M1-08 IMPLEMENTED AND VALIDATED (2026-12-18, independent validator PASS WITH NOTES; V8-01 and V8-03 fixed); taken before M1-06a (the owner asked to resume M1-08). M1-06a COMPLETE (2026-12-18, independent validator PASS WITH NOTES). M1-08 security review PASS WITH NOTES (2026-12-18); S8-01 to S8-07 fixed (ADR-026). M1-08 COMPLETE (owner browser check 2026-12-18). All M1 plan items are ticked; M1 still needs its milestone review and tag (see "M1 open items"). **M2 started on 2026-12-18 by owner override** (see Prerequisite overrides). M2-01 COMPLETE (2026-12-18, validator PASS WITH NOTES, build diagnostics PASS). M2-01a COMPLETE (2026-12-18, validator and security review PASS WITH NOTES, build diagnostics PASS). M2-02 COMPLETE (2026-12-19, validator and security review PASS WITH NOTES, build diagnostics PASS).
 **Application code status:** Foundation only. No school business workflows are implemented.
 
 | ID | Status | Notes |
@@ -660,6 +660,36 @@ Commands:
 | `cd frontend && dart format --output=none --set-exit-if-changed lib test && flutter analyze && flutter test` | exit 0 each: 103 files, 0 changed; `No issues found!`; 341 tests passed |
 
 **Not run:** Android and iOS builds (BD-002); a live Flutter UI session against Quarkus (the flow is covered by widget and app-flow tests).
+
+## 2026-12-19 — M2-02 Academic years, grade levels, sections and subjects: COMPLETE
+
+**Design:** ADR-030 (ACCEPTED). Contract 1.5.0 (additive in practice): list/get/create/PATCH for `/academic-years`, `/grade-levels`, `/sections`, `/subjects`, plus set-current and archive commands for years and sections; `listSections` is bounded by `academicYearId` (default: the current year). Migration V7: `academic_years`, `grade_levels`, `sections`, `subjects`, each with `school_id`, `UNIQUE(school_id, id)`, `version`; sections reference year, grade and campus through composite `(school_id, …)` foreign keys. No new permission: `ACADEMIC_STRUCTURE_READ` (School Admin, Principal, teachers) and `ACADEMIC_STRUCTURE_MANAGE` (School Admin). Open owner questions Q-M2-7 (Principal manages structure? default: no) and Q-M2-8 (pilot subject list, dev seed only).
+**Scope:** year lifecycle PLANNED → ACTIVE → ARCHIVED with at most one current year per school (functional unique key; set-current moves the flag in one transaction under the school row lock; archived years are read-only; the current year cannot be archived; date overlap between non-archived years checked under the lock); grade levels and subjects with per-school unique, immutable upper-case codes and ACTIVE/INACTIVE status; sections per (year, grade), name unique case-insensitively, optional advisory capacity, ACTIVE/ARCHIVED; no hard delete; audit event for every change in the same transaction. Flutter: Academic structure area (years, grades, sections with a year selector, subjects), write actions only for School Admin (UX only). Commits `9f046f4`, `ac33d5e`, plus the review-fix commit.
+**Note for later modules (V2-02):** "current" and "ACTIVE" are different. Several years can be ACTIVE; exactly one (or none) is current. Enrollment, attendance and timetable must select the working year by `isCurrent`, not by `status = ACTIVE`.
+
+**Build diagnostics (2026-12-19, at `ac33d5e`): PASS.** See `docs/reviews/BUILD-DIAGNOSTICS.md`. Flyway fresh install and V6→V7 upgrade give identical schemas; 29/29 V7 constraint probes behave as designed (cross-school section references rejected by the composite foreign keys); prod-profile jar passes Hibernate `validate`; unauthenticated academic endpoints 401. BD2-01 (P3, process) resolved by the full rerun below.
+
+**Security review (2026-12-19, at `ac33d5e`): PASS WITH NOTES.** No Critical, High or Medium findings.
+- S2-01 (LOW) subject descriptions (free text) were copied into the audit log: **FIXED**: `description` is a name-only audit field; the audit records that it changed, never its value. `SubjectResourceTest.updatesNameDescriptionAndStatus` asserts it.
+- S2-02 (INFO) malformed JSON returns 400 before the permission 403: **ACCEPTED**, same as campuses; no data exposed, school context is still checked first.
+- S2-03 (INFO) the previous current year gets no audit row of its own when another year becomes current: **ACCEPTED**; the new year's row carries `previousCurrentYearId`, search both.
+
+**Independent validation (2026-12-19, at `ac33d5e`): PASS WITH NOTES.** All three acceptance criteria PASS with test evidence (no orphaned or cross-school references; active-year rules match ADR-030; admin CRUD and lifecycle tests pass); end-to-end layers present; SDK regenerated with generator v7.28.0 in scratch and identical.
+- V2-01 (LOW) no status entry, plan unticked: **FIXED** (this section, plan ticked).
+- V2-02 (LOW) "ACTIVE" vs "current" could mislead later modules: **FIXED** (note above).
+- V2-03 (LOW) a foreign `gradeLevelId` filter on `listSections` returns `[]` while a foreign `academicYearId` returns 404: **ACCEPTED**; no data leaks, the query stays school-scoped.
+- V2-04 (INFO) the validator ran only the M2-02 test classes: the Team Lead ran the full suite (below).
+
+**Commands (Team Lead, 2026-12-19, after the S2-01 fix):**
+
+| Command | Result |
+|---|---|
+| `scripts/verify-contract-sync.sh` | exit 0, `No validation issues detected.` |
+| `cd backend && ./mvnw -B -ntp test` | exit 0, 1161 tests, 0 failures, 0 errors, 0 skipped |
+| `cd frontend && dart format --output=none --set-exit-if-changed lib test && flutter analyze && flutter test` | exit 0 each: 116 files, 0 changed; `No issues found!`; 442 tests passed |
+| GitHub Actions CI on PR #3 at `ac33d5e` | success |
+
+**Not run:** Android and iOS builds (BD-002); a live Flutter UI session against Quarkus (covered by widget and app-flow tests).
 
 ## M1 open items (deferred by the owner, 2026-12-18)
 

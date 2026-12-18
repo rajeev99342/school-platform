@@ -105,3 +105,13 @@ Result: PASS, no new issues.
 - `ck_schools_final_code` probes: a finalized good code accepted; finalized `TMP-…`, lower case, too short, `--`, a leading `-` and `_` rejected (3819); unfinalized temporary or legacy codes accepted; `uq_schools_code` is case-insensitive (1062).
 - Prod-profile jar with Hibernate `validate`: starts in 3.6 s, no WARN or ERROR lines; `/q/health` 200 (DB UP); unauthenticated `POST /api/v1/school/code-finalization` 401. A local OIDC discovery stub was used with production OIDC checks disabled, so real-token paths were not exercised here (covered by tests).
 - Note: `FLYWAY_MIGRATE_AT_START` defaults to false in prod; a deployment must set it deliberately.
+
+## Checkpoint 2026-12-19: M2-02 Academic structure (ADR-030), commit ac33d5e
+
+Result: PASS, no new defects (one P3 process note).
+- `./mvnw -B -ntp clean compile`: exit 0. `./mvnw -B -ntp test` (Team Lead): exit 0, 1161 tests. `package -DskipTests`: exit 0.
+- Throwaway MySQL 8.4.13 with the Flyway 11 CLI: fresh install V1 to V7 and `validate` exit 0. Upgrade: `migrate -target=6`, synthetic schools and campuses, then `migrate` applied V7 (exit 0). Fresh, upgraded and jar-migrated schemas identical (`mysqldump --no-data` diff).
+- V7 probes (29/29 as expected): a second current year in a school 1062; duplicate grade code, grade display_order, subject code and case-insensitive section name 1062; `ends_on <= starts_on`, lower-case status or code, current+ARCHIVED, display_order 1000 and capacity 0 rejected 3819; a section using another school's year, campus or grade (and moving a section to another school) rejected 1452; deleting a referenced year, grade or school 1451. The same codes and names in another school are accepted.
+- Prod-profile jar with Hibernate `validate` (override) on an empty DB: migrates V1 to V7, starts in 2.8 s, no WARN or ERROR lines; negative control (no migrate) fails with `missing table [academic_years]`.
+- `/q/health` 200 (DB UP), `/q/openapi` 200 (1.5.0); unauthenticated `GET /api/v1/academic-years`, `/grade-levels`, `/sections`, `/subjects` all 401. OIDC production checks were disabled for this run (local Keycloak discovery), so real-token paths were covered by tests only.
+- BD2-01 (P3, process): the Team Lead's S2-01 fix (subject `description` audited as "changed" only) landed in the working tree during this run; the packaged jar included it. **RESOLVED:** the full backend suite was rerun after the fix before it was committed (see IMPLEMENTATION_STATUS.md, M2-02).

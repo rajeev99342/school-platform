@@ -97,8 +97,8 @@ class SubjectResourceTest extends AcademicStructureTestBase {
         assertEquals(201, noDescription.statusCode());
         assertTrue(JSON.readTree(noDescription.asString()).get("description").isNull());
         assertEquals(List.of("SUBJECT_CREATED", "SUBJECT_CREATED"), auditActions(m.schoolId()));
-        assertEquals(JSON.readTree("{\"code\":\"MATH\",\"name\":\"Subject MATH\",\"description\":null,"
-                + "\"status\":\"ACTIVE\"}"), lastAudit(m.schoolId(), "after_json"));
+        assertEquals(JSON.readTree("{\"code\":\"MATH\",\"name\":\"Subject MATH\",\"status\":\"ACTIVE\"}"),
+                lastAudit(m.schoolId(), "after_json"));
         assertNull(lastAudit(m.schoolId(), "before_json"));
     }
 
@@ -162,8 +162,11 @@ class SubjectResourceTest extends AcademicStructureTestBase {
         assertEquals(200, updated.statusCode(), updated.asString());
         assertFalse(updated.jsonPath().getBoolean("isActive"));
         assertEquals("SCI|General Science|New|INACTIVE|1", row(s));
-        assertEquals(JSON.readTree("{\"name\":\"Science\",\"description\":\"Old\",\"status\":\"ACTIVE\"}"),
+        // The description is free text: the audit names it as changed but never stores its value (S2-01).
+        assertEquals(JSON.readTree("{\"name\":\"Science\",\"status\":\"ACTIVE\"}"),
                 lastAudit(m.schoolId(), "before_json"));
+        assertEquals(JSON.readTree("{\"name\":\"General Science\",\"status\":\"INACTIVE\","
+                + "\"changedNameOnlyFields\":[\"description\"]}"), lastAudit(m.schoolId(), "after_json"));
         // An empty description clears it.
         ExtractableResponse<Response> cleared = patch(m, PATH + "/" + s, "{\"version\":1,\"description\":\"\"}");
         assertEquals(200, cleared.statusCode());
