@@ -8,10 +8,11 @@ import 'package:school_api_client/api.dart';
 ## Properties
 Name | Type | Description | Notes
 ------------ | ------------- | ------------- | -------------
-**campusId** | **int** | Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership. | 
-**gradeLevelId** | **int** | Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership. | 
-**name** | **String** |  | 
-**capacity** | **int** |  | [optional] 
+**academicYearId** | **int** | A non-ARCHIVED year; immutable after creation. | 
+**gradeLevelId** | **int** | An ACTIVE grade level; immutable after creation. | 
+**campusId** | **int** | An ACTIVE campus. | 
+**name** | **String** | Unique within the year and grade, case-insensitively (for example \"A\"). | 
+**capacity** | **int** | Advisory seat count; omit for none. Enforced by enrollment later (M2-05). | [optional] 
 
 [[Back to Model list]](../README.md#documentation-for-models) [[Back to API list]](../README.md#documentation-for-api-endpoints) [[Back to README]](../README.md)
 

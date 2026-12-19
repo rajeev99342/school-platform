@@ -8,6 +8,14 @@
 -- backend/src/main/resources/db/migration/V1__m1_identity_tenancy.sql (ADR-015). V1 differs from this file:
 -- users has no email/phone (display_name only), no INVITED statuses, school_roles is replaced by
 -- membership_roles.role_code, platform_admins is added, audit_events.school_id is nullable, DATETIME(6) UTC.
+-- SUPERSEDED for M2-01 (ADR-027): schools is defined by V1 + V4__m2_school_profile.sql and campuses by
+-- V5__m2_campuses.sql. The two blocks below mirror those migrations (profile fields, byte-exact CHECKs,
+-- campus address columns, one default per school). Campus ids stay BIGINT, so the composite
+-- (school_id, campus_id) references from sections, students and staff below are unchanged.
+-- SUPERSEDED for M2-02 (ADR-030): academic_years, grade_levels, sections (now with academic_year_id) and
+-- subjects are defined by V7__m2_academic_structure.sql; the blocks below mirror it.
+-- M2-01b (ADR-029): schools.code_finalized_at and ck_schools_final_code mirror
+-- V6__m2_school_code_finalization.sql.
 -- Do not use Hibernate schema generation in production.
 
 SET NAMES utf8mb4;
@@ -15,17 +23,42 @@ SET NAMES utf8mb4;
 CREATE TABLE schools (
   id BIGINT NOT NULL AUTO_INCREMENT,
   code VARCHAR(40) NOT NULL,
+  -- NULL while the code is temporary (TMP-, ADR-028); set once when the Principal finalizes it (ADR-029).
+  code_finalized_at DATETIME(6) NULL,
   name VARCHAR(200) NOT NULL,
-  board VARCHAR(40) NULL,
-  timezone VARCHAR(64) NOT NULL DEFAULT 'Asia/Kolkata',
-  default_language VARCHAR(10) NOT NULL DEFAULT 'en',
-  status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
-  created_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  updated_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  short_name VARCHAR(40) NULL,
+  board VARCHAR(20) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'CBSE',
+  management_type VARCHAR(30) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  medium_of_instruction VARCHAR(40) NULL,
+  udise_code VARCHAR(11) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  affiliation_number VARCHAR(30) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  established_year SMALLINT NULL,
+  contact_phone_e164 VARCHAR(16) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  contact_email VARCHAR(254) NULL,
+  website_url VARCHAR(255) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  timezone VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'Asia/Kolkata',
+  default_language VARCHAR(10) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'en',
+  status VARCHAR(20) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'ACTIVE',
+  version BIGINT NOT NULL DEFAULT 0,
+  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
   PRIMARY KEY (id),
   UNIQUE KEY uq_schools_code (code),
-  CONSTRAINT ck_schools_status CHECK (status IN ('ACTIVE','SUSPENDED','CLOSED'))
-) ENGINE=InnoDB;
+  -- udise_code is intentionally not unique yet (Q-M2-2).
+  CONSTRAINT ck_schools_status CHECK (CAST(status AS BINARY) IN ('ACTIVE','SUSPENDED','CLOSED')),
+  CONSTRAINT ck_schools_board CHECK (CAST(board AS BINARY) IN ('CBSE','ICSE','STATE_BOARD','IB','CAMBRIDGE','OTHER')),
+  CONSTRAINT ck_schools_management_type CHECK (management_type IS NULL OR CAST(management_type AS BINARY) IN
+    ('PRIVATE_UNAIDED','PRIVATE_AIDED','GOVERNMENT','LOCAL_BODY','CENTRAL_GOVERNMENT','OTHER')),
+  CONSTRAINT ck_schools_udise_code CHECK (udise_code IS NULL OR REGEXP_LIKE(udise_code, '^[0-9]{11}$', 'c')),
+  CONSTRAINT ck_schools_established_year CHECK (established_year IS NULL OR established_year BETWEEN 1800 AND 2100),
+  CONSTRAINT ck_schools_contact_phone CHECK (contact_phone_e164 IS NULL
+    OR REGEXP_LIKE(contact_phone_e164, '^[+][1-9][0-9]{7,14}$', 'c')),
+  -- Finalized codes only: 4-20 upper-case chars, no '--', no TMP- prefix ('c' = case-sensitive on ai_ci).
+  CONSTRAINT ck_schools_final_code CHECK (code_finalized_at IS NULL
+    OR (REGEXP_LIKE(code, '^[A-Z0-9][A-Z0-9-]{2,18}[A-Z0-9]$', 'c')
+        AND NOT REGEXP_LIKE(code, '^TMP-', 'c')
+        AND NOT REGEXP_LIKE(code, '--', 'c')))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE users (
   id BIGINT NOT NULL AUTO_INCREMENT,
@@ -89,72 +122,123 @@ CREATE TABLE membership_roles (
 CREATE TABLE campuses (
   id BIGINT NOT NULL AUTO_INCREMENT,
   school_id BIGINT NOT NULL,
-  code VARCHAR(40) NOT NULL,
+  code VARCHAR(20) NOT NULL,
   name VARCHAR(160) NOT NULL,
-  address_json JSON NULL,
   is_default BOOLEAN NOT NULL DEFAULT FALSE,
-  status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
+  address_line1 VARCHAR(200) NULL,
+  address_line2 VARCHAR(200) NULL,
+  city VARCHAR(100) NULL,
+  district VARCHAR(100) NULL,
+  state_code VARCHAR(2) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  pin_code VARCHAR(6) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  map_url VARCHAR(500) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  status VARCHAR(20) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'ACTIVE',
+  version BIGINT NOT NULL DEFAULT 0,
+  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
   PRIMARY KEY (id),
-  UNIQUE KEY uq_campus_school_code (school_id,code),
-  UNIQUE KEY uq_campus_school_id (school_id,id),
-  CONSTRAINT fk_campus_school FOREIGN KEY (school_id) REFERENCES schools(id)
-) ENGINE=InnoDB;
+  UNIQUE KEY uq_campuses_school_code (school_id, code),
+  UNIQUE KEY uq_campuses_school_id (school_id, id),
+  -- At most one default per school; "at least one" is enforced by the application (ADR-027).
+  UNIQUE KEY uq_campuses_one_default_per_school ((CASE WHEN is_default THEN school_id END)),
+  CONSTRAINT fk_campuses_school FOREIGN KEY (school_id) REFERENCES schools (id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT ck_campuses_code CHECK (REGEXP_LIKE(code, '^[A-Z0-9][A-Z0-9-]{1,19}$', 'c')),
+  CONSTRAINT ck_campuses_status CHECK (CAST(status AS BINARY) IN ('ACTIVE','INACTIVE')),
+  CONSTRAINT ck_campuses_default_active CHECK (is_default = FALSE OR CAST(status AS BINARY) = 'ACTIVE'),
+  CONSTRAINT ck_campuses_state_code CHECK (state_code IS NULL OR REGEXP_LIKE(state_code, '^[A-Z]{2}$', 'c')),
+  CONSTRAINT ck_campuses_pin_code CHECK (pin_code IS NULL OR REGEXP_LIKE(pin_code, '^[1-9][0-9]{5}$', 'c'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE academic_years (
-  id BIGINT NOT NULL AUTO_INCREMENT,
-  school_id BIGINT NOT NULL,
-  name VARCHAR(80) NOT NULL,
-  starts_on DATE NOT NULL,
-  ends_on DATE NOT NULL,
-  is_current BOOLEAN NOT NULL DEFAULT FALSE,
-  status VARCHAR(20) NOT NULL DEFAULT 'PLANNED',
+  id         BIGINT      NOT NULL AUTO_INCREMENT,
+  school_id  BIGINT      NOT NULL,
+  name       VARCHAR(80) NOT NULL,
+  starts_on  DATE        NOT NULL,
+  ends_on    DATE        NOT NULL,
+  is_current BOOLEAN     NOT NULL DEFAULT FALSE,
+  status     VARCHAR(20) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'PLANNED',
+  version    BIGINT      NOT NULL DEFAULT 0,
+  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
   PRIMARY KEY (id),
-  UNIQUE KEY uq_year_school_name (school_id,name),
-  UNIQUE KEY uq_year_school_id (school_id,id),
-  CONSTRAINT fk_year_school FOREIGN KEY (school_id) REFERENCES schools(id),
-  CONSTRAINT ck_year_dates CHECK (ends_on >= starts_on)
-) ENGINE=InnoDB;
+  UNIQUE KEY uq_academic_years_school_name (school_id, name),
+  UNIQUE KEY uq_academic_years_school_id (school_id, id),
+  UNIQUE KEY uq_academic_years_one_current_per_school ((CASE WHEN is_current THEN school_id END)),
+  CONSTRAINT fk_academic_years_school FOREIGN KEY (school_id) REFERENCES schools (id)
+    ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT ck_academic_years_dates CHECK (ends_on > starts_on),
+  CONSTRAINT ck_academic_years_status CHECK (CAST(status AS BINARY) IN ('PLANNED','ACTIVE','ARCHIVED')),
+  CONSTRAINT ck_academic_years_current_not_archived CHECK (NOT (is_current AND CAST(status AS BINARY) = 'ARCHIVED'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE grade_levels (
-  id BIGINT NOT NULL AUTO_INCREMENT,
-  school_id BIGINT NOT NULL,
-  code VARCHAR(30) NOT NULL,
-  name VARCHAR(80) NOT NULL,
-  display_order INT NOT NULL,
+  id            BIGINT      NOT NULL AUTO_INCREMENT,
+  school_id     BIGINT      NOT NULL,
+  code          VARCHAR(20) NOT NULL,
+  name          VARCHAR(80) NOT NULL,
+  display_order INT         NOT NULL,
+  status        VARCHAR(20) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'ACTIVE',
+  version       BIGINT      NOT NULL DEFAULT 0,
+  created_at    DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  updated_at    DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
   PRIMARY KEY (id),
-  UNIQUE KEY uq_grade_school_code (school_id,code),
-  UNIQUE KEY uq_grade_school_id (school_id,id),
-  CONSTRAINT fk_grade_school FOREIGN KEY (school_id) REFERENCES schools(id)
-) ENGINE=InnoDB;
+  UNIQUE KEY uq_grade_levels_school_code (school_id, code),
+  UNIQUE KEY uq_grade_levels_school_order (school_id, display_order),
+  UNIQUE KEY uq_grade_levels_school_id (school_id, id),
+  CONSTRAINT fk_grade_levels_school FOREIGN KEY (school_id) REFERENCES schools (id)
+    ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT ck_grade_levels_code CHECK (REGEXP_LIKE(code, '^[A-Z0-9][A-Z0-9-]{0,19}$', 'c')),
+  CONSTRAINT ck_grade_levels_order CHECK (display_order BETWEEN 0 AND 999),
+  CONSTRAINT ck_grade_levels_status CHECK (CAST(status AS BINARY) IN ('ACTIVE','INACTIVE'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE sections (
-  id BIGINT NOT NULL AUTO_INCREMENT,
-  school_id BIGINT NOT NULL,
-  campus_id BIGINT NOT NULL,
-  grade_level_id BIGINT NOT NULL,
-  name VARCHAR(40) NOT NULL,
-  capacity INT NULL,
-  status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
+  id               BIGINT      NOT NULL AUTO_INCREMENT,
+  school_id        BIGINT      NOT NULL,
+  academic_year_id BIGINT      NOT NULL,
+  campus_id        BIGINT      NOT NULL,
+  grade_level_id   BIGINT      NOT NULL,
+  name             VARCHAR(40) NOT NULL,
+  capacity         INT         NULL,
+  status           VARCHAR(20) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'ACTIVE',
+  version          BIGINT      NOT NULL DEFAULT 0,
+  created_at       DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  updated_at       DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
   PRIMARY KEY (id),
-  UNIQUE KEY uq_section_school_id (school_id,id),
-  UNIQUE KEY uq_section_grade_name (school_id,grade_level_id,name),
-  CONSTRAINT fk_section_school FOREIGN KEY (school_id) REFERENCES schools(id),
-  CONSTRAINT fk_section_campus FOREIGN KEY (school_id,campus_id) REFERENCES campuses(school_id,id),
-  CONSTRAINT fk_section_grade FOREIGN KEY (school_id,grade_level_id) REFERENCES grade_levels(school_id,id)
-) ENGINE=InnoDB;
+  UNIQUE KEY uq_sections_school_id (school_id, id),
+  UNIQUE KEY uq_sections_school_year_grade_name (school_id, academic_year_id, grade_level_id, name),
+  KEY ix_sections_school_campus (school_id, campus_id),
+  KEY ix_sections_school_grade (school_id, grade_level_id),
+  CONSTRAINT fk_sections_school FOREIGN KEY (school_id) REFERENCES schools (id)
+    ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT fk_sections_year FOREIGN KEY (school_id, academic_year_id) REFERENCES academic_years (school_id, id)
+    ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT fk_sections_campus FOREIGN KEY (school_id, campus_id) REFERENCES campuses (school_id, id)
+    ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT fk_sections_grade FOREIGN KEY (school_id, grade_level_id) REFERENCES grade_levels (school_id, id)
+    ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT ck_sections_capacity CHECK (capacity IS NULL OR capacity BETWEEN 1 AND 200),
+  CONSTRAINT ck_sections_status CHECK (CAST(status AS BINARY) IN ('ACTIVE','ARCHIVED'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE subjects (
-  id BIGINT NOT NULL AUTO_INCREMENT,
-  school_id BIGINT NOT NULL,
-  code VARCHAR(40) NOT NULL,
-  name VARCHAR(120) NOT NULL,
+  id          BIGINT       NOT NULL AUTO_INCREMENT,
+  school_id   BIGINT       NOT NULL,
+  code        VARCHAR(20)  NOT NULL,
+  name        VARCHAR(120) NOT NULL,
   description VARCHAR(500) NULL,
-  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  status      VARCHAR(20)  CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'ACTIVE',
+  version     BIGINT       NOT NULL DEFAULT 0,
+  created_at  DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  updated_at  DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
   PRIMARY KEY (id),
-  UNIQUE KEY uq_subject_school_code (school_id,code),
-  UNIQUE KEY uq_subject_school_id (school_id,id),
-  CONSTRAINT fk_subject_school FOREIGN KEY (school_id) REFERENCES schools(id)
-) ENGINE=InnoDB;
+  UNIQUE KEY uq_subjects_school_code (school_id, code),
+  UNIQUE KEY uq_subjects_school_id (school_id, id),
+  CONSTRAINT fk_subjects_school FOREIGN KEY (school_id) REFERENCES schools (id)
+    ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT ck_subjects_code CHECK (REGEXP_LIKE(code, '^[A-Z0-9][A-Z0-9-]{0,19}$', 'c')),
+  CONSTRAINT ck_subjects_status CHECK (CAST(status AS BINARY) IN ('ACTIVE','INACTIVE'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE students (
   id BIGINT NOT NULL AUTO_INCREMENT,

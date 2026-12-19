@@ -8,22 +8,31 @@ import 'package:built_value/serializer.dart';
 
 part 'subject_create.g.dart';
 
-/// SubjectCreate
+/// Unknown fields are ignored; schoolId is never accepted as tenant authority. Values are not trimmed: leading or trailing whitespace in name returns 400 VALIDATION_FAILED.
 ///
 /// Properties:
-/// * [code] 
+/// * [code] - Upper case, unique in the school (case-insensitively), immutable after creation and reserved even after the subject is deactivated.
 /// * [name] 
-/// * [description] 
-@BuiltValue(instantiable: false)
-abstract class SubjectCreate  {
+/// * [description] - Optional; omit for none.
+@BuiltValue()
+abstract class SubjectCreate implements Built<SubjectCreate, SubjectCreateBuilder> {
+  /// Upper case, unique in the school (case-insensitively), immutable after creation and reserved even after the subject is deactivated.
   @BuiltValueField(wireName: r'code')
   String get code;
 
   @BuiltValueField(wireName: r'name')
   String get name;
 
+  /// Optional; omit for none.
   @BuiltValueField(wireName: r'description')
   String? get description;
+
+  SubjectCreate._();
+
+  factory SubjectCreate([void updates(SubjectCreateBuilder b)]) = _$SubjectCreate;
+
+  @BuiltValueHook(initializeBuilder: true)
+  static void _defaults(SubjectCreateBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SubjectCreate> get serializer => _$SubjectCreateSerializer();
@@ -31,7 +40,7 @@ abstract class SubjectCreate  {
 
 class _$SubjectCreateSerializer implements PrimitiveSerializer<SubjectCreate> {
   @override
-  final Iterable<Type> types = const [SubjectCreate];
+  final Iterable<Type> types = const [SubjectCreate, _$SubjectCreate];
 
   @override
   final String wireName = r'SubjectCreate';
@@ -67,47 +76,6 @@ class _$SubjectCreateSerializer implements PrimitiveSerializer<SubjectCreate> {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
-  }
-
-  @override
-  SubjectCreate deserialize(
-    Serializers serializers,
-    Object serialized, {
-    FullType specifiedType = FullType.unspecified,
-  }) {
-    return serializers.deserialize(serialized, specifiedType: FullType($SubjectCreate)) as $SubjectCreate;
-  }
-}
-
-
-/// a concrete implementation of [SubjectCreate], since [SubjectCreate] is not instantiable
-@BuiltValue(instantiable: true)
-abstract class $SubjectCreate implements SubjectCreate, Built<$SubjectCreate, $SubjectCreateBuilder> {
-  $SubjectCreate._();
-
-  factory $SubjectCreate([void Function($SubjectCreateBuilder)? updates]) = _$$SubjectCreate;
-
-  @BuiltValueHook(initializeBuilder: true)
-  static void _defaults($SubjectCreateBuilder b) => b;
-
-  @BuiltValueSerializer(custom: true)
-  static Serializer<$SubjectCreate> get serializer => _$$SubjectCreateSerializer();
-}
-
-class _$$SubjectCreateSerializer implements PrimitiveSerializer<$SubjectCreate> {
-  @override
-  final Iterable<Type> types = const [$SubjectCreate, _$$SubjectCreate];
-
-  @override
-  final String wireName = r'$SubjectCreate';
-
-  @override
-  Object serialize(
-    Serializers serializers,
-    $SubjectCreate object, {
-    FullType specifiedType = FullType.unspecified,
-  }) {
-    return serializers.serialize(object, specifiedType: FullType(SubjectCreate))!;
   }
 
   void _deserializeProperties(
@@ -153,12 +121,12 @@ class _$$SubjectCreateSerializer implements PrimitiveSerializer<$SubjectCreate> 
   }
 
   @override
-  $SubjectCreate deserialize(
+  SubjectCreate deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = $SubjectCreateBuilder();
+    final result = SubjectCreateBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(
@@ -172,4 +140,5 @@ class _$$SubjectCreateSerializer implements PrimitiveSerializer<$SubjectCreate> 
     return result.build();
   }
 }
+
 

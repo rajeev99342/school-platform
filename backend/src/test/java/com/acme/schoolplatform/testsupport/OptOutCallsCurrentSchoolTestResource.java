@@ -20,7 +20,7 @@ public class OptOutCallsCurrentSchoolTestResource {
     }
 
     @GET
-    @WithoutSchoolContext
+    @WithoutSchoolContext(userLevel = true)
     @Produces(MediaType.TEXT_PLAIN)
     public String schoolId() {
         return currentSchool.schoolId().toString();

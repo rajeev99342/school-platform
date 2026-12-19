@@ -3,9 +3,8 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:built_collection/built_collection.dart';
-import 'package:school_api_client/src/model/campus_create.dart';
-import 'package:built_value/json_object.dart';
+import 'package:school_api_client/src/model/postal_address.dart';
+import 'package:school_api_client/src/model/campus_status.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -14,20 +13,39 @@ part 'campus.g.dart';
 /// Campus
 ///
 /// Properties:
+/// * [id] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [code] 
 /// * [name] 
 /// * [address] 
-/// * [isDefault] 
-/// * [id] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
+/// * [isDefault] - Exactly one ACTIVE campus per school is the default once a campus exists.
 /// * [status] 
+/// * [version] - Optimistic-lock version. Send it back unchanged in the next PATCH.
 @BuiltValue()
-abstract class Campus implements CampusCreate, Built<Campus, CampusBuilder> {
+abstract class Campus implements Built<Campus, CampusBuilder> {
   /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'id')
-  int? get id;
+  int get id;
+
+  @BuiltValueField(wireName: r'code')
+  String get code;
+
+  @BuiltValueField(wireName: r'name')
+  String get name;
+
+  @BuiltValueField(wireName: r'address')
+  PostalAddress get address;
+
+  /// Exactly one ACTIVE campus per school is the default once a campus exists.
+  @BuiltValueField(wireName: r'isDefault')
+  bool get isDefault;
 
   @BuiltValueField(wireName: r'status')
-  String? get status;
+  CampusStatus get status;
+  // enum statusEnum {  ACTIVE,  INACTIVE,  };
+
+  /// Optimistic-lock version. Send it back unchanged in the next PATCH.
+  @BuiltValueField(wireName: r'version')
+  int get version;
 
   Campus._();
 
@@ -52,44 +70,41 @@ class _$CampusSerializer implements PrimitiveSerializer<Campus> {
     Campus object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'name';
+    yield r'id';
     yield serializers.serialize(
-      object.name,
-      specifiedType: const FullType(String),
+      object.id,
+      specifiedType: const FullType(int),
     );
-    if (object.isDefault != null) {
-      yield r'isDefault';
-      yield serializers.serialize(
-        object.isDefault,
-        specifiedType: const FullType(bool),
-      );
-    }
-    if (object.id != null) {
-      yield r'id';
-      yield serializers.serialize(
-        object.id,
-        specifiedType: const FullType(int),
-      );
-    }
     yield r'code';
     yield serializers.serialize(
       object.code,
       specifiedType: const FullType(String),
     );
-    if (object.address != null) {
-      yield r'address';
-      yield serializers.serialize(
-        object.address,
-        specifiedType: const FullType(BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
-      );
-    }
-    if (object.status != null) {
-      yield r'status';
-      yield serializers.serialize(
-        object.status,
-        specifiedType: const FullType(String),
-      );
-    }
+    yield r'name';
+    yield serializers.serialize(
+      object.name,
+      specifiedType: const FullType(String),
+    );
+    yield r'address';
+    yield serializers.serialize(
+      object.address,
+      specifiedType: const FullType(PostalAddress),
+    );
+    yield r'isDefault';
+    yield serializers.serialize(
+      object.isDefault,
+      specifiedType: const FullType(bool),
+    );
+    yield r'status';
+    yield serializers.serialize(
+      object.status,
+      specifiedType: const FullType(CampusStatus),
+    );
+    yield r'version';
+    yield serializers.serialize(
+      object.version,
+      specifiedType: const FullType(int),
+    );
   }
 
   @override
@@ -113,27 +128,11 @@ class _$CampusSerializer implements PrimitiveSerializer<Campus> {
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.name = valueDes;
-          break;
-        case r'isDefault':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(bool),
-          ) as bool?;
-          if (valueDes == null) continue;
-          result.isDefault = valueDes;
-          break;
         case r'id':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(int),
-          ) as int?;
-          if (valueDes == null) continue;
+            specifiedType: const FullType(int),
+          ) as int;
           result.id = valueDes;
           break;
         case r'code':
@@ -143,21 +142,40 @@ class _$CampusSerializer implements PrimitiveSerializer<Campus> {
           ) as String;
           result.code = valueDes;
           break;
+        case r'name':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.name = valueDes;
+          break;
         case r'address':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(BuiltMap, [FullType(String), FullType.nullable(JsonObject)]),
-          ) as BuiltMap<String, JsonObject?>?;
-          if (valueDes == null) continue;
+            specifiedType: const FullType(PostalAddress),
+          ) as PostalAddress;
           result.address.replace(valueDes);
+          break;
+        case r'isDefault':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
+          result.isDefault = valueDes;
           break;
         case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
-          if (valueDes == null) continue;
+            specifiedType: const FullType(CampusStatus),
+          ) as CampusStatus;
           result.status = valueDes;
+          break;
+        case r'version':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
+          result.version = valueDes;
           break;
         default:
           unhandled.add(key);

@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-Rules for adding, accepting and superseding ADRs are in `docs/development/AGENT_WORKFLOW.md` ("ADR rules"). The next free number is **ADR-026**.
+Rules for adding, accepting and superseding ADRs are in `docs/development/AGENT_WORKFLOW.md` ("ADR rules"). The next free number is **ADR-028**.
 
 ## ADR-001 — Quarkus modular monolith
 
@@ -371,3 +371,134 @@ Kept in its own file: [`ADR-010-openapi-3.0.3-for-dart-codegen.md`](ADR-010-open
 **Consequences:**
 - Under attack, users solve a 1 to 2 s browser challenge instead of losing sign-in. Sign-in needs JavaScript and `crypto.subtle` (https or localhost) while the challenge is on.
 - A determined attacker can still spend up to the hard backstop each day, so the provider spend cap and the alert are required before go-live.
+
+## ADR-027 — M2 configuration write conventions; school profile and campuses (M2-01)
+
+**Status:** ACCEPTED (Team Lead, 2026-12-18, after architecture review APPROVE WITH CHANGES and database design review). D1 (whether the Principal may edit) is applied with the reversible default and is pending owner confirmation (Q-M2-1).
+
+**Context:** M2-01 is the first configuration write slice. M2-02 to M2-07 will copy its patterns, so they are fixed here once.
+
+**Decision (conventions for every M2 configuration write):**
+- **Errors:**
+  - 400 `VALIDATION_FAILED`, with `Problem.fieldErrors`, for invalid fields.
+  - 400 `INVALID_REQUEST` for malformed JSON.
+  - 409 `DUPLICATE_CODE`, with `fieldErrors[code]`, when a code is already used in the same school. A check runs first, and a violation of the named unique key maps to the same response.
+  - 409 `VERSION_CONFLICT` for a stale `version`.
+  - 404 `NOT_FOUND`, identical for another school's id and a missing id.
+  - 409 `CAMPUS_STATE_CONFLICT` (or a `<THING>_STATE_CONFLICT` code) for state rules.
+- **Concurrency:** every editable resource returns a `version` (int64), and every PATCH must send it. A JPA `@Version` mismatch also returns 409 `VERSION_CONFLICT`.
+- **PATCH:** `application/merge-patch+json`.
+  - Unknown fields are ignored.
+  - Read-only fields (`id`, `code`, `status` where not editable, `defaultLanguage`, `schoolId`) get 400.
+  - Whitespace-only values get 400; values are never trimmed (ADR-015).
+  - Clearing an optional field: JSON `null` if the generated Dart client can send it. Otherwise an empty string `""` clears it, and the contract documents which applies.
+- **No hard delete:** status `ACTIVE`/`INACTIVE`. Codes are immutable after creation and stay reserved after deactivation, because CSV import (M2-06) keys on them.
+- **Lists:** paged (`page`, `size` ≤ 100, `PageMeta`) with an optional `status` filter.
+- **Audit:** `auditprivacy.application.AuditRecorder` writes one row per successful change in the caller's transaction. `before_json`/`after_json` use a field allowlist. Contact values (phone, email) are never recorded, only the field names. Denied attempts are not audited.
+
+**Decision (M2-01 specifics):**
+- **Profile fields:**
+  - **Editable:** `name`, `shortName`, `board`, `managementType`, `affiliationNumber`, `udiseCode`, `establishedYear`, `mediumOfInstruction`, `contactPhone` (E.164), `contactEmail`, `website` (http/https), `timezone` (an exact IANA region id; offsets refused).
+  - **Read-only:** `id`, `code`, `status`, `defaultLanguage` (`en`, owner decision).
+  - **Deferred:**
+    - grade range and academic-year start month (M2-02, derived from grade levels: one source of truth);
+    - logo, facilities and home page (file assets, M3-04, Q-ONB-3);
+    - subscription fields (a platform item);
+    - the one-time permanent school code (its own item, M2-01b).
+- **Enums:**
+  - `board`: CBSE, ICSE, STATE_BOARD, IB, CAMBRIDGE, OTHER. NOT NULL, default CBSE, byte-exact CHECK.
+  - `managementType`: PRIVATE_UNAIDED, PRIVATE_AIDED, GOVERNMENT, LOCAL_BODY, CENTRAL_GOVERNMENT, OTHER. Nullable, byte-exact CHECK.
+  - Adding a value needs a forward migration and a contract change.
+- **Address:** lives on the campus, as typed `PostalAddress` in the API (line1, line2, city, district, ISO 3166-2:IN `state`, `pinCode`, https `mapUrl`) and explicit columns in the database (filterable, CHECK-able). The school's address is its default campus's address. A registered-office address can be added later.
+- **Campuses:**
+  - Code `^[A-Z0-9][A-Z0-9-]{1,19}$`, unique per school, immutable.
+  - Exactly one default per school once a campus exists. "At most one" and "the default is ACTIVE" are enforced in the database (functional unique key and CHECK); "at least one" is enforced in the application: the first campus becomes the default.
+  - The default cannot be deactivated, and neither can the last active campus.
+  - Switching the default runs in one transaction under `SELECT … FOR UPDATE` on the school row.
+  - `(school_id, id)` is unique, for composite FKs from M2-02 onwards.
+  - The pilot is single-campus: the campus UI stays minimal.
+- **Migrations:** `V4__m2_school_profile.sql` (schools columns, plus the byte-exact `ck_schools_status` fix) and `V5__m2_campuses.sql`. There is no default-campus backfill (no deployed database exists); the dev seed adds a `MAIN` default campus per seed school, and the application accepts a school with zero campuses. UDISE codes are not unique in the database for now (Q-M2-2).
+- **Permissions (D1):** `SCHOOL_PROFILE_MANAGE` (School Admin and Principal, as in ADR-017) governs the profile and campuses. `SCHOOL_PROFILE_READ` (all school roles) reads them. A Platform Admin acts through the platform item, not these endpoints.
+- **Flutter:** a "School" item in the `/admin` and `/principal` route groups; the profile screen with campuses as a section edited in dialogs; edit controls shown from a UX-only role map; `/me` is refreshed after a rename.
+
+**Reason:** the architecture and database design reviews for M2-01, the owner decisions (single-campus pilot, English only, Q-ONB-8), ADR-015, ADR-017, ADR-018 and ADR-020.
+
+**Consequences:** the contract goes to 1.2.0. These changes are breaking, but no client uses these operations yet. M2-01 builds the first audit writer and the shared validation, JSON, optimistic-lock and duplicate mappers. The future platform school-creation item must create the default campus in the same transaction.
+
+## ADR-028 — Platform school creation and editing (M2-01a)
+
+**Status:** ACCEPTED (Team Lead, 2026-12-18, under the owner's instruction to apply reversible defaults without waiting; every part is reversible).
+
+**Context:** Q-ONB-1 lets the app-owner Platform Admin create, edit, suspend and reactivate schools, with no access to student or guardian data (Q-ID-4). Q-ONB-8 lists the creation fields. ADR-027 fixed the configuration write conventions and says school creation must make the default campus in the same transaction.
+
+**Decision:**
+- Endpoints under `/api/v1/platform/schools` (`listPlatformSchools`, `createPlatformSchool`, `getPlatformSchool`, `updatePlatformSchool`) and `/api/v1/platform/schools/{schoolId}/default-campus` (`updatePlatformSchoolDefaultCampus`). All are `@WithoutSchoolContext`, pinned by the golden allowlist; `X-School-Id` is ignored.
+- Authorization: a request-scoped `CurrentPlatformAdmin.require(PlatformPermission)` over `PlatformAccessResolver`. Permissions `SCHOOL_READ` (new; `RolePermissions.VERSION` 2), `SCHOOL_CREATE`, `SCHOOL_UPDATE`, `SCHOOL_STATUS_CHANGE`. Platform use cases never inject `CurrentSchool` and never read users, memberships or student and guardian data (ArchUnit rule). School endpoints keep refusing Platform Admins.
+- Create inserts the school (ACTIVE, `defaultLanguage` `en`, temporary code) and its default campus `MAIN` ("Main campus", ACTIVE, default) in one transaction, with `SCHOOL_CREATED` and `CAMPUS_CREATED` audit rows whose `school_id` is the new school.
+- Temporary code: `TMP-` plus 8 `SecureRandom` characters from `23456789ABCDEFGHJKLMNPQRSTUVWXYZ`, checked for uniqueness with up to 5 retries, backstopped by `uq_schools_code` → 409 `DUPLICATE_CODE` (field `code`). M2-01b reserves the `TMP-` prefix for final codes.
+- Stored at creation: required `name`, `shortName`, `board` (default CBSE), `contactPhone`, `timezone` (default Asia/Kolkata), address `line1`, `city`, `state`, `pinCode`; optional `managementType`, `affiliationNumber`, `udiseCode`, `establishedYear`, `mediumOfInstruction`, `contactEmail`, `website`, address `line2`, `district`, `mapUrl`.
+- PATCH reuses the ADR-027 profile rules through a shared patcher and adds `status` (ACTIVE↔SUSPENDED only; CLOSED or leaving CLOSED → 409 `SCHOOL_STATE_CONFLICT`) with optional `statusReason` (≤ 500) stored as the audit reason (`SCHOOL_STATUS_CHANGED`). Suspension takes effect on the members' next request (ADR-019).
+- The platform may edit the default campus name and address only.
+- Deferred: the Principal invitation and its name and phone (M2-03, Q-ID-9; data minimisation), subscription fields, classes offered and academic-year start month (M2-02), logo and home page, usage counts, search, Idempotency-Key, CLOSED status (retention questions), UDISE uniqueness (Q-M2-2 stays non-unique).
+- No migration. Contract 1.3.0 (additive). Flutter: the `/platform` home becomes a school list with create, edit and suspend dialogs; no school id in routes.
+
+**Reason:** the M2-01a architecture and database design review, Q-ONB-1, Q-ONB-8, Q-ID-4, ADR-017, ADR-019, ADR-020, ADR-027, and DPDP data minimisation.
+
+**Consequences:** a retried create can make two schools (the client disables the button while saving). The School Admin and the Platform Admin share `schools.version`, so 409s are expected and the UI reloads. Fields required at creation can still be cleared later through the ADR-027 profile PATCH.
+
+## ADR-029 — One-time permanent school code (M2-01b)
+
+**Status:** ACCEPTED (Team Lead, 2026-12-18, under the owner's instruction to apply reversible defaults without waiting). The correction path is an open owner question (Q-M2-6).
+
+**Context:** Q-ONB-2 (owner direction): the Principal chooses the school's permanent code. ADR-028 gives every new school a temporary `TMP-` code. The plan item says the code is set once, with a warning before saving.
+
+**Decision:**
+- `POST /api/v1/school/code-finalization` (`finalizeSchoolCode`), school context required, body `{code, version}`, returns the updated `SchoolProfile`. It requires the new `SCHOOL_CODE_FINALIZE` permission, held only by PRINCIPAL (`RolePermissions.VERSION` 3). A dedicated command, not a profile PATCH field: its permission differs from `SCHOOL_PROFILE_MANAGE`, it runs once, and it has its own audit action. `code` stays read-only in every PATCH.
+- Rules: 4 to 20 characters matching `^[A-Z0-9][A-Z0-9-]{2,18}[A-Z0-9]$`, no `--`, at least one letter (a code must not look like a phone or UDISE number), no `TMP-` prefix, not a reserved word (ADMIN, PLATFORM, SYSTEM, SUPPORT, ROOT, API, TEST, DEMO, NULL, NONE). Upper case only; the server never trims or changes case. Unique across the platform, case-insensitively, through `uq_schools_code`; the pre-check excludes the caller's own school so it can keep its legacy code.
+- Set once: any later attempt, even with the same code, gets 409 `SCHOOL_CODE_STATE_CONFLICT` (checked before uniqueness). Changing a code and the 90-day redirect are out of scope.
+- Migration V6: `schools.code_finalized_at DATETIME(6) NULL` and `ck_schools_final_code`, which checks the format and the `TMP-` prefix only for finalized rows (temporary, legacy and test codes stay valid). No backfill. The dev seed gives `dev.school.admin` the PRINCIPAL role in school A so the flow can be shown.
+- `SchoolProfile.codeFinalizedAt` (read-only, nullable) is also visible to the Platform Admin through `PlatformSchool.profile`. The platform cannot set or change a code. `/me` is unchanged.
+- Audit action `SCHOOL_CODE_FINALIZED` (codes are not personal data). No code-availability endpoint (it would be an enumeration oracle). Optimistic `@Version` locking; the unique key catches races.
+- Flutter: the profile screen shows "Temporary" or "Permanent since …"; a "Set school code" button for PRINCIPAL only (UX; the server enforces) opens a dialog with a permanence and personal-data warning that must be confirmed. The Platform Admin list shows Temporary or Permanent.
+- Contract 1.4.0 (additive).
+
+**Reason:** the M2-01b architecture and database design review, Q-ONB-2, ADR-017, ADR-027, ADR-028.
+
+**Consequences:** until Q-M2-6 is answered, a wrong code can be corrected only by a documented support database fix. The School Admin and the Principal share `schools.version`. No real Principal exists before M2-03 invitations, so schools keep `TMP-` codes until then except in seed data. DUPLICATE_CODE reveals that a code exists to an authenticated Principal before finalization; rate limiting is deferred.
+
+## ADR-030 — Academic structure: years, grade levels, sections, subjects (M2-02)
+
+**Status:** ACCEPTED (Team Lead, 2026-12-19, under the owner's instruction to complete M2 with reversible defaults). Owner questions Q-M2-7 and Q-M2-8 stay open; their defaults are applied.
+
+**Context:** FR-ORG-01 (duplicate grade and subject codes are rejected), FR-ORG-02 (sections per academic year), Q-ACAD-1 (DECIDED: sections are recreated each academic year). Contract 1.4.0 carries unimplemented pre-M2 stubs for `/academic-years`, `/grade-levels`, `/sections` and `/subjects` with no client consumers. The reference schema's `sections` table has no `academic_year_id`.
+
+**Decision:**
+- Migration V7 adds `academic_years`, `grade_levels`, `sections` and `subjects`, every table with `school_id`, `UNIQUE(school_id, id)`, `version`, `created_at` and `updated_at`. Sections carry `academic_year_id` and reference year, grade and campus through composite `(school_id, …)` foreign keys, so a section can never point at another school's rows.
+- Academic years: `PLANNED`, `ACTIVE` or `ARCHIVED`; `ends_on > starts_on`; at most one current year per school, enforced by a functional unique key; setting a year current clears the old one in the same transaction; an archived year cannot be current and is read-only. Date overlap between non-archived years is checked in the application under a school row lock (MySQL cannot express range exclusion).
+- Grade levels and subjects: upper-case code, unique per school, immutable after creation; `ACTIVE` or `INACTIVE`. Grade `display_order` is unique per school. Subjects keep `isActive` in the contract for compatibility and add `status`.
+- Sections: name 1–40 characters, unique per (year, grade) case-insensitively; optional advisory capacity 1–200 (enforced by enrollment in M2-05); year and grade immutable; `ACTIVE` or `ARCHIVED`. A new section needs an active grade, an active campus and a non-archived year.
+- No hard delete in M2-02: archive or deactivate only.
+- Contract 1.5.0, additive in practice: PATCH (merge patch with `version`), set-current and archive commands are added; `listSections` stays an array bounded by an `academicYearId` filter (default: the current year); `createSection` requires `academicYearId` (the stub had no consumers).
+- Permissions reuse `ACADEMIC_STRUCTURE_READ` (School Admin, Principal, teachers) and `ACADEMIC_STRUCTURE_MANAGE` (School Admin) from ADR-017. No new permission.
+- Every create, update, set-current, archive and status change writes an audit event in the same transaction.
+- Dev seed (fictitious): year 2026-27 (1 April 2026 to 31 March 2027, current), grades 1–12, sections A and B for grades 1–5 on campus MAIN, subjects ENG, HIN, MATH, EVS, SCI and SST.
+- Flutter: an Academic structure area in the admin shell with years, grades, sections (year selector) and subjects; write actions only for roles that hold the manage permission (UX only).
+
+**Reason:** the M2-02 architecture design review, Q-ACAD-1, FR-ORG-01/02, ADR-017, ADR-027.
+
+**Consequences:** copying sections to a new year, subject-to-grade curriculum mapping, timetable and capacity enforcement are later work (M2-05, M2-07 or follow-ups). Year overlap correctness relies on application locking, not a database constraint.
+
+## ADR-031 — Who manages subjects; class-wise subjects (M2-02b, M2-02a)
+
+**Status:** ACCEPTED (owner decision, 2026-12-19). Refines the permission part of ADR-030 for subjects only; ADR-030 stays ACCEPTED for everything else.
+
+**Context:** ADR-030 lets only the School Admin (`ACADEMIC_STRUCTURE_MANAGE`) create and edit subjects, and a subject belongs to the whole school, not to a class. The owner decided that subjects are added class-wise by the Principal or by teachers, and can be edited; asked which teachers, the owner chose the class teacher only.
+
+**Decision:**
+- New permission `SUBJECT_MANAGE`, granted to SCHOOL_ADMIN and PRINCIPAL (`RolePermissions.VERSION` bump). Creating and editing subjects requires `SUBJECT_MANAGE` instead of `ACADEMIC_STRUCTURE_MANAGE`. Reading is unchanged (`ACADEMIC_STRUCTURE_READ`). Years, grades and sections keep `ACADEMIC_STRUCTURE_MANAGE` (School Admin only). This is M2-02b, done now.
+- Later (M2-02a, after M2-03): subjects are attached to a class, and the class teacher of that class may add and edit its subjects. That permission is object-scoped: the backend must check the caller is the class teacher of the target class on every request. Whether "class" means grade or section is Q-M2-9.
+
+**Reason:** owner decision; in pilot schools the Principal and class teachers decide which subjects a class studies.
+
+**Consequences:** contract text for subject create and update changes (no shape change). The Flutter Academic structure page shows subject write controls to the Principal; years, grades and sections stay read-only for them. M2-02a needs a migration (subject-to-class link) and a class-teacher assignment, which does not exist until M2-03/M2-07.
+

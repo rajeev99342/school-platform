@@ -31,6 +31,35 @@ abstract final class AppRoutes {
 
   static String accountOf(String group) => '$group/$accountSegment';
 
+  /// The School page (profile and campuses, ADR-027).
+  static const String schoolSegment = 'school';
+
+  static String schoolOf(String group) => '$group/$schoolSegment';
+
+  /// Groups that have the School page. UX only: the backend authorizes
+  /// every request.
+  static const Set<String> schoolPageGroups = <String>{admin, principal};
+
+  /// The Academic structure page (years, grades, sections, subjects,
+  /// ADR-030): read-only views for Principal and teachers, writes for the
+  /// School Admin (decided by the view model, UX only).
+  static const String academicsSegment = 'academics';
+
+  static String academicsOf(String group) => '$group/$academicsSegment';
+
+  static const Set<String> academicsPageGroups = <String>{
+    admin,
+    principal,
+    teacher,
+  };
+
+  /// The feature pages of [group] (beyond its home), as full paths.
+  static List<String> pagesOf(String group) => <String>[
+    accountOf(group),
+    if (schoolPageGroups.contains(group)) schoolOf(group),
+    if (academicsPageGroups.contains(group)) academicsOf(group),
+  ];
+
   /// Pages that are shown by the guards themselves (never a pending
   /// location).
   static const Set<String> gates = <String>{
@@ -47,7 +76,10 @@ abstract final class AppRoutes {
   static final Set<String> protectedPaths = <String>{
     selectSchool,
     platform,
-    for (final String group in roleGroups) ...<String>[group, accountOf(group)],
+    for (final String group in roleGroups) ...<String>[
+      group,
+      ...pagesOf(group),
+    ],
   };
 
   /// Query parameter of [selectSchool] that pre-selects a school (only via
