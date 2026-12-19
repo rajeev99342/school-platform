@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Subject use cases (ADR-030). Reads need ACADEMIC_STRUCTURE_READ, writes ACADEMIC_STRUCTURE_MANAGE.
+ * Subject use cases (ADR-030). Reads need ACADEMIC_STRUCTURE_READ, writes SUBJECT_MANAGE (ADR-031).
  * A code is reserved for the school once used (any status) and immutable. An empty description in a
  * patch clears it.
  */
@@ -65,7 +65,7 @@ public class ManageSubjects {
 
     @Transactional
     public Subject create(CreateCommand command) {
-        currentSchool.require(Permission.ACADEMIC_STRUCTURE_MANAGE);
+        currentSchool.require(Permission.SUBJECT_MANAGE);
         SchoolAccess access = currentSchool.get();
         Long schoolId = access.schoolId();
 
@@ -94,7 +94,7 @@ public class ManageSubjects {
 
     @Transactional
     public Subject update(UpdateCommand command) {
-        currentSchool.require(Permission.ACADEMIC_STRUCTURE_MANAGE);
+        currentSchool.require(Permission.SUBJECT_MANAGE);
         SchoolAccess access = currentSchool.get();
         Long schoolId = access.schoolId();
 

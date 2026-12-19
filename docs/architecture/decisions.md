@@ -487,3 +487,18 @@ Kept in its own file: [`ADR-010-openapi-3.0.3-for-dart-codegen.md`](ADR-010-open
 **Reason:** the M2-02 architecture design review, Q-ACAD-1, FR-ORG-01/02, ADR-017, ADR-027.
 
 **Consequences:** copying sections to a new year, subject-to-grade curriculum mapping, timetable and capacity enforcement are later work (M2-05, M2-07 or follow-ups). Year overlap correctness relies on application locking, not a database constraint.
+
+## ADR-031 — Who manages subjects; class-wise subjects (M2-02b, M2-02a)
+
+**Status:** ACCEPTED (owner decision, 2026-12-19). Refines the permission part of ADR-030 for subjects only; ADR-030 stays ACCEPTED for everything else.
+
+**Context:** ADR-030 lets only the School Admin (`ACADEMIC_STRUCTURE_MANAGE`) create and edit subjects, and a subject belongs to the whole school, not to a class. The owner decided that subjects are added class-wise by the Principal or by teachers, and can be edited; asked which teachers, the owner chose the class teacher only.
+
+**Decision:**
+- New permission `SUBJECT_MANAGE`, granted to SCHOOL_ADMIN and PRINCIPAL (`RolePermissions.VERSION` bump). Creating and editing subjects requires `SUBJECT_MANAGE` instead of `ACADEMIC_STRUCTURE_MANAGE`. Reading is unchanged (`ACADEMIC_STRUCTURE_READ`). Years, grades and sections keep `ACADEMIC_STRUCTURE_MANAGE` (School Admin only). This is M2-02b, done now.
+- Later (M2-02a, after M2-03): subjects are attached to a class, and the class teacher of that class may add and edit its subjects. That permission is object-scoped: the backend must check the caller is the class teacher of the target class on every request. Whether "class" means grade or section is Q-M2-9.
+
+**Reason:** owner decision; in pilot schools the Principal and class teachers decide which subjects a class studies.
+
+**Consequences:** contract text for subject create and update changes (no shape change). The Flutter Academic structure page shows subject write controls to the Principal; years, grades and sections stay read-only for them. M2-02a needs a migration (subject-to-class link) and a class-teacher assignment, which does not exist until M2-03/M2-07.
+

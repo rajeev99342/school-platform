@@ -1,6 +1,6 @@
 # Implementation Status
 
-**Current phase:** M1 IN PROGRESS. M0 COMPLETE: tagged `milestone-m0-complete` at `9f11aefe717424902b1c3b21c3d3182c49fe8c0b` on 2026-12-16. M1-01 COMPLETE (commit `787c49b`). M1-07 COMPLETE (2026-12-17). M1-02, M1-03, ADR-018 and M1-04 COMPLETE (2026-12-17, commit `30fa071`). M1-05 COMPLETE (2026-12-17, committed on feature/m1-identity at the owner's request). M1-06 COMPLETE (2026-12-17; its known defect V6-06 was fixed by M1-06a). M1-08 IMPLEMENTED AND VALIDATED (2026-12-18, independent validator PASS WITH NOTES; V8-01 and V8-03 fixed); taken before M1-06a (the owner asked to resume M1-08). M1-06a COMPLETE (2026-12-18, independent validator PASS WITH NOTES). M1-08 security review PASS WITH NOTES (2026-12-18); S8-01 to S8-07 fixed (ADR-026). M1-08 COMPLETE (owner browser check 2026-12-18). All M1 plan items are ticked; M1 still needs its milestone review and tag (see "M1 open items"). **M2 started on 2026-12-18 by owner override** (see Prerequisite overrides). M2-01 COMPLETE (2026-12-18, validator PASS WITH NOTES, build diagnostics PASS). M2-01a COMPLETE (2026-12-18, validator and security review PASS WITH NOTES, build diagnostics PASS). M2-02 COMPLETE (2026-12-19, validator and security review PASS WITH NOTES, build diagnostics PASS).
+**Current phase:** M1 IN PROGRESS. M0 COMPLETE: tagged `milestone-m0-complete` at `9f11aefe717424902b1c3b21c3d3182c49fe8c0b` on 2026-12-16. M1-01 COMPLETE (commit `787c49b`). M1-07 COMPLETE (2026-12-17). M1-02, M1-03, ADR-018 and M1-04 COMPLETE (2026-12-17, commit `30fa071`). M1-05 COMPLETE (2026-12-17, committed on feature/m1-identity at the owner's request). M1-06 COMPLETE (2026-12-17; its known defect V6-06 was fixed by M1-06a). M1-08 IMPLEMENTED AND VALIDATED (2026-12-18, independent validator PASS WITH NOTES; V8-01 and V8-03 fixed); taken before M1-06a (the owner asked to resume M1-08). M1-06a COMPLETE (2026-12-18, independent validator PASS WITH NOTES). M1-08 security review PASS WITH NOTES (2026-12-18); S8-01 to S8-07 fixed (ADR-026). M1-08 COMPLETE (owner browser check 2026-12-18). All M1 plan items are ticked; M1 still needs its milestone review and tag (see "M1 open items"). **M2 started on 2026-12-18 by owner override** (see Prerequisite overrides). M2-01 COMPLETE (2026-12-18, validator PASS WITH NOTES, build diagnostics PASS). M2-01a COMPLETE (2026-12-18, validator and security review PASS WITH NOTES, build diagnostics PASS). M2-02 COMPLETE (2026-12-19, validator and security review PASS WITH NOTES, build diagnostics PASS). M2-02b COMPLETE (2026-12-19, owner decision ADR-031: the Principal manages subjects; validator PASS, build diagnostics PASS). M2-02a (class-wise subjects, class teacher edits) is planned after M2-03 and waits on owner question Q-M2-9.
 **Application code status:** Foundation only. No school business workflows are implemented.
 
 | ID | Status | Notes |
@@ -690,6 +690,29 @@ Commands:
 | GitHub Actions CI on PR #3 at `ac33d5e` | success |
 
 **Not run:** Android and iOS builds (BD-002); a live Flutter UI session against Quarkus (covered by widget and app-flow tests).
+
+## 2026-12-19 — M2-02b The Principal may add and edit subjects: COMPLETE
+
+**Design:** ADR-031 (ACCEPTED, owner decision; settles Q-M2-7 for subjects). New permission `SUBJECT_MANAGE`, granted to SCHOOL_ADMIN and PRINCIPAL (`RolePermissions.VERSION` 4; the Principal's set changes by exactly this permission). Subject create and update require it instead of `ACADEMIC_STRUCTURE_MANAGE`; years, grades and sections stay School Admin only. Contract 1.5.1: text of `createSubject` and `updateSubject` only, no shape change. No migration (permissions live in code). Follow-up M2-02a (class-wise subjects, class teacher may edit) is planned after M2-03; owner question Q-M2-9 (per class or per section) is open.
+**Scope:** backend `Permission`, `RolePermissions`, `ManageSubjects`, tests `RolePermissionsTest` (golden matrix v4, delta test) and `SubjectResourceTest` (Principal creates and updates, audit actor is the Principal; teacher, non-teaching staff, student and parent get 403). Flutter: `canManageSubjectsProvider` (School Admin, Principal) gates the Subjects tab; years, grades and sections still use the School Admin-only provider; view-model and widget tests. SDK regenerated (comments only).
+
+**Build diagnostics (2026-12-19, uncommitted tree on `ab11b46`): PASS.** `./mvnw package`: 1162 tests, 0 failures, BUILD SUCCESS; Flyway V1–V7 applied, no new migration; contract sync OK; frontend format, analyze and 443 tests pass. Not run: standalone `quarkus:dev`.
+
+**Independent validation (2026-12-19): PASS.** Principal's permission delta is exactly `SUBJECT_MANAGE`; other roles unchanged; year, grade and section writes unchanged; tenant isolation and audit actor checked; contract text-only and in sync; SDK consistent with regeneration.
+- V2b-01 (LOW) plan unticked, no status entry: **FIXED** (this section, plan ticked).
+- V2b-02 (LOW) odd line wrapping in the `RolePermissions.VERSION` javadoc: **ACCEPTED** (cosmetic).
+
+**Security review:** not run separately. The change widens one permission to one role, as the owner decided; the validator checked the exact permission delta and the 403 tests for every other role.
+
+**Commands (Team Lead, 2026-12-19):**
+
+| Command | Result |
+|---|---|
+| `scripts/verify-contract-sync.sh` | exit 0, `No validation issues detected.` |
+| `cd backend && ./mvnw test` | exit 0, 1162 tests, 0 failures, 0 errors, 0 skipped |
+| `cd frontend && dart format --output=none --set-exit-if-changed lib test && flutter analyze && flutter test` | exit 0 each: 116 files, 0 changed; `No issues found!`; 443 tests passed |
+
+**Not run:** Android and iOS builds (BD-002); a live Flutter UI session against Quarkus; CI (not pushed).
 
 ## M1 open items (deferred by the owner, 2026-12-18)
 

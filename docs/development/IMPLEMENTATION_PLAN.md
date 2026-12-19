@@ -27,7 +27,9 @@ Work in milestone order. Deliver each item as a tested vertical slice and keep `
 - [x] M2-01a Platform Admin creates and edits a school, with its default campus (Q-ONB-1, Q-ONB-8). _(Added 2026-12-18 from the M2-01 architecture review.)_
 - [x] M2-01b The Principal sets the permanent school code once (Q-ONB-2): a Principal-only permission, `code_finalized_at`, a warning before saving. _(Added 2026-12-18 from the M2-01 architecture review.)_
 - [x] M2-02 Academic years, grade levels, sections and subjects.
+- [x] M2-02b The Principal may add and edit subjects, alongside the School Admin (new permission `SUBJECT_MANAGE`; owner decision on Q-M2-7, ADR-031). Years, grades and sections stay School Admin only. _(Added 2026-12-19, owner decision; done before M2-03.)_
 - [ ] M2-03 Student, guardian and staff CRUD.
+- [ ] M2-02a Subjects set class-wise, and the class teacher may add and edit their class's subjects (ADR-031). Per class or per section is open (Q-M2-9). Needs class teachers, so it is built after M2-03. _(Added 2026-12-19, owner decision.)_
 - [ ] M2-04 Student guardian links and parent access authorization tests.
 - [ ] M2-05 Student enrollment, promotion and transfer rules.
 - [ ] M2-06 CSV import preview, row-level validation and commit.

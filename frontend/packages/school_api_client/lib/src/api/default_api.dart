@@ -2180,7 +2180,7 @@ class DefaultApi {
   }
 
   /// Create a subject
-  /// Requires ACADEMIC_STRUCTURE_MANAGE. The new subject is ACTIVE. A code already used in the school (case-insensitively, including by an INACTIVE subject) returns 409 DUPLICATE_CODE with a fieldErrors entry for &#x60;code&#x60;.
+  /// Requires SUBJECT_MANAGE, held by SCHOOL_ADMIN and PRINCIPAL (ADR-031). The new subject is ACTIVE. A code already used in the school (case-insensitively, including by an INACTIVE subject) returns 409 DUPLICATE_CODE with a fieldErrors entry for &#x60;code&#x60;.
   ///
   /// Parameters:
   /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.
@@ -7710,7 +7710,7 @@ class DefaultApi {
   }
 
   /// Update a subject
-  /// JSON merge patch (RFC 7396); requires ACADEMIC_STRUCTURE_MANAGE. The body must carry the &#x60;version&#x60; last read; a stale version returns 409 VERSION_CONFLICT. An id that does not exist or belongs to another school returns the same 404 NOT_FOUND. Returns the whole updated subject.
+  /// JSON merge patch (RFC 7396); requires SUBJECT_MANAGE, held by SCHOOL_ADMIN and PRINCIPAL (ADR-031). The body must carry the &#x60;version&#x60; last read; a stale version returns 409 VERSION_CONFLICT. An id that does not exist or belongs to another school returns the same 404 NOT_FOUND. Returns the whole updated subject.
   ///
   /// Parameters:
   /// * [xSchoolId] - School context selector. Send exactly one X-School-Id header whose value is the canonical positive decimal school id, 1 to 2^53 - 1 (ADR-018). On every request the server checks it against the caller's ACTIVE membership in an ACTIVE school (ADR-019). An absent, empty or repeated header returns 400 with code SCHOOL_CONTEXT_REQUIRED. Any other failure (malformed or non-canonical value, unknown school, another school, inactive school or membership, no usable role) returns 403 with code SCHOOL_ACCESS_DENIED and an identical body whatever the cause.

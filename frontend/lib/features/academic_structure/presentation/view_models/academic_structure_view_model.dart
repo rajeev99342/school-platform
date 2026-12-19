@@ -10,14 +10,22 @@ import '../../../../core/tenancy/active_school_controller.dart';
 import '../../data/academic_structure_repository.dart';
 import '../../domain/academic_forms.dart';
 
-/// Roles shown the write controls (ADR-030: `ACADEMIC_STRUCTURE_MANAGE` is
-/// held by the School Admin only). UX only: the backend authorizes every
-/// request. Principal and teachers get read-only views.
+/// Roles shown the year, grade and section write controls (ADR-030:
+/// `ACADEMIC_STRUCTURE_MANAGE` is held by the School Admin only). UX only: the
+/// backend authorizes every request. Principal and teachers are read-only here.
 const Set<String> academicStructureManagerRoles = <String>{'SCHOOL_ADMIN'};
 
 final Provider<bool> canManageAcademicStructureProvider = Provider<bool>(
   (Ref ref) =>
       academicStructureManagerRoles.contains(ref.watch(activeRoleProvider)),
+);
+
+/// Roles shown the subject write controls (ADR-031: `SUBJECT_MANAGE` is held
+/// by the School Admin and the Principal). UX only; teachers stay read-only.
+const Set<String> subjectManagerRoles = <String>{'SCHOOL_ADMIN', 'PRINCIPAL'};
+
+final Provider<bool> canManageSubjectsProvider = Provider<bool>(
+  (Ref ref) => subjectManagerRoles.contains(ref.watch(activeRoleProvider)),
 );
 
 /// Base of the four list controllers: loads for the active school and

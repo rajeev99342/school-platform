@@ -52,6 +52,7 @@ void main() {
   Future<void> pump(
     WidgetTester tester, {
     bool canManage = true,
+    bool? canManageSubjects,
     Size size = const Size(1200, 1000),
   }) async {
     tester.view.physicalSize = size;
@@ -65,6 +66,9 @@ void main() {
           schoolProfileRepositoryProvider.overrideWithValue(schoolRepo),
           activeSchoolControllerProvider.overrideWith(_FixedSchool.new),
           canManageAcademicStructureProvider.overrideWithValue(canManage),
+          canManageSubjectsProvider.overrideWithValue(
+            canManageSubjects ?? canManage,
+          ),
         ],
         child: const MaterialApp(
           home: Scaffold(body: AcademicStructureScreen()),
@@ -139,6 +143,22 @@ void main() {
       expect(find.byKey(const Key('year-menu-2')), findsOneWidget);
       // An archived year is read-only: no menu.
       expect(find.byKey(const Key('year-menu-3')), findsNothing);
+    });
+
+    testWidgets('Principal (ADR-031): subject controls only, no year, grade or '
+        'section controls', (WidgetTester tester) async {
+      await pump(tester, canManage: false, canManageSubjects: true);
+      expect(find.byKey(const Key('add-year')), findsNothing);
+      expect(find.byKey(const Key('year-menu-1')), findsNothing);
+      await openTab(tester, 'tab-grades');
+      expect(find.byKey(const Key('add-grade')), findsNothing);
+      expect(find.byKey(const Key('grade-menu-21')), findsNothing);
+      await openTab(tester, 'tab-sections');
+      expect(find.byKey(const Key('add-section')), findsNothing);
+      expect(find.byKey(const Key('section-menu-31')), findsNothing);
+      await openTab(tester, 'tab-subjects');
+      expect(find.byKey(const Key('add-subject')), findsOneWidget);
+      expect(find.byKey(const Key('subject-menu-41')), findsOneWidget);
     });
 
     testWidgets('no write controls without the manager role', (

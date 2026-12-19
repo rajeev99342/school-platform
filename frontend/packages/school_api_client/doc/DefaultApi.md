@@ -979,7 +979,7 @@ Name | Type | Description  | Notes
 
 Create a subject
 
-Requires ACADEMIC_STRUCTURE_MANAGE. The new subject is ACTIVE. A code already used in the school (case-insensitively, including by an INACTIVE subject) returns 409 DUPLICATE_CODE with a fieldErrors entry for `code`.
+Requires SUBJECT_MANAGE, held by SCHOOL_ADMIN and PRINCIPAL (ADR-031). The new subject is ACTIVE. A code already used in the school (case-insensitively, including by an INACTIVE subject) returns 409 DUPLICATE_CODE with a fieldErrors entry for `code`.
 
 ### Example
 ```dart
@@ -3648,7 +3648,7 @@ Name | Type | Description  | Notes
 
 Update a subject
 
-JSON merge patch (RFC 7396); requires ACADEMIC_STRUCTURE_MANAGE. The body must carry the `version` last read; a stale version returns 409 VERSION_CONFLICT. An id that does not exist or belongs to another school returns the same 404 NOT_FOUND. Returns the whole updated subject.
+JSON merge patch (RFC 7396); requires SUBJECT_MANAGE, held by SCHOOL_ADMIN and PRINCIPAL (ADR-031). The body must carry the `version` last read; a stale version returns 409 VERSION_CONFLICT. An id that does not exist or belongs to another school returns the same 404 NOT_FOUND. Returns the whole updated subject.
 
 ### Example
 ```dart

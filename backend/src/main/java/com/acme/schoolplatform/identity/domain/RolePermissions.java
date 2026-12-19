@@ -19,9 +19,10 @@ public final class RolePermissions {
 
     /**
      * 2: SCHOOL_READ added to the platform admin (ADR-028). 3: SCHOOL_CODE_FINALIZE added to
-     * PRINCIPAL only (ADR-029).
+     * PRINCIPAL only (ADR-029). 4: SUBJECT_MANAGE added to
+     * SCHOOL_ADMIN and PRINCIPAL (ADR-031).
      */
-    public static final int VERSION = 3;
+    public static final int VERSION = 4;
 
     private static final Map<RoleCode, Set<Permission>> CATALOGUE;
     private static final Set<PlatformPermission> PLATFORM_ADMIN = Collections.unmodifiableSet(EnumSet.of(
@@ -37,7 +38,7 @@ public final class RolePermissions {
     static {
         EnumSet<Permission> schoolAdmin = EnumSet.of(
                 SCHOOL_PROFILE_READ, SCHOOL_PROFILE_MANAGE, ACADEMIC_STRUCTURE_READ, ACADEMIC_STRUCTURE_MANAGE,
-                STAFF_READ, STAFF_CREATE, STAFF_REMOVE, ROLE_ASSIGN, ROLE_REVOKE, STUDENT_READ_ALL,
+                SUBJECT_MANAGE, STAFF_READ, STAFF_CREATE, STAFF_REMOVE, ROLE_ASSIGN, ROLE_REVOKE, STUDENT_READ_ALL,
                 STUDENT_MANAGE, GUARDIAN_MANAGE, ATTENDANCE_READ_SCHOOL, ATTENDANCE_OVERRIDE,
                 ATTENDANCE_CORRECTION_APPROVE, NOTIFICATION_READ_OWN);
 

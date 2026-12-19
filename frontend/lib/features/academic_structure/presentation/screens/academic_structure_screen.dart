@@ -278,7 +278,7 @@ class SubjectsTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final bool canManage = ref.watch(canManageAcademicStructureProvider);
+    final bool canManage = ref.watch(canManageSubjectsProvider);
     final AcademicActionState actions = ref.watch(academicActionsProvider);
     final AcademicActionsController controller = ref.read(
       academicActionsProvider.notifier,

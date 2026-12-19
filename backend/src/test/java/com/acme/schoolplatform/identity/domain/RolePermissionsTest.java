@@ -71,13 +71,31 @@ class RolePermissionsTest {
 
     private static final Set<PlatformPermission> PLATFORM_V3 = PLATFORM_V2;
 
-    private static final Map<Integer, Map<RoleCode, Set<Permission>>> GOLDEN = Map.of(1, V1, 2, V2, 3, V3);
+    /** Version 4 (ADR-031): SCHOOL_ADMIN and PRINCIPAL gain SUBJECT_MANAGE; the platform admin is unchanged. */
+    private static final Map<RoleCode, Set<Permission>> V4 = Map.of(
+            RoleCode.SCHOOL_ADMIN, withSubjectManage(V3.get(RoleCode.SCHOOL_ADMIN)),
+            RoleCode.PRINCIPAL, withSubjectManage(V3.get(RoleCode.PRINCIPAL)),
+            RoleCode.TEACHER, V3.get(RoleCode.TEACHER),
+            RoleCode.NON_TEACHING_STAFF, V3.get(RoleCode.NON_TEACHING_STAFF),
+            RoleCode.STUDENT, V3.get(RoleCode.STUDENT),
+            RoleCode.PARENT, V3.get(RoleCode.PARENT));
+
+    private static final Set<PlatformPermission> PLATFORM_V4 = PLATFORM_V3;
+
+    private static Set<Permission> withSubjectManage(Set<Permission> base) {
+        EnumSet<Permission> copy = EnumSet.copyOf(base);
+        copy.add(SUBJECT_MANAGE);
+        return copy;
+    }
+
+    private static final Map<Integer, Map<RoleCode, Set<Permission>>> GOLDEN =
+            Map.of(1, V1, 2, V2, 3, V3, 4, V4);
     private static final Map<Integer, Set<PlatformPermission>> PLATFORM_GOLDEN =
-            Map.of(1, PLATFORM_V1, 2, PLATFORM_V2, 3, PLATFORM_V3);
+            Map.of(1, PLATFORM_V1, 2, PLATFORM_V2, 3, PLATFORM_V3, 4, PLATFORM_V4);
 
     @Test
     void catalogueMatchesTheGoldenMatrixOfItsVersion() {
-        assertEquals(3, RolePermissions.VERSION, "bump only together with a new golden matrix");
+        assertEquals(4, RolePermissions.VERSION, "bump only together with a new golden matrix");
         Map<RoleCode, Set<Permission>> golden = GOLDEN.get(RolePermissions.VERSION);
         assertNotNull(golden, "no golden matrix for catalogue version " + RolePermissions.VERSION);
         assertEquals(golden, RolePermissions.catalogue());
@@ -111,6 +129,22 @@ class RolePermissionsTest {
             assertEquals(role == RoleCode.PRINCIPAL, RolePermissions.of(role).contains(SCHOOL_CODE_FINALIZE),
                     role.name());
         }
+    }
+
+    @Test
+    void version4OnlyAddsSubjectManageToSchoolAdminAndPrincipal() {
+        for (RoleCode role : RoleCode.values()) {
+            Set<Permission> added = EnumSet.noneOf(Permission.class);
+            added.addAll(GOLDEN.get(4).get(role));
+            added.removeAll(GOLDEN.get(3).get(role));
+            boolean leader = role == RoleCode.SCHOOL_ADMIN || role == RoleCode.PRINCIPAL;
+            assertEquals(leader ? EnumSet.of(SUBJECT_MANAGE) : EnumSet.noneOf(Permission.class), added, role.name());
+            assertTrue(GOLDEN.get(4).get(role).containsAll(GOLDEN.get(3).get(role)), role.name());
+            assertEquals(leader, RolePermissions.of(role).contains(SUBJECT_MANAGE), role.name());
+        }
+        assertEquals(PLATFORM_GOLDEN.get(3), PLATFORM_GOLDEN.get(4));
+        // The Principal still cannot manage years, grades or sections.
+        assertFalse(RolePermissions.of(RoleCode.PRINCIPAL).contains(ACADEMIC_STRUCTURE_MANAGE));
     }
 
     @ParameterizedTest

@@ -55,12 +55,12 @@ void main() {
   }
 
   group('lists and permissions', () {
-    test('write controls only for School Admin (UX map)', () async {
-      for (final (String, bool) row in <(String, bool)>[
-        ('SCHOOL_ADMIN', true),
-        ('PRINCIPAL', false),
-        ('TEACHER', false),
-        ('PARENT', false),
+    test('write controls UX map (ADR-030, ADR-031)', () async {
+      for (final (String, bool, bool) row in <(String, bool, bool)>[
+        ('SCHOOL_ADMIN', true, true),
+        ('PRINCIPAL', false, true),
+        ('TEACHER', false, false),
+        ('PARENT', false, false),
       ]) {
         await start(role: row.$1);
         expect(
@@ -68,6 +68,7 @@ void main() {
           row.$2,
           reason: row.$1,
         );
+        expect(c.read(canManageSubjectsProvider), row.$3, reason: row.$1);
       }
     });
 

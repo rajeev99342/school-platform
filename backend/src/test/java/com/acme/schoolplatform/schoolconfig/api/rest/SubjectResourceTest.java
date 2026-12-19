@@ -53,8 +53,8 @@ class SubjectResourceTest extends AcademicStructureTestBase {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"PRINCIPAL", "TEACHER", "NON_TEACHING_STAFF", "STUDENT", "PARENT"})
-    void onlyTheSchoolAdminWrites(String role) throws SQLException {
+    @ValueSource(strings = {"TEACHER", "NON_TEACHING_STAFF", "STUDENT", "PARENT"})
+    void onlySchoolAdminAndPrincipalWrite(String role) throws SQLException {
         Member m = member(role);
         String s = db.subject(m.schoolId(), "ENG", "ACTIVE");
         assertProblem(post(m, PATH, create("HIN")), 403, "PERMISSION_DENIED");
@@ -151,6 +151,21 @@ class SubjectResourceTest extends AcademicStructureTestBase {
         assertEquals(List.of("ENG"), inactive.jsonPath().getList("code"));
         assertFalse(inactive.jsonPath().getBoolean("[0].isActive"));
         assertFieldErrors(get(m, PATH + "?status=x"), "VALIDATION_FAILED", "status");
+    }
+
+    @Test
+    void principalCreatesAndUpdatesSubjectsWithAuditedActor() throws Exception {
+        Member m = member("PRINCIPAL");
+        ExtractableResponse<Response> created = post(m, PATH, create("ART"));
+        assertEquals(201, created.statusCode(), created.asString());
+        String s = id(created);
+        assertEquals("SUBJECT_CREATED|SUCCESS|SUBJECT|" + s + "|" + m.user().id(), lastAuditHeader(m.schoolId()));
+        ExtractableResponse<Response> updated = patch(m, PATH + "/" + s,
+                "{\"version\":0,\"name\":\"Arts\",\"status\":\"INACTIVE\"}");
+        assertEquals(200, updated.statusCode(), updated.asString());
+        assertEquals("ART|Arts|~|INACTIVE|1", row(s));
+        assertEquals("SUBJECT_UPDATED|SUCCESS|SUBJECT|" + s + "|" + m.user().id(), lastAuditHeader(m.schoolId()));
+        assertEquals(List.of("SUBJECT_CREATED", "SUBJECT_UPDATED"), auditActions(m.schoolId()));
     }
 
     @Test
