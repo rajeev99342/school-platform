@@ -3,7 +3,7 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:school_api_client/src/model/grade_level_create.dart';
+import 'package:school_api_client/src/model/grade_level_status.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -12,15 +12,34 @@ part 'grade_level.g.dart';
 /// GradeLevel
 ///
 /// Properties:
+/// * [id] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
 /// * [code] 
 /// * [name] 
 /// * [displayOrder] 
-/// * [id] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
+/// * [status] 
+/// * [version] - Optimistic-lock version. Send it back unchanged in the next PATCH.
 @BuiltValue()
-abstract class GradeLevel implements GradeLevelCreate, Built<GradeLevel, GradeLevelBuilder> {
+abstract class GradeLevel implements Built<GradeLevel, GradeLevelBuilder> {
   /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'id')
-  int? get id;
+  int get id;
+
+  @BuiltValueField(wireName: r'code')
+  String get code;
+
+  @BuiltValueField(wireName: r'name')
+  String get name;
+
+  @BuiltValueField(wireName: r'displayOrder')
+  int get displayOrder;
+
+  @BuiltValueField(wireName: r'status')
+  GradeLevelStatus get status;
+  // enum statusEnum {  ACTIVE,  INACTIVE,  };
+
+  /// Optimistic-lock version. Send it back unchanged in the next PATCH.
+  @BuiltValueField(wireName: r'version')
+  int get version;
 
   GradeLevel._();
 
@@ -45,6 +64,16 @@ class _$GradeLevelSerializer implements PrimitiveSerializer<GradeLevel> {
     GradeLevel object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'id';
+    yield serializers.serialize(
+      object.id,
+      specifiedType: const FullType(int),
+    );
+    yield r'code';
+    yield serializers.serialize(
+      object.code,
+      specifiedType: const FullType(String),
+    );
     yield r'name';
     yield serializers.serialize(
       object.name,
@@ -55,17 +84,15 @@ class _$GradeLevelSerializer implements PrimitiveSerializer<GradeLevel> {
       object.displayOrder,
       specifiedType: const FullType(int),
     );
-    if (object.id != null) {
-      yield r'id';
-      yield serializers.serialize(
-        object.id,
-        specifiedType: const FullType(int),
-      );
-    }
-    yield r'code';
+    yield r'status';
     yield serializers.serialize(
-      object.code,
-      specifiedType: const FullType(String),
+      object.status,
+      specifiedType: const FullType(GradeLevelStatus),
+    );
+    yield r'version';
+    yield serializers.serialize(
+      object.version,
+      specifiedType: const FullType(int),
     );
   }
 
@@ -90,6 +117,20 @@ class _$GradeLevelSerializer implements PrimitiveSerializer<GradeLevel> {
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
+          result.id = valueDes;
+          break;
+        case r'code':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.code = valueDes;
+          break;
         case r'name':
           final valueDes = serializers.deserialize(
             value,
@@ -104,20 +145,19 @@ class _$GradeLevelSerializer implements PrimitiveSerializer<GradeLevel> {
           ) as int;
           result.displayOrder = valueDes;
           break;
-        case r'id':
+        case r'status':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(int),
-          ) as int?;
-          if (valueDes == null) continue;
-          result.id = valueDes;
+            specifiedType: const FullType(GradeLevelStatus),
+          ) as GradeLevelStatus;
+          result.status = valueDes;
           break;
-        case r'code':
+        case r'version':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.code = valueDes;
+            specifiedType: const FullType(int),
+          ) as int;
+          result.version = valueDes;
           break;
         default:
           unhandled.add(key);

@@ -16,10 +16,10 @@ part 'problem_field_errors_inner.g.dart';
 @BuiltValue()
 abstract class ProblemFieldErrorsInner implements Built<ProblemFieldErrorsInner, ProblemFieldErrorsInnerBuilder> {
   @BuiltValueField(wireName: r'field')
-  String? get field;
+  String get field;
 
   @BuiltValueField(wireName: r'message')
-  String? get message;
+  String get message;
 
   ProblemFieldErrorsInner._();
 
@@ -44,20 +44,16 @@ class _$ProblemFieldErrorsInnerSerializer implements PrimitiveSerializer<Problem
     ProblemFieldErrorsInner object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    if (object.field != null) {
-      yield r'field';
-      yield serializers.serialize(
-        object.field,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.message != null) {
-      yield r'message';
-      yield serializers.serialize(
-        object.message,
-        specifiedType: const FullType(String),
-      );
-    }
+    yield r'field';
+    yield serializers.serialize(
+      object.field,
+      specifiedType: const FullType(String),
+    );
+    yield r'message';
+    yield serializers.serialize(
+      object.message,
+      specifiedType: const FullType(String),
+    );
   }
 
   @override
@@ -84,17 +80,15 @@ class _$ProblemFieldErrorsInnerSerializer implements PrimitiveSerializer<Problem
         case r'field':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
-          if (valueDes == null) continue;
+            specifiedType: const FullType(String),
+          ) as String;
           result.field = valueDes;
           break;
         case r'message':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
-          if (valueDes == null) continue;
+            specifiedType: const FullType(String),
+          ) as String;
           result.message = valueDes;
           break;
         default:

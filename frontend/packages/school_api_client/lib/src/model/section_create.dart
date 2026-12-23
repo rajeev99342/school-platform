@@ -8,28 +8,42 @@ import 'package:built_value/serializer.dart';
 
 part 'section_create.g.dart';
 
-/// SectionCreate
+/// Unknown fields are ignored; schoolId is never accepted as tenant authority. The year, grade and campus must belong to the selected school. Names are not trimmed: leading or trailing whitespace returns 400 VALIDATION_FAILED.
 ///
 /// Properties:
-/// * [campusId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
-/// * [gradeLevelId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
-/// * [name] 
-/// * [capacity] 
-@BuiltValue(instantiable: false)
-abstract class SectionCreate  {
-  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
-  @BuiltValueField(wireName: r'campusId')
-  int get campusId;
+/// * [academicYearId] - A non-ARCHIVED year; immutable after creation.
+/// * [gradeLevelId] - An ACTIVE grade level; immutable after creation.
+/// * [campusId] - An ACTIVE campus.
+/// * [name] - Unique within the year and grade, case-insensitively (for example \"A\").
+/// * [capacity] - Advisory seat count; omit for none. Enforced by enrollment later (M2-05).
+@BuiltValue()
+abstract class SectionCreate implements Built<SectionCreate, SectionCreateBuilder> {
+  /// A non-ARCHIVED year; immutable after creation.
+  @BuiltValueField(wireName: r'academicYearId')
+  int get academicYearId;
 
-  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
+  /// An ACTIVE grade level; immutable after creation.
   @BuiltValueField(wireName: r'gradeLevelId')
   int get gradeLevelId;
 
+  /// An ACTIVE campus.
+  @BuiltValueField(wireName: r'campusId')
+  int get campusId;
+
+  /// Unique within the year and grade, case-insensitively (for example \"A\").
   @BuiltValueField(wireName: r'name')
   String get name;
 
+  /// Advisory seat count; omit for none. Enforced by enrollment later (M2-05).
   @BuiltValueField(wireName: r'capacity')
   int? get capacity;
+
+  SectionCreate._();
+
+  factory SectionCreate([void updates(SectionCreateBuilder b)]) = _$SectionCreate;
+
+  @BuiltValueHook(initializeBuilder: true)
+  static void _defaults(SectionCreateBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<SectionCreate> get serializer => _$SectionCreateSerializer();
@@ -37,7 +51,7 @@ abstract class SectionCreate  {
 
 class _$SectionCreateSerializer implements PrimitiveSerializer<SectionCreate> {
   @override
-  final Iterable<Type> types = const [SectionCreate];
+  final Iterable<Type> types = const [SectionCreate, _$SectionCreate];
 
   @override
   final String wireName = r'SectionCreate';
@@ -47,14 +61,19 @@ class _$SectionCreateSerializer implements PrimitiveSerializer<SectionCreate> {
     SectionCreate object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'campusId';
+    yield r'academicYearId';
     yield serializers.serialize(
-      object.campusId,
+      object.academicYearId,
       specifiedType: const FullType(int),
     );
     yield r'gradeLevelId';
     yield serializers.serialize(
       object.gradeLevelId,
+      specifiedType: const FullType(int),
+    );
+    yield r'campusId';
+    yield serializers.serialize(
+      object.campusId,
       specifiedType: const FullType(int),
     );
     yield r'name';
@@ -80,47 +99,6 @@ class _$SectionCreateSerializer implements PrimitiveSerializer<SectionCreate> {
     return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
   }
 
-  @override
-  SectionCreate deserialize(
-    Serializers serializers,
-    Object serialized, {
-    FullType specifiedType = FullType.unspecified,
-  }) {
-    return serializers.deserialize(serialized, specifiedType: FullType($SectionCreate)) as $SectionCreate;
-  }
-}
-
-
-/// a concrete implementation of [SectionCreate], since [SectionCreate] is not instantiable
-@BuiltValue(instantiable: true)
-abstract class $SectionCreate implements SectionCreate, Built<$SectionCreate, $SectionCreateBuilder> {
-  $SectionCreate._();
-
-  factory $SectionCreate([void Function($SectionCreateBuilder)? updates]) = _$$SectionCreate;
-
-  @BuiltValueHook(initializeBuilder: true)
-  static void _defaults($SectionCreateBuilder b) => b;
-
-  @BuiltValueSerializer(custom: true)
-  static Serializer<$SectionCreate> get serializer => _$$SectionCreateSerializer();
-}
-
-class _$$SectionCreateSerializer implements PrimitiveSerializer<$SectionCreate> {
-  @override
-  final Iterable<Type> types = const [$SectionCreate, _$$SectionCreate];
-
-  @override
-  final String wireName = r'$SectionCreate';
-
-  @override
-  Object serialize(
-    Serializers serializers,
-    $SectionCreate object, {
-    FullType specifiedType = FullType.unspecified,
-  }) {
-    return serializers.serialize(object, specifiedType: FullType(SectionCreate))!;
-  }
-
   void _deserializeProperties(
     Serializers serializers,
     Object serialized, {
@@ -133,12 +111,12 @@ class _$$SectionCreateSerializer implements PrimitiveSerializer<$SectionCreate> 
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'campusId':
+        case r'academicYearId':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(int),
           ) as int;
-          result.campusId = valueDes;
+          result.academicYearId = valueDes;
           break;
         case r'gradeLevelId':
           final valueDes = serializers.deserialize(
@@ -146,6 +124,13 @@ class _$$SectionCreateSerializer implements PrimitiveSerializer<$SectionCreate> 
             specifiedType: const FullType(int),
           ) as int;
           result.gradeLevelId = valueDes;
+          break;
+        case r'campusId':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
+          result.campusId = valueDes;
           break;
         case r'name':
           final valueDes = serializers.deserialize(
@@ -171,12 +156,12 @@ class _$$SectionCreateSerializer implements PrimitiveSerializer<$SectionCreate> 
   }
 
   @override
-  $SectionCreate deserialize(
+  SectionCreate deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = $SectionCreateBuilder();
+    final result = SectionCreateBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(
@@ -190,4 +175,5 @@ class _$$SectionCreateSerializer implements PrimitiveSerializer<$SectionCreate> 
     return result.build();
   }
 }
+
 

@@ -8,15 +8,15 @@ part of 'academic_year_page.dart';
 
 class _$AcademicYearPage extends AcademicYearPage {
   @override
-  final BuiltList<AcademicYear>? items;
+  final BuiltList<AcademicYear> items;
   @override
-  final PageMeta? page;
+  final PageMeta page;
 
   factory _$AcademicYearPage(
           [void Function(AcademicYearPageBuilder)? updates]) =>
       (AcademicYearPageBuilder()..update(updates))._build();
 
-  _$AcademicYearPage._({this.items, this.page}) : super._();
+  _$AcademicYearPage._({required this.items, required this.page}) : super._();
   @override
   AcademicYearPage rebuild(void Function(AcademicYearPageBuilder) updates) =>
       (toBuilder()..update(updates)).build();
@@ -71,8 +71,8 @@ class AcademicYearPageBuilder
   AcademicYearPageBuilder get _$this {
     final $v = _$v;
     if ($v != null) {
-      _items = $v.items?.toBuilder();
-      _page = $v.page?.toBuilder();
+      _items = $v.items.toBuilder();
+      _page = $v.page.toBuilder();
       _$v = null;
     }
     return this;
@@ -96,16 +96,16 @@ class AcademicYearPageBuilder
     try {
       _$result = _$v ??
           _$AcademicYearPage._(
-            items: _items?.build(),
-            page: _page?.build(),
+            items: items.build(),
+            page: page.build(),
           );
     } catch (_) {
       late String _$failedField;
       try {
         _$failedField = 'items';
-        _items?.build();
+        items.build();
         _$failedField = 'page';
-        _page?.build();
+        page.build();
       } catch (e) {
         throw BuiltValueNestedFieldError(
             r'AcademicYearPage', _$failedField, e.toString());

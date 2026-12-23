@@ -8,22 +8,31 @@ import 'package:built_value/serializer.dart';
 
 part 'grade_level_create.g.dart';
 
-/// GradeLevelCreate
+/// Unknown fields are ignored; schoolId is never accepted as tenant authority. Names are not trimmed: leading or trailing whitespace returns 400 VALIDATION_FAILED.
 ///
 /// Properties:
-/// * [code] 
+/// * [code] - Upper case, unique in the school (case-insensitively), immutable after creation and reserved even after the grade is deactivated.
 /// * [name] 
-/// * [displayOrder] 
-@BuiltValue(instantiable: false)
-abstract class GradeLevelCreate  {
+/// * [displayOrder] - Sort position; unique in the school.
+@BuiltValue()
+abstract class GradeLevelCreate implements Built<GradeLevelCreate, GradeLevelCreateBuilder> {
+  /// Upper case, unique in the school (case-insensitively), immutable after creation and reserved even after the grade is deactivated.
   @BuiltValueField(wireName: r'code')
   String get code;
 
   @BuiltValueField(wireName: r'name')
   String get name;
 
+  /// Sort position; unique in the school.
   @BuiltValueField(wireName: r'displayOrder')
   int get displayOrder;
+
+  GradeLevelCreate._();
+
+  factory GradeLevelCreate([void updates(GradeLevelCreateBuilder b)]) = _$GradeLevelCreate;
+
+  @BuiltValueHook(initializeBuilder: true)
+  static void _defaults(GradeLevelCreateBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
   static Serializer<GradeLevelCreate> get serializer => _$GradeLevelCreateSerializer();
@@ -31,7 +40,7 @@ abstract class GradeLevelCreate  {
 
 class _$GradeLevelCreateSerializer implements PrimitiveSerializer<GradeLevelCreate> {
   @override
-  final Iterable<Type> types = const [GradeLevelCreate];
+  final Iterable<Type> types = const [GradeLevelCreate, _$GradeLevelCreate];
 
   @override
   final String wireName = r'GradeLevelCreate';
@@ -65,47 +74,6 @@ class _$GradeLevelCreateSerializer implements PrimitiveSerializer<GradeLevelCrea
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
-  }
-
-  @override
-  GradeLevelCreate deserialize(
-    Serializers serializers,
-    Object serialized, {
-    FullType specifiedType = FullType.unspecified,
-  }) {
-    return serializers.deserialize(serialized, specifiedType: FullType($GradeLevelCreate)) as $GradeLevelCreate;
-  }
-}
-
-
-/// a concrete implementation of [GradeLevelCreate], since [GradeLevelCreate] is not instantiable
-@BuiltValue(instantiable: true)
-abstract class $GradeLevelCreate implements GradeLevelCreate, Built<$GradeLevelCreate, $GradeLevelCreateBuilder> {
-  $GradeLevelCreate._();
-
-  factory $GradeLevelCreate([void Function($GradeLevelCreateBuilder)? updates]) = _$$GradeLevelCreate;
-
-  @BuiltValueHook(initializeBuilder: true)
-  static void _defaults($GradeLevelCreateBuilder b) => b;
-
-  @BuiltValueSerializer(custom: true)
-  static Serializer<$GradeLevelCreate> get serializer => _$$GradeLevelCreateSerializer();
-}
-
-class _$$GradeLevelCreateSerializer implements PrimitiveSerializer<$GradeLevelCreate> {
-  @override
-  final Iterable<Type> types = const [$GradeLevelCreate, _$$GradeLevelCreate];
-
-  @override
-  final String wireName = r'$GradeLevelCreate';
-
-  @override
-  Object serialize(
-    Serializers serializers,
-    $GradeLevelCreate object, {
-    FullType specifiedType = FullType.unspecified,
-  }) {
-    return serializers.serialize(object, specifiedType: FullType(GradeLevelCreate))!;
   }
 
   void _deserializeProperties(
@@ -150,12 +118,12 @@ class _$$GradeLevelCreateSerializer implements PrimitiveSerializer<$GradeLevelCr
   }
 
   @override
-  $GradeLevelCreate deserialize(
+  GradeLevelCreate deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = $GradeLevelCreateBuilder();
+    final result = GradeLevelCreateBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(
@@ -169,4 +137,5 @@ class _$$GradeLevelCreateSerializer implements PrimitiveSerializer<$GradeLevelCr
     return result.build();
   }
 }
+
 

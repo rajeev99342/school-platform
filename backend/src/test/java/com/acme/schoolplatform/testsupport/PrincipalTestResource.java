@@ -23,7 +23,7 @@ public class PrincipalTestResource {
     }
 
     @GET
-    @WithoutSchoolContext
+    @WithoutSchoolContext(userLevel = true)
     @Produces(MediaType.TEXT_PLAIN)
     public String userId() {
         return currentPrincipal.get().userId().toString();

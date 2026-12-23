@@ -17,10 +17,16 @@ import java.util.Set;
  */
 public final class RolePermissions {
 
-    public static final int VERSION = 1;
+    /**
+     * 2: SCHOOL_READ added to the platform admin (ADR-028). 3: SCHOOL_CODE_FINALIZE added to
+     * PRINCIPAL only (ADR-029). 4: SUBJECT_MANAGE added to
+     * SCHOOL_ADMIN and PRINCIPAL (ADR-031).
+     */
+    public static final int VERSION = 4;
 
     private static final Map<RoleCode, Set<Permission>> CATALOGUE;
     private static final Set<PlatformPermission> PLATFORM_ADMIN = Collections.unmodifiableSet(EnumSet.of(
+            PlatformPermission.SCHOOL_READ,
             PlatformPermission.SCHOOL_CREATE,
             PlatformPermission.SCHOOL_UPDATE,
             PlatformPermission.SCHOOL_STATUS_CHANGE,
@@ -32,12 +38,13 @@ public final class RolePermissions {
     static {
         EnumSet<Permission> schoolAdmin = EnumSet.of(
                 SCHOOL_PROFILE_READ, SCHOOL_PROFILE_MANAGE, ACADEMIC_STRUCTURE_READ, ACADEMIC_STRUCTURE_MANAGE,
-                STAFF_READ, STAFF_CREATE, STAFF_REMOVE, ROLE_ASSIGN, ROLE_REVOKE, STUDENT_READ_ALL,
+                SUBJECT_MANAGE, STAFF_READ, STAFF_CREATE, STAFF_REMOVE, ROLE_ASSIGN, ROLE_REVOKE, STUDENT_READ_ALL,
                 STUDENT_MANAGE, GUARDIAN_MANAGE, ATTENDANCE_READ_SCHOOL, ATTENDANCE_OVERRIDE,
                 ATTENDANCE_CORRECTION_APPROVE, NOTIFICATION_READ_OWN);
 
         EnumSet<Permission> principal = EnumSet.copyOf(schoolAdmin);
         principal.removeAll(EnumSet.of(ACADEMIC_STRUCTURE_MANAGE, ATTENDANCE_OVERRIDE));
+        principal.add(SCHOOL_CODE_FINALIZE);
 
         EnumSet<Permission> teacher = EnumSet.of(
                 SCHOOL_PROFILE_READ, ACADEMIC_STRUCTURE_READ, STAFF_CREATE, ROLE_ASSIGN, STUDENT_READ_ASSIGNED,

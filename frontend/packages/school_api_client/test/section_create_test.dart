@@ -3,27 +3,35 @@ import 'package:school_api_client/school_api_client.dart';
 
 // tests for SectionCreate
 void main() {
-  //final instance = SectionCreateBuilder();
+  final instance = SectionCreateBuilder();
   // TODO add properties to the builder and call build()
 
   group(SectionCreate, () {
-    // Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
-    // int campusId
-    test('to test the property `campusId`', () async {
+    // A non-ARCHIVED year; immutable after creation.
+    // int academicYearId
+    test('to test the property `academicYearId`', () async {
       // TODO
     });
 
-    // Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
+    // An ACTIVE grade level; immutable after creation.
     // int gradeLevelId
     test('to test the property `gradeLevelId`', () async {
       // TODO
     });
 
+    // An ACTIVE campus.
+    // int campusId
+    test('to test the property `campusId`', () async {
+      // TODO
+    });
+
+    // Unique within the year and grade, case-insensitively (for example \"A\").
     // String name
     test('to test the property `name`', () async {
       // TODO
     });
 
+    // Advisory seat count; omit for none. Enforced by enrollment later (M2-05).
     // int capacity
     test('to test the property `capacity`', () async {
       // TODO

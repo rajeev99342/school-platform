@@ -70,7 +70,7 @@ String? _requiredGate(GuardSnapshot s) {
 /// Whether [path] may be shown to a user with an active school and role.
 bool _allowedInSchool(String path, GuardSnapshot s) {
   final String home = roleHome(s.activeRole)!;
-  if (path == home || path == AppRoutes.accountOf(home)) {
+  if (path == home || AppRoutes.pagesOf(home).contains(path)) {
     return true;
   }
   return path == AppRoutes.selectSchool && s.membershipCount > 1;

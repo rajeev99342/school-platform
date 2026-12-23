@@ -8,28 +8,31 @@ part of 'campus.dart';
 
 class _$Campus extends Campus {
   @override
-  final int? id;
-  @override
-  final String? status;
+  final int id;
   @override
   final String code;
   @override
   final String name;
   @override
-  final BuiltMap<String, JsonObject?>? address;
+  final PostalAddress address;
   @override
-  final bool? isDefault;
+  final bool isDefault;
+  @override
+  final CampusStatus status;
+  @override
+  final int version;
 
   factory _$Campus([void Function(CampusBuilder)? updates]) =>
       (CampusBuilder()..update(updates))._build();
 
   _$Campus._(
-      {this.id,
-      this.status,
+      {required this.id,
       required this.code,
       required this.name,
-      this.address,
-      this.isDefault})
+      required this.address,
+      required this.isDefault,
+      required this.status,
+      required this.version})
       : super._();
   @override
   Campus rebuild(void Function(CampusBuilder) updates) =>
@@ -43,22 +46,24 @@ class _$Campus extends Campus {
     if (identical(other, this)) return true;
     return other is Campus &&
         id == other.id &&
-        status == other.status &&
         code == other.code &&
         name == other.name &&
         address == other.address &&
-        isDefault == other.isDefault;
+        isDefault == other.isDefault &&
+        status == other.status &&
+        version == other.version;
   }
 
   @override
   int get hashCode {
     var _$hash = 0;
     _$hash = $jc(_$hash, id.hashCode);
-    _$hash = $jc(_$hash, status.hashCode);
     _$hash = $jc(_$hash, code.hashCode);
     _$hash = $jc(_$hash, name.hashCode);
     _$hash = $jc(_$hash, address.hashCode);
     _$hash = $jc(_$hash, isDefault.hashCode);
+    _$hash = $jc(_$hash, status.hashCode);
+    _$hash = $jc(_$hash, version.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -67,44 +72,47 @@ class _$Campus extends Campus {
   String toString() {
     return (newBuiltValueToStringHelper(r'Campus')
           ..add('id', id)
-          ..add('status', status)
           ..add('code', code)
           ..add('name', name)
           ..add('address', address)
-          ..add('isDefault', isDefault))
+          ..add('isDefault', isDefault)
+          ..add('status', status)
+          ..add('version', version))
         .toString();
   }
 }
 
-class CampusBuilder
-    implements Builder<Campus, CampusBuilder>, CampusCreateBuilder {
+class CampusBuilder implements Builder<Campus, CampusBuilder> {
   _$Campus? _$v;
 
   int? _id;
   int? get id => _$this._id;
-  set id(covariant int? id) => _$this._id = id;
-
-  String? _status;
-  String? get status => _$this._status;
-  set status(covariant String? status) => _$this._status = status;
+  set id(int? id) => _$this._id = id;
 
   String? _code;
   String? get code => _$this._code;
-  set code(covariant String? code) => _$this._code = code;
+  set code(String? code) => _$this._code = code;
 
   String? _name;
   String? get name => _$this._name;
-  set name(covariant String? name) => _$this._name = name;
+  set name(String? name) => _$this._name = name;
 
-  MapBuilder<String, JsonObject?>? _address;
-  MapBuilder<String, JsonObject?> get address =>
-      _$this._address ??= MapBuilder<String, JsonObject?>();
-  set address(covariant MapBuilder<String, JsonObject?>? address) =>
-      _$this._address = address;
+  PostalAddressBuilder? _address;
+  PostalAddressBuilder get address =>
+      _$this._address ??= PostalAddressBuilder();
+  set address(PostalAddressBuilder? address) => _$this._address = address;
 
   bool? _isDefault;
   bool? get isDefault => _$this._isDefault;
-  set isDefault(covariant bool? isDefault) => _$this._isDefault = isDefault;
+  set isDefault(bool? isDefault) => _$this._isDefault = isDefault;
+
+  CampusStatus? _status;
+  CampusStatus? get status => _$this._status;
+  set status(CampusStatus? status) => _$this._status = status;
+
+  int? _version;
+  int? get version => _$this._version;
+  set version(int? version) => _$this._version = version;
 
   CampusBuilder() {
     Campus._defaults(this);
@@ -114,18 +122,19 @@ class CampusBuilder
     final $v = _$v;
     if ($v != null) {
       _id = $v.id;
-      _status = $v.status;
       _code = $v.code;
       _name = $v.name;
-      _address = $v.address?.toBuilder();
+      _address = $v.address.toBuilder();
       _isDefault = $v.isDefault;
+      _status = $v.status;
+      _version = $v.version;
       _$v = null;
     }
     return this;
   }
 
   @override
-  void replace(covariant Campus other) {
+  void replace(Campus other) {
     _$v = other as _$Campus;
   }
 
@@ -142,20 +151,24 @@ class CampusBuilder
     try {
       _$result = _$v ??
           _$Campus._(
-            id: id,
-            status: status,
+            id: BuiltValueNullFieldError.checkNotNull(id, r'Campus', 'id'),
             code:
                 BuiltValueNullFieldError.checkNotNull(code, r'Campus', 'code'),
             name:
                 BuiltValueNullFieldError.checkNotNull(name, r'Campus', 'name'),
-            address: _address?.build(),
-            isDefault: isDefault,
+            address: address.build(),
+            isDefault: BuiltValueNullFieldError.checkNotNull(
+                isDefault, r'Campus', 'isDefault'),
+            status: BuiltValueNullFieldError.checkNotNull(
+                status, r'Campus', 'status'),
+            version: BuiltValueNullFieldError.checkNotNull(
+                version, r'Campus', 'version'),
           );
     } catch (_) {
       late String _$failedField;
       try {
         _$failedField = 'address';
-        _address?.build();
+        address.build();
       } catch (e) {
         throw BuiltValueNestedFieldError(
             r'Campus', _$failedField, e.toString());

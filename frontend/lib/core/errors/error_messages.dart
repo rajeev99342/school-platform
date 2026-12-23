@@ -1,6 +1,8 @@
 import 'package:dio/dio.dart';
 
 import '../tenancy/current_user_repository.dart';
+import '../l10n/strings.dart';
+import 'api_failure.dart';
 import 'api_problem.dart';
 
 /// Stable error kinds shown to users. Chosen from the problem `code` (or
@@ -43,4 +45,24 @@ String userErrorMessage(UserErrorKind kind) => switch (kind) {
   UserErrorKind.schoolAccessDenied =>
     "You can't use this school right now. Choose another school.",
   UserErrorKind.generic => 'Something went wrong. Please try again.',
+};
+
+/// Form-level message for a failed configuration write or read (ADR-027).
+/// Every kind uses a fixed string; the server's `detail` is never shown
+/// (ADR-022). Callers that know what was attempted (the campus actions)
+/// choose a more specific state-conflict string themselves.
+String apiFailureMessage(ApiFailure failure) => switch (failure.kind) {
+  ApiFailureKind.versionConflict => Strings.errVersionConflict,
+  ApiFailureKind.duplicateCode => Strings.errDuplicateCode,
+  ApiFailureKind.duplicateName => Strings.errDuplicateName,
+  ApiFailureKind.duplicateDisplayOrder => Strings.errDuplicateDisplayOrder,
+  ApiFailureKind.academicYearOverlap => Strings.errYearOverlap,
+  ApiFailureKind.permissionDenied => Strings.errPermissionDenied,
+  ApiFailureKind.notFound => Strings.errNotFound,
+  ApiFailureKind.validation => Strings.errValidation,
+  ApiFailureKind.invalidRequest => Strings.errInvalidRequest,
+  ApiFailureKind.stateConflict => Strings.errStateConflict,
+  ApiFailureKind.network => Strings.errNetwork,
+  ApiFailureKind.schoolAccessDenied => Strings.errSchoolAccess,
+  ApiFailureKind.unknown => Strings.errGeneric,
 };

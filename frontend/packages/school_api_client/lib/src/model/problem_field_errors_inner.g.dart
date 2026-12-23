@@ -8,15 +8,16 @@ part of 'problem_field_errors_inner.dart';
 
 class _$ProblemFieldErrorsInner extends ProblemFieldErrorsInner {
   @override
-  final String? field;
+  final String field;
   @override
-  final String? message;
+  final String message;
 
   factory _$ProblemFieldErrorsInner(
           [void Function(ProblemFieldErrorsInnerBuilder)? updates]) =>
       (ProblemFieldErrorsInnerBuilder()..update(updates))._build();
 
-  _$ProblemFieldErrorsInner._({this.field, this.message}) : super._();
+  _$ProblemFieldErrorsInner._({required this.field, required this.message})
+      : super._();
   @override
   ProblemFieldErrorsInner rebuild(
           void Function(ProblemFieldErrorsInnerBuilder) updates) =>
@@ -95,8 +96,10 @@ class ProblemFieldErrorsInnerBuilder
   _$ProblemFieldErrorsInner _build() {
     final _$result = _$v ??
         _$ProblemFieldErrorsInner._(
-          field: field,
-          message: message,
+          field: BuiltValueNullFieldError.checkNotNull(
+              field, r'ProblemFieldErrorsInner', 'field'),
+          message: BuiltValueNullFieldError.checkNotNull(
+              message, r'ProblemFieldErrorsInner', 'message'),
         );
     replace(_$result);
     return _$result;

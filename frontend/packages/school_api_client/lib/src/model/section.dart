@@ -3,7 +3,7 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:school_api_client/src/model/section_create.dart';
+import 'package:school_api_client/src/model/section_status.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -12,20 +12,46 @@ part 'section.g.dart';
 /// Section
 ///
 /// Properties:
-/// * [campusId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
-/// * [gradeLevelId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
-/// * [name] 
-/// * [capacity] 
 /// * [id] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
+/// * [academicYearId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
+/// * [gradeLevelId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
+/// * [campusId] - Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
+/// * [name] 
+/// * [capacity] - Advisory capacity; null or absent when not set.
 /// * [status] 
+/// * [version] - Optimistic-lock version. Send it back unchanged in the next PATCH or command.
 @BuiltValue()
-abstract class Section implements SectionCreate, Built<Section, SectionBuilder> {
+abstract class Section implements Built<Section, SectionBuilder> {
   /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
   @BuiltValueField(wireName: r'id')
-  int? get id;
+  int get id;
+
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
+  @BuiltValueField(wireName: r'academicYearId')
+  int get academicYearId;
+
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
+  @BuiltValueField(wireName: r'gradeLevelId')
+  int get gradeLevelId;
+
+  /// Database id (BIGINT AUTO_INCREMENT, Java long; ADR-018). Always a positive integer no larger than 2^53 - 1, so it is exact in JavaScript and Flutter web. Ids are not secrets: every request is still checked for school membership, permission and object ownership.
+  @BuiltValueField(wireName: r'campusId')
+  int get campusId;
+
+  @BuiltValueField(wireName: r'name')
+  String get name;
+
+  /// Advisory capacity; null or absent when not set.
+  @BuiltValueField(wireName: r'capacity')
+  int? get capacity;
 
   @BuiltValueField(wireName: r'status')
-  String? get status;
+  SectionStatus get status;
+  // enum statusEnum {  ACTIVE,  ARCHIVED,  };
+
+  /// Optimistic-lock version. Send it back unchanged in the next PATCH or command.
+  @BuiltValueField(wireName: r'version')
+  int get version;
 
   Section._();
 
@@ -50,6 +76,16 @@ class _$SectionSerializer implements PrimitiveSerializer<Section> {
     Section object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'id';
+    yield serializers.serialize(
+      object.id,
+      specifiedType: const FullType(int),
+    );
+    yield r'academicYearId';
+    yield serializers.serialize(
+      object.academicYearId,
+      specifiedType: const FullType(int),
+    );
     yield r'gradeLevelId';
     yield serializers.serialize(
       object.gradeLevelId,
@@ -65,27 +101,23 @@ class _$SectionSerializer implements PrimitiveSerializer<Section> {
       object.name,
       specifiedType: const FullType(String),
     );
-    if (object.id != null) {
-      yield r'id';
-      yield serializers.serialize(
-        object.id,
-        specifiedType: const FullType(int),
-      );
-    }
-    if (object.status != null) {
-      yield r'status';
-      yield serializers.serialize(
-        object.status,
-        specifiedType: const FullType(String),
-      );
-    }
     if (object.capacity != null) {
       yield r'capacity';
       yield serializers.serialize(
         object.capacity,
-        specifiedType: const FullType(int),
+        specifiedType: const FullType.nullable(int),
       );
     }
+    yield r'status';
+    yield serializers.serialize(
+      object.status,
+      specifiedType: const FullType(SectionStatus),
+    );
+    yield r'version';
+    yield serializers.serialize(
+      object.version,
+      specifiedType: const FullType(int),
+    );
   }
 
   @override
@@ -109,6 +141,20 @@ class _$SectionSerializer implements PrimitiveSerializer<Section> {
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
+          result.id = valueDes;
+          break;
+        case r'academicYearId':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
+          result.academicYearId = valueDes;
+          break;
         case r'gradeLevelId':
           final valueDes = serializers.deserialize(
             value,
@@ -130,22 +176,6 @@ class _$SectionSerializer implements PrimitiveSerializer<Section> {
           ) as String;
           result.name = valueDes;
           break;
-        case r'id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(int),
-          ) as int?;
-          if (valueDes == null) continue;
-          result.id = valueDes;
-          break;
-        case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(String),
-          ) as String?;
-          if (valueDes == null) continue;
-          result.status = valueDes;
-          break;
         case r'capacity':
           final valueDes = serializers.deserialize(
             value,
@@ -153,6 +183,20 @@ class _$SectionSerializer implements PrimitiveSerializer<Section> {
           ) as int?;
           if (valueDes == null) continue;
           result.capacity = valueDes;
+          break;
+        case r'status':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(SectionStatus),
+          ) as SectionStatus;
+          result.status = valueDes;
+          break;
+        case r'version':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(int),
+          ) as int;
+          result.version = valueDes;
           break;
         default:
           unhandled.add(key);

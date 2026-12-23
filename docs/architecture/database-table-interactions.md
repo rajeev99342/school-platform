@@ -8,14 +8,14 @@ How to read the diagrams:
 - **`||--o{`:** one-to-many, where the child foreign key is NOT NULL.
 - **`|o--o{`:** the child foreign key is nullable (optional parent).
 - **`global` and `school`:** `global` marks a table that is not school-scoped (`users`, `user_devices`). Every other table has a `school_id` and is school-scoped.
-- **Types:** `uuid` is `CHAR(36)` and `dt` is `DATETIME(6)` or `TIMESTAMP(6)`.
+- **Types:** every id is `bigint` (`BIGINT`, Java `long`; ADR-018) and `dt` is `DATETIME(6)` or `TIMESTAMP(6)`.
 
 ---
 
 ## 0. Tenant isolation pattern (applies to every school-owned table)
 
 Every school-owned table:
-1. has `school_id CHAR(36) NOT NULL` → `schools(id)`;
+1. has `school_id BIGINT NOT NULL` → `schools(id)`;
 2. exposes `UNIQUE (school_id, id)`;
 3. references other school-owned tables with a **composite** foreign key `(school_id, x_id) → parent(school_id, id)`.
 
@@ -38,7 +38,7 @@ erDiagram
 
 ```mermaid
 flowchart LR
-    ID["Identity & tenancy<br/>schools · users · school_memberships<br/>school_roles · membership_roles"]
+    ID["Identity & tenancy<br/>schools · users · school_memberships<br/>platform_admins · membership_roles"]
     SC["School structure<br/>campuses · academic_years · grade_levels<br/>sections · subjects"]
     PE["People<br/>students · guardians · student_guardians<br/>staff · student_enrollments"]
     TE["Teaching<br/>teaching_assignments · timetable_entries"]
@@ -80,7 +80,7 @@ An arrow means the group on the left has foreign keys pointing at tables in the 
 ```mermaid
 erDiagram
     schools {
-        uuid id PK
+        bigint id PK
         varchar code UK
         varchar name
         varchar board
@@ -88,7 +88,7 @@ erDiagram
         varchar status
     }
     users {
-        uuid id PK "global"
+        bigint id PK "global"
         varchar oidc_issuer UK "UQ(issuer, subject)"
         varchar oidc_subject UK
         varchar email UK "unique today - see Q-ID-6"
@@ -97,29 +97,22 @@ erDiagram
         varchar status
     }
     school_memberships {
-        uuid id PK
-        uuid school_id FK
-        uuid user_id FK "UQ(school_id, user_id)"
+        bigint id PK
+        bigint school_id FK
+        bigint user_id FK "UQ(school_id, user_id)"
         varchar status
         dt joined_at
     }
-    school_roles {
-        uuid id PK
-        uuid school_id FK
-        varchar role_code "UQ(school_id, role_code)"
-        varchar display_name
-        boolean is_system_role
-    }
     membership_roles {
-        uuid school_id FK
-        uuid membership_id FK
-        uuid role_id FK
-        uuid assigned_by_membership_id FK "nullable"
+        bigint school_id FK
+        bigint membership_id FK
+        varchar role_code PK "fixed set, CHECK (V1, V3)"
+        bigint assigned_by_membership_id FK "nullable"
         dt assigned_at
     }
     user_devices {
-        uuid id PK "global"
-        uuid user_id FK
+        bigint id PK "global"
+        bigint user_id FK
         varchar platform
         varchar fcm_token UK
         dt revoked_at
@@ -127,15 +120,13 @@ erDiagram
 
     schools ||--o{ school_memberships : "has members"
     users ||--o{ school_memberships : "belongs to schools"
-    schools ||--o{ school_roles : "defines"
     school_memberships ||--o{ membership_roles : "holds"
-    school_roles ||--o{ membership_roles : "granted via"
     school_memberships |o--o{ membership_roles : "assigned_by"
     users ||--o{ user_devices : "registers"
 ```
 
 **How it is used**
-- **Every request:** `users` is looked up by `(oidc_issuer, oidc_subject)`. Then `school_memberships` is looked up by `(X-School-Id, user_id)`, and must have status ACTIVE in an ACTIVE `schools` row. Roles come from `membership_roles` joined to `school_roles`.
+- **Every request:** `users` is looked up by `(oidc_issuer, oidc_subject)`. Then `school_memberships` is looked up by `(X-School-Id, user_id)`, and must have status ACTIVE in an ACTIVE `schools` row. Roles come from `membership_roles.role_code` (a fixed set; permissions are defined in code).
 - **`GET /me`:** reads the user's active memberships across all schools, with no school header.
 
 ---
@@ -165,79 +156,79 @@ erDiagram
     sections ||--o{ student_enrollments : ""
 
     campuses {
-        uuid id PK
-        uuid school_id FK
+        bigint id PK
+        bigint school_id FK
         varchar code "UQ(school_id, code)"
         json address_json
         boolean is_default
     }
     academic_years {
-        uuid id PK
-        uuid school_id FK
+        bigint id PK
+        bigint school_id FK
         varchar name "UQ(school_id, name)"
         date starts_on
         date ends_on
         boolean is_current
     }
     grade_levels {
-        uuid id PK
-        uuid school_id FK
+        bigint id PK
+        bigint school_id FK
         varchar code
         int display_order
     }
     sections {
-        uuid id PK
-        uuid school_id FK
-        uuid campus_id FK
-        uuid grade_level_id FK
+        bigint id PK
+        bigint school_id FK
+        bigint campus_id FK
+        bigint grade_level_id FK
         varchar name "UQ(school, grade, name)"
         int capacity
     }
     subjects {
-        uuid id PK
-        uuid school_id FK
+        bigint id PK
+        bigint school_id FK
         varchar code
         varchar name
     }
     students {
-        uuid id PK
-        uuid school_id FK
-        uuid campus_id FK
-        uuid user_id FK "nullable - student login"
+        bigint id PK
+        bigint school_id FK
+        bigint campus_id FK
+        bigint user_id FK "nullable - student login"
         varchar admission_number "UQ(school_id, admission_number)"
         date date_of_birth
         varchar status
     }
     guardians {
-        uuid id PK
-        uuid school_id FK
-        uuid user_id FK "nullable until linked"
+        bigint id PK
+        bigint school_id FK
+        bigint user_id FK "nullable until linked"
         varchar full_name
         varchar email
         varchar phone_e164
     }
     student_guardians {
-        uuid school_id FK
-        uuid student_id FK
-        uuid guardian_id FK
+        bigint school_id FK
+        bigint student_id FK
+        bigint guardian_id FK
         varchar relationship
         boolean is_primary
         boolean can_pick_up
     }
     staff {
-        uuid id PK
-        uuid school_id FK
-        uuid campus_id FK
-        uuid user_id FK "nullable until linked"
+        bigint id PK
+        bigint school_id FK
+        bigint campus_id FK
+        bigint user_id FK "nullable until linked"
         varchar employee_number "UQ(school_id, employee_number)"
         varchar designation
     }
     student_enrollments {
-        uuid id PK
-        uuid school_id FK
-        uuid student_id FK
-        uuid academic_year_id FK
-        uuid section_id FK
+        bigint id PK
+        bigint school_id FK
+        bigint student_id FK
+        bigint academic_year_id FK
+        bigint section_id FK
         varchar roll_number
         varchar status "UQ(school, student, year)"
     }
@@ -262,20 +253,20 @@ erDiagram
     academic_years ||--o{ timetable_entries : ""
 
     teaching_assignments {
-        uuid id PK
-        uuid school_id FK
-        uuid academic_year_id FK
-        uuid section_id FK
-        uuid subject_id FK
-        uuid staff_id FK
+        bigint id PK
+        bigint school_id FK
+        bigint academic_year_id FK
+        bigint section_id FK
+        bigint subject_id FK
+        bigint staff_id FK
         boolean is_class_teacher
         varchar status "UQ(school, year, section, subject, staff)"
     }
     timetable_entries {
-        uuid id PK
-        uuid school_id FK
-        uuid academic_year_id FK
-        uuid teaching_assignment_id FK
+        bigint id PK
+        bigint school_id FK
+        bigint academic_year_id FK
+        bigint teaching_assignment_id FK
         tinyint weekday
         tinyint period_number
         time starts_at
@@ -310,50 +301,50 @@ erDiagram
     notifications |o--o{ attendance_alert_events : "nullable"
 
     attendance_sessions {
-        uuid id PK
-        uuid school_id FK
-        uuid academic_year_id FK
-        uuid section_id FK
-        uuid teaching_assignment_id FK "nullable"
+        bigint id PK
+        bigint school_id FK
+        bigint academic_year_id FK
+        bigint section_id FK
+        bigint teaching_assignment_id FK "nullable"
         date attendance_date
         varchar period_label "UQ(school, section, date, period)"
         varchar status "DRAFT / FINALIZED / REOPENED"
-        uuid marked_by_staff_id FK
-        uuid finalized_by_staff_id FK "nullable"
+        bigint marked_by_staff_id FK
+        bigint finalized_by_staff_id FK "nullable"
         dt finalized_at
     }
     attendance_records {
-        uuid id PK
-        uuid school_id FK
-        uuid attendance_session_id FK
-        uuid student_id FK "UQ(school, session, student)"
+        bigint id PK
+        bigint school_id FK
+        bigint attendance_session_id FK
+        bigint student_id FK "UQ(school, session, student)"
         varchar attendance_status
         varchar note
     }
     leave_requests {
-        uuid id PK
-        uuid school_id FK
-        uuid student_id FK
-        uuid requested_by_user_id FK
+        bigint id PK
+        bigint school_id FK
+        bigint student_id FK
+        bigint requested_by_user_id FK
         date starts_on
         date ends_on
         varchar status
-        uuid reviewed_by_user_id FK "nullable"
+        bigint reviewed_by_user_id FK "nullable"
     }
     attendance_policies {
-        uuid id PK
-        uuid school_id FK
-        uuid academic_year_id FK
-        uuid grade_level_id FK "nullable"
+        bigint id PK
+        bigint school_id FK
+        bigint academic_year_id FK
+        bigint grade_level_id FK "nullable"
         decimal minimum_percentage
         decimal warning_percentage
     }
     attendance_alert_events {
-        uuid id PK
-        uuid school_id FK
-        uuid student_id FK
-        uuid policy_id FK
-        uuid notification_id FK "nullable"
+        bigint id PK
+        bigint school_id FK
+        bigint student_id FK
+        bigint policy_id FK
+        bigint notification_id FK "nullable"
         decimal attendance_percentage_snapshot
     }
 ```
@@ -385,9 +376,9 @@ erDiagram
     file_assets ||--o{ submission_files : ""
 
     file_assets {
-        uuid id PK
-        uuid school_id FK
-        uuid uploaded_by_user_id FK
+        bigint id PK
+        bigint school_id FK
+        bigint uploaded_by_user_id FK
         varchar storage_provider
         varchar bucket_name
         varchar object_key "ascii_bin, UQ(provider, bucket, key)"
@@ -397,48 +388,48 @@ erDiagram
         varchar scan_status
     }
     learning_resources {
-        uuid id PK
-        uuid school_id FK
-        uuid academic_year_id FK
-        uuid subject_id FK
-        uuid uploaded_by_staff_id FK
-        uuid file_asset_id FK "nullable"
+        bigint id PK
+        bigint school_id FK
+        bigint academic_year_id FK
+        bigint subject_id FK
+        bigint uploaded_by_staff_id FK
+        bigint file_asset_id FK "nullable"
         varchar title
         varchar status
         dt published_at
     }
     resource_targets {
-        uuid school_id FK
-        uuid resource_id FK
-        uuid section_id FK
+        bigint school_id FK
+        bigint resource_id FK
+        bigint section_id FK
     }
     assignments {
-        uuid id PK
-        uuid school_id FK
-        uuid teaching_assignment_id FK
-        uuid created_by_staff_id FK
+        bigint id PK
+        bigint school_id FK
+        bigint teaching_assignment_id FK
+        bigint created_by_staff_id FK
         varchar title
         dt due_at
         decimal max_marks
     }
     assignment_files {
-        uuid school_id FK
-        uuid assignment_id FK
-        uuid file_asset_id FK
+        bigint school_id FK
+        bigint assignment_id FK
+        bigint file_asset_id FK
     }
     assignment_submissions {
-        uuid id PK
-        uuid school_id FK
-        uuid assignment_id FK
-        uuid student_id FK "UQ(school, assignment, student)"
+        bigint id PK
+        bigint school_id FK
+        bigint assignment_id FK
+        bigint student_id FK "UQ(school, assignment, student)"
         varchar status
         decimal marks_awarded
-        uuid reviewed_by_staff_id FK "nullable"
+        bigint reviewed_by_staff_id FK "nullable"
     }
     submission_files {
-        uuid school_id FK
-        uuid submission_id FK
-        uuid file_asset_id FK
+        bigint school_id FK
+        bigint submission_id FK
+        bigint file_asset_id FK
     }
 ```
 
@@ -475,10 +466,10 @@ erDiagram
     question_options |o--o{ attempt_answers : "selected (nullable)"
 
     ai_jobs {
-        uuid id PK
-        uuid school_id FK
-        uuid requested_by_user_id FK
-        uuid source_resource_id FK "nullable"
+        bigint id PK
+        bigint school_id FK
+        bigint requested_by_user_id FK
+        bigint source_resource_id FK "nullable"
         varchar job_type
         varchar status
         varchar provider
@@ -489,29 +480,29 @@ erDiagram
         decimal estimated_cost
     }
     question_bank_items {
-        uuid id PK
-        uuid school_id FK
-        uuid subject_id FK
-        uuid created_by_staff_id FK
-        uuid source_resource_id FK "nullable"
-        uuid ai_job_id FK "nullable"
+        bigint id PK
+        bigint school_id FK
+        bigint subject_id FK
+        bigint created_by_staff_id FK
+        bigint source_resource_id FK "nullable"
+        bigint ai_job_id FK "nullable"
         varchar question_type
         varchar difficulty "EASY / MEDIUM / HARD"
         decimal marks
         varchar status
     }
     question_options {
-        uuid id PK
-        uuid school_id FK
-        uuid question_id FK
+        bigint id PK
+        bigint school_id FK
+        bigint question_id FK
         varchar option_key "UQ(school, question, key)"
         boolean is_correct
     }
     assessments {
-        uuid id PK
-        uuid school_id FK
-        uuid teaching_assignment_id FK
-        uuid created_by_staff_id FK
+        bigint id PK
+        bigint school_id FK
+        bigint teaching_assignment_id FK
+        bigint created_by_staff_id FK
         varchar assessment_type
         dt starts_at
         dt ends_at
@@ -520,27 +511,27 @@ erDiagram
         varchar status
     }
     assessment_questions {
-        uuid school_id FK
-        uuid assessment_id FK
-        uuid question_id FK
+        bigint school_id FK
+        bigint assessment_id FK
+        bigint question_id FK
         smallint display_order "UQ(school, assessment, order)"
         decimal marks
     }
     assessment_attempts {
-        uuid id PK
-        uuid school_id FK
-        uuid assessment_id FK
-        uuid student_id FK
+        bigint id PK
+        bigint school_id FK
+        bigint assessment_id FK
+        bigint student_id FK
         smallint attempt_number "UQ(school, assessment, student, n)"
         varchar status
         decimal score
     }
     attempt_answers {
-        uuid id PK
-        uuid school_id FK
-        uuid attempt_id FK
-        uuid question_id FK "UQ(school, attempt, question)"
-        uuid selected_option_id FK "nullable"
+        bigint id PK
+        bigint school_id FK
+        bigint attempt_id FK
+        bigint question_id FK "UQ(school, attempt, question)"
+        bigint selected_option_id FK "nullable"
         decimal marks_awarded
         boolean is_correct
     }
@@ -569,77 +560,77 @@ erDiagram
     schools ||--o{ outbox_events : ""
 
     announcements {
-        uuid id PK
-        uuid school_id FK
-        uuid created_by_user_id FK
+        bigint id PK
+        bigint school_id FK
+        bigint created_by_user_id FK
         varchar audience_type
         dt publish_at
         varchar status
     }
     announcement_targets {
-        uuid school_id FK
-        uuid announcement_id FK
-        uuid section_id FK
+        bigint school_id FK
+        bigint announcement_id FK
+        bigint section_id FK
     }
     notifications {
-        uuid id PK
-        uuid school_id FK
-        uuid recipient_user_id FK
+        bigint id PK
+        bigint school_id FK
+        bigint recipient_user_id FK
         varchar notification_type
         varchar source_type
-        uuid source_id "polymorphic, no FK"
+        bigint source_id "polymorphic, no FK"
         dt read_at
     }
     notification_deliveries {
-        uuid id PK
-        uuid school_id FK
-        uuid notification_id FK
+        bigint id PK
+        bigint school_id FK
+        bigint notification_id FK
         varchar channel "PUSH / EMAIL / SMS"
         varchar status
         smallint attempts
     }
     audit_events {
-        uuid id PK
-        uuid school_id FK "NOT NULL today - see 9"
-        uuid actor_user_id FK "nullable"
+        bigint id PK
+        bigint school_id FK "NOT NULL today - see 9"
+        bigint actor_user_id FK "nullable"
         varchar action_code
         varchar entity_type
-        uuid entity_id
+        bigint entity_id
         varchar request_id
         json before_json
         json after_json
     }
     consent_records {
-        uuid id PK
-        uuid school_id FK
-        uuid student_id FK
-        uuid guardian_id FK
+        bigint id PK
+        bigint school_id FK
+        bigint student_id FK
+        bigint guardian_id FK
         varchar purpose_code
         varchar notice_version
         varchar status
     }
     privacy_requests {
-        uuid id PK
-        uuid school_id FK
-        uuid requester_user_id FK
-        uuid student_id FK "nullable"
+        bigint id PK
+        bigint school_id FK
+        bigint requester_user_id FK
+        bigint student_id FK "nullable"
         varchar request_type
         dt due_at
     }
     outbox_events {
-        uuid id PK
-        uuid school_id FK
+        bigint id PK
+        bigint school_id FK
         varchar aggregate_type
-        uuid aggregate_id
+        bigint aggregate_id
         varchar event_type
         json payload_json
         varchar status
         smallint attempts
     }
     idempotency_records {
-        uuid id PK
-        uuid school_id FK
-        uuid user_id FK
+        bigint id PK
+        bigint school_id FK
+        bigint user_id FK
         varchar idempotency_key "UQ(school, user, operation, key)"
         char request_hash
         json response_json
@@ -654,7 +645,7 @@ R = read, W = insert or update.
 
 | Workflow (API) | Tables touched, in order |
 |---|---|
-| Any school-scoped request | R `users` (issuer, subject) → R `school_memberships` (school, user, ACTIVE) → R `schools` (ACTIVE) → R `membership_roles` joined to `school_roles` |
+| Any school-scoped request | R `users` (issuer, subject) → R `school_memberships` (school, user, ACTIVE) → R `schools` (ACTIVE) → R `membership_roles` (role_code) |
 | `GET /me` | R `users` → R `school_memberships` (all schools) → R `schools` (names, status) → R roles |
 | Admit student + enroll (`POST /students`, `/student-enrollments`) | W `students` → W `student_guardians` (+ W `guardians`) → W `student_enrollments` (one per year) → W `audit_events` |
 | Assign teacher (`POST /teaching-assignments`) | R `staff`, `sections`, `subjects`, `academic_years` → W `teaching_assignments` |
@@ -691,17 +682,17 @@ erDiagram
     school_memberships ||--o{ guardians : "(school_id, user_id) composite FK"
 
     school_invitations {
-        uuid id PK
-        uuid school_id FK
+        bigint id PK
+        bigint school_id FK
         varchar subject_type "STAFF / GUARDIAN"
-        uuid staff_id FK "exactly one of staff / guardian"
-        uuid guardian_id FK
+        bigint staff_id FK "exactly one of staff / guardian"
+        bigint guardian_id FK
         char token_hash UK "SHA-256, ascii_bin, never raw"
         varchar role_code
-        uuid created_by_membership_id FK
+        bigint created_by_membership_id FK
         dt expires_at "default +7 days"
         dt accepted_at
-        uuid accepted_by_user_id FK
+        bigint accepted_by_user_id FK
         dt revoked_at
     }
 ```
@@ -713,6 +704,6 @@ erDiagram
 | Make `audit_events.school_id` nullable | Platform-level events such as first login or a denied school header (N3) | Loads. The foreign key is still enforced when not NULL. |
 | Drop `UNIQUE users.email` and make it a plain index | Shared family emails. Identity is `(issuer, subject)` (N1, Q-ID-6). | — |
 | Pin utf8mb4 / `utf8mb4_0900_ai_ci`. Convert `TIMESTAMP(6)` to `DATETIME(6)` in UTC. | Predictable collation, no 2038 limit (N4) | — |
-| Constrain `school_roles.role_code` to the fixed role set | Fixed roles with permissions defined in code (B3, Q-ID-1) | — |
+| Constrain `membership_roles.role_code` to the fixed role set | Fixed roles with permissions defined in code (B3, Q-ID-1) | — |
 
 Composite foreign keys prove a membership **exists**, not that it is **active**. The application still checks membership status on every request.

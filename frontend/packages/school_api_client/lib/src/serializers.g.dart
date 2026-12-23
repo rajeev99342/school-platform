@@ -7,24 +7,22 @@ part of 'serializers.dart';
 // **************************************************************************
 
 Serializers _$serializers = (Serializers().toBuilder()
-      ..add($AcademicYearCreate.serializer)
       ..add($AnnouncementCreate.serializer)
       ..add($AssessmentCreate.serializer)
       ..add($AssignmentCreate.serializer)
       ..add($AttendanceSessionCreate.serializer)
-      ..add($CampusCreate.serializer)
       ..add($EnrollmentCreate.serializer)
-      ..add($GradeLevelCreate.serializer)
       ..add($GuardianCreate.serializer)
       ..add($LearningResourceCreate.serializer)
       ..add($LeaveRequestCreate.serializer)
       ..add($QuestionCreate.serializer)
-      ..add($SectionCreate.serializer)
       ..add($StaffCreate.serializer)
       ..add($StudentCreate.serializer)
-      ..add($SubjectCreate.serializer)
       ..add(AcademicYear.serializer)
+      ..add(AcademicYearCreate.serializer)
       ..add(AcademicYearPage.serializer)
+      ..add(AcademicYearPatch.serializer)
+      ..add(AcademicYearStatus.serializer)
       ..add(AiJob.serializer)
       ..add(AiJobCandidateQuestionsInner.serializer)
       ..add(AiJobStatusEnum.serializer)
@@ -56,6 +54,10 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(AttendanceSummary.serializer)
       ..add(AttendanceSummaryRiskStatusEnum.serializer)
       ..add(Campus.serializer)
+      ..add(CampusCreate.serializer)
+      ..add(CampusPage.serializer)
+      ..add(CampusPatch.serializer)
+      ..add(CampusStatus.serializer)
       ..add(CurrentUser.serializer)
       ..add(DashboardSummary.serializer)
       ..add(DashboardSummaryWidgetsInner.serializer)
@@ -71,6 +73,9 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(FileUploadIntentRequest.serializer)
       ..add(FileUploadIntentRequestPurposeEnum.serializer)
       ..add(GradeLevel.serializer)
+      ..add(GradeLevelCreate.serializer)
+      ..add(GradeLevelPatch.serializer)
+      ..add(GradeLevelStatus.serializer)
       ..add(Guardian.serializer)
       ..add(LearningResource.serializer)
       ..add(LearningResourceCreateResourceTypeEnum.serializer)
@@ -82,6 +87,13 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(NotificationPage.serializer)
       ..add(NotificationPageItemsInner.serializer)
       ..add(PageMeta.serializer)
+      ..add(PlatformCampusPatch.serializer)
+      ..add(PlatformSchool.serializer)
+      ..add(PlatformSchoolCreate.serializer)
+      ..add(PlatformSchoolPage.serializer)
+      ..add(PlatformSchoolPatch.serializer)
+      ..add(PostalAddress.serializer)
+      ..add(PostalAddressPatch.serializer)
       ..add(Problem.serializer)
       ..add(ProblemFieldErrorsInner.serializer)
       ..add(Question.serializer)
@@ -94,11 +106,18 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(QuestionPage.serializer)
       ..add(QuestionPatch.serializer)
       ..add(QuestionPatchStatusEnum.serializer)
+      ..add(SchoolBoard.serializer)
+      ..add(SchoolCodeFinalization.serializer)
+      ..add(SchoolManagementType.serializer)
       ..add(SchoolProfile.serializer)
       ..add(SchoolProfilePatch.serializer)
+      ..add(SchoolStatus.serializer)
       ..add(Section.serializer)
+      ..add(SectionCreate.serializer)
+      ..add(SectionPatch.serializer)
       ..add(SectionPerformance.serializer)
       ..add(SectionPerformanceTopicBreakdownInner.serializer)
+      ..add(SectionStatus.serializer)
       ..add(Staff.serializer)
       ..add(StaffPage.serializer)
       ..add(Student.serializer)
@@ -113,9 +132,13 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..add(
           StudentProgressSubjectsInnerTopicsInnerConfidenceLabelEnum.serializer)
       ..add(Subject.serializer)
+      ..add(SubjectCreate.serializer)
+      ..add(SubjectPatch.serializer)
+      ..add(SubjectStatus.serializer)
       ..add(SubmissionReview.serializer)
       ..add(TeachingAssignment.serializer)
       ..add(TeachingAssignmentCreate.serializer)
+      ..add(VersionedCommand.serializer)
       ..addBuilderFactory(
           const FullType(BuiltList, const [const FullType(AcademicYear)]),
           () => ListBuilder<AcademicYear>())
@@ -142,6 +165,9 @@ Serializers _$serializers = (Serializers().toBuilder()
               const [const FullType(AttendanceBulkUpsertRecordsInner)]),
           () => ListBuilder<AttendanceBulkUpsertRecordsInner>())
       ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(Campus)]),
+          () => ListBuilder<Campus>())
+      ..addBuilderFactory(
           const FullType(
               BuiltList, const [const FullType(DashboardSummaryWidgetsInner)]),
           () => ListBuilder<DashboardSummaryWidgetsInner>())
@@ -158,6 +184,9 @@ Serializers _$serializers = (Serializers().toBuilder()
           const FullType(
               BuiltList, const [const FullType(NotificationPageItemsInner)]),
           () => ListBuilder<NotificationPageItemsInner>())
+      ..addBuilderFactory(
+          const FullType(BuiltList, const [const FullType(PlatformSchool)]),
+          () => ListBuilder<PlatformSchool>())
       ..addBuilderFactory(
           const FullType(
               BuiltList, const [const FullType(ProblemFieldErrorsInner)]),
@@ -256,19 +285,7 @@ Serializers _$serializers = (Serializers().toBuilder()
       ..addBuilderFactory(
           const FullType(
               BuiltMap, const [const FullType(String), const FullType(int)]),
-          () => MapBuilder<String, int>())
-      ..addBuilderFactory(
-          const FullType(BuiltMap, const [
-            const FullType(String),
-            const FullType.nullable(JsonObject)
-          ]),
-          () => MapBuilder<String, JsonObject?>())
-      ..addBuilderFactory(
-          const FullType(BuiltMap, const [
-            const FullType(String),
-            const FullType.nullable(JsonObject)
-          ]),
-          () => MapBuilder<String, JsonObject?>()))
+          () => MapBuilder<String, int>()))
     .build();
 
 // ignore_for_file: deprecated_member_use_from_same_package,type=lint

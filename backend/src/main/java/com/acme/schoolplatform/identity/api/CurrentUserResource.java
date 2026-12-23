@@ -26,7 +26,7 @@ public class CurrentUserResource {
 
     @GET
     @Produces(MediaType.APPLICATION_JSON)
-    @WithoutSchoolContext
+    @WithoutSchoolContext(userLevel = true)
     public CurrentUserResponse getCurrentUser() {
         GetCurrentUser.CurrentUser user = getCurrentUser.execute();
         return new CurrentUserResponse(user.userId(), user.fullName(), user.platformAdmin(),
